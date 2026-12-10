@@ -30,6 +30,7 @@ export interface AgentRunResult {
   inputReferences: string[];
   outputArtifacts: AgentArtifact[];
   architecture: ArchitectureDocument | null;
+  files?: AgentArtifact[];
   errors: string[];
   durationMs: number;
   modelUsage: { provider: string; model: string } | null;

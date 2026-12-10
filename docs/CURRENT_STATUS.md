@@ -6,13 +6,14 @@ Last updated: 2026-12-10
 
 | Item | Value |
 |---|---|
-| Milestone | 3 — First AI agent |
-| Last completed task | 3.4 — Submit a project requirement and generate stored architecture |
-| Next task | 4.1 — Create the Developer Agent |
+| Milestone | 4 — Developer Agent |
+| Last completed task | 4.1 — Create the Developer Agent |
+| Next task | 4.2 — Save generated code into an isolated project workspace |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
 | Milestone 3 complete | Yes |
+| Milestone 4 complete | No |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801` |
 | Health endpoint | `GET /health` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
@@ -20,13 +21,14 @@ Last updated: 2026-12-10
 | Requirement API | `POST /projects/:id/requirements` |
 | LLM API | `GET /llm/status`, `POST /llm/complete` |
 | Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
+| Developer API | `POST /projects/:id/tasks/:taskId/developer` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
-| Persistence | SQLite at `data/factory.sqlite` by default, including Architect Agent outputs |
+| Persistence | SQLite at `data/factory.sqlite` by default, including agent outputs. Generated source is stored as agent artifacts and is not written to a workspace yet |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 3.4 requirement submission and stored architecture |
+| Uncommitted work | TASK 4.1 Developer Agent |
 
 ## Completed
 
@@ -46,6 +48,7 @@ Last updated: 2026-12-10
 - TASK 3.2 created the Architect Agent and an endpoint that runs it for a project task.
 - TASK 3.3 stored Architect Agent outputs and made them retrievable after restart.
 - TASK 3.4 accepts a project requirement, creates a task, and stores generated architecture.
+- TASK 4.1 created the Developer Agent, which reads stored architecture and generates source files and package configuration.
 
 ## In progress
 
@@ -53,11 +56,11 @@ None.
 
 ## Next
 
-TASK 4.1 will create the Developer Agent. It starts only after confirmation.
+TASK 4.2 will save generated code into an isolated project workspace. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 3.4: Submit a project requirement and generate stored architecture`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 4.1: Create the Developer Agent`.
 
 ## Environment recorded on 2026-12-10
 
@@ -98,11 +101,11 @@ npm run build
 npm start
 ```
 
-Create a project, then submit a requirement:
+Submit a requirement, then run the Developer Agent for the created task:
 
 ```powershell
-curl -Method POST http://127.0.0.1:3800/projects -ContentType "application/json" -Body '{"name":"Hello Factory","description":"Build a Hello World web application displaying Hello Maigha AI Factory."}'
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/requirements -ContentType "application/json" -Body '{"requirement":"Build a Hello World web application displaying Hello Maigha AI Factory."}'
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/developer
 ```
 
 In a second PowerShell window:

@@ -65,6 +65,10 @@ Planned work: LLM provider abstraction, model configuration, Architect Agent, re
 
 Acceptance: AI generates a working Hello World application.
 
+| Task | Name | Status |
+|---|---|---|
+| 4.1 | Create the Developer Agent | Done |
+
 Planned work: Developer Agent, isolated project workspace, read architect deliverables, generate source code and package configuration, save code artifacts, integrate Git.
 
 ## Milestone 5 — QA Agent

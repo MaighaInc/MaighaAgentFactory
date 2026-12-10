@@ -321,4 +321,24 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Milestone 3 is complete.
+- Note: Committed as `TASK 3.4: Submit a project requirement and generate stored architecture` (`c792e14`). The verification server was stopped afterward, and the verification database was removed.
+
+## TASK 4.1 — Create the Developer Agent
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added the Developer Agent. It reads the latest successful Architect Agent output for a task, generates source files and package configuration, and stores that output. Generated files are not written to a workspace yet.
+- Evidence: `npm run typecheck` passed. `npm test` passed 43 of 43 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. After submitting the Hello World requirement, `POST` to the developer endpoint returned HTTP 200 with agent `developer`, status `succeeded`, stored run `15fd0727-45e6-4327-a4a4-cc80b2851b92`, and files `package.json`, `server.js`, and `README.md`. `package.json` included `node server.js`, and the generated source included `Hello Maigha AI Factory`. The stored developer run was retrievable. A task without architecture returned HTTP 409 with `architecture_required`. A missing task returned HTTP 404. `GET /health` still returned status `ok`. The run used the mock provider.
+- Files changed:
+  - `package.json`
+  - `src/agents/architect.ts`
+  - `src/agents/developer.ts`
+  - `src/agents/developer.test.ts`
+  - `src/llm/mock-provider.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database was removed.

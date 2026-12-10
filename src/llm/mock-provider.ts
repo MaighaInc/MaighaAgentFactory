@@ -14,20 +14,63 @@ export function createMockProvider(model: string): LlmProvider {
       const architectRequest = request.messages.some(
         (message) => message.role === "system" && message.content.includes("You are the Architect Agent"),
       );
+      const developerRequest = request.messages.some(
+        (message) => message.role === "system" && message.content.includes("You are the Developer Agent"),
+      );
+
+      let text = `Mock completion for: ${lastUser.content}`;
+      if (architectRequest) {
+        text = JSON.stringify({
+          summary: `Architecture for the submitted task.`,
+          architecture: `A small web application that satisfies this requirement: ${lastUser.content}`,
+          acceptanceCriteria: [
+            "The design covers the submitted requirement.",
+            "The acceptance criteria can be checked after implementation.",
+          ],
+        });
+      } else if (developerRequest) {
+        text = JSON.stringify({
+          files: [
+            {
+              path: "package.json",
+              content: JSON.stringify(
+                {
+                  name: "hello-maigha-factory",
+                  version: "0.1.0",
+                  private: true,
+                  type: "module",
+                  scripts: { start: "node server.js" },
+                },
+                null,
+                2,
+              ),
+            },
+            {
+              path: "server.js",
+              content: [
+                'import { createServer } from "node:http";',
+                "",
+                "const server = createServer((_request, response) => {",
+                '  response.writeHead(200, { "content-type": "text/html; charset=utf-8" });',
+                '  response.end("<!doctype html><html><body><h1>Hello Maigha AI Factory</h1></body></html>");',
+                "});",
+                "",
+                'server.listen(3000, "127.0.0.1");',
+                "",
+              ].join("\n"),
+            },
+            {
+              path: "README.md",
+              content: "# Hello Maigha AI Factory\n\nGenerated from the stored architecture.\n",
+            },
+          ],
+        });
+      }
 
       return {
         provider: "mock",
         model,
-        text: architectRequest
-          ? JSON.stringify({
-              summary: `Architecture for the submitted task.`,
-              architecture: `A small web application that satisfies this requirement: ${lastUser.content}`,
-              acceptanceCriteria: [
-                "The design covers the submitted requirement.",
-                "The acceptance criteria can be checked after implementation.",
-              ],
-            })
-          : `Mock completion for: ${lastUser.content}`,
+        text,
       };
     },
   };

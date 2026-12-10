@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { runArchitectAgent } from "./agents/architect.js";
+import { runDeveloperAgent } from "./agents/developer.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
 import { createLlmProvider, describeLlmStatus } from "./llm/create-provider.js";
@@ -195,6 +196,45 @@ async function handleRequest(
         sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
         return;
       }
+    }
+
+    const developerMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/developer$/.exec(url.pathname);
+    if (method === "POST" && developerMatch?.[1] && developerMatch[2]) {
+      const projectId = decodeURIComponent(developerMatch[1]);
+      const taskId = decodeURIComponent(developerMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      const architectureRun = [...projects.listAgentRuns(taskId)]
+        .reverse()
+        .find((run) => run.agentId === "architect" && run.status === "succeeded" && run.result.architecture);
+      if (!architectureRun?.result.architecture) {
+        sendJson(response, 409, {
+          error: "architecture_required",
+          message: "A successful Architect Agent run is required.",
+        });
+        return;
+      }
+
+      const architectureMarkdown =
+        architectureRun.result.outputArtifacts.find((artifact) => artifact.name === "architecture.md")?.content ??
+        architectureRun.result.architecture.architecture;
+      const result = await runDeveloperAgent(createLlmProvider(config), {
+        projectId: project.id,
+        taskId: task.id,
+        taskTitle: task.title,
+        taskDescription: task.description,
+        architectureRunId: architectureRun.id,
+        architecture: architectureRun.result.architecture,
+        architectureMarkdown,
+      });
+      const stored = projects.saveAgentRun(project.id, task.id, result);
+      sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
+      return;
     }
 
     const agentRunMatch = /^\/agent-runs\/([^/]+)$/.exec(url.pathname);

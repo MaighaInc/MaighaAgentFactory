@@ -412,6 +412,73 @@ test("POST /projects/:id/requirements returns 404 for an unknown project", async
   });
 });
 
+test("POST developer generates files from stored architecture", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as {
+      id: string;
+      agentId: string;
+      status: string;
+      result: { files?: Array<{ name: string; content: string }> };
+    };
+
+    assert.equal(response.status, 200);
+    assert.equal(body.agentId, "developer");
+    assert.equal(body.status, "succeeded");
+    assert.equal(body.result.files?.some((file) => file.name === "package.json"), true);
+    assert.equal(body.result.files?.some((file) => file.content.includes("Hello Maigha AI Factory")), true);
+
+    const storedResponse = await fetch(`${baseUrl}/agent-runs/${body.id}`);
+    const stored = (await storedResponse.json()) as { agentId: string };
+    assert.equal(storedResponse.status, 200);
+    assert.equal(stored.agentId, "developer");
+  });
+});
+
+test("POST developer requires a successful Architect Agent run", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/developer`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 409);
+    assert.equal(body.error, "architecture_required");
+  });
+});
+
 test("unknown routes return 404", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/missing`);
