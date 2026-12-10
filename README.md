@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 6 is in progress. The DevOps Agent generates a Dockerfile and `.dockerignore`, saves them into the project workspace, and commits them on `feature/generated-application`.
+Milestone 6 is in progress. The DevOps Agent generates Docker files, saves them into the project workspace, and the API can build a Docker image from that workspace.
 
 See:
 
@@ -143,6 +143,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/devops
 
 The response includes the stored run id, `Dockerfile`, and `.dockerignore`. These files are stored with the agent run and written to the task workspace, then committed on `feature/generated-application`.
 
+Build the generated application image:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/build
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/build
+```
+
+The build tags the image as `maigha-factory-<taskId>:latest` and stores the image id and build log.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -170,7 +179,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 6.2: Save generated Docker files into the project workspace
+TASK 6.3: Build the generated application Docker image
 
-Write the generated Dockerfile and .dockerignore into the task workspace and commit them.
+Build a Docker image from the generated workspace and record the image tag and id.
 ```

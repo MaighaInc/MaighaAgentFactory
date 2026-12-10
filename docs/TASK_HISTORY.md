@@ -532,4 +532,23 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 6.2: Save generated Docker files into the project workspace` (`7b83847`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 6.3 — Build the generated application Docker image
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Docker build endpoint that builds the generated workspace, records the image tag and id, and stores the build log. The container is not started yet.
+- Evidence: `npm run typecheck` passed. `npm test` passed 81 of 81 tests, including a real Docker build. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. A build before Docker files existed returned HTTP 409 with `dockerfile_required`. After generating the Hello World application and Docker files, `POST` docker build returned HTTP 200 with agent `docker-build`, status `succeeded`, and stored run `d367a3d0-f702-436d-9393-24b2e8120ba2`. The image tag was `maigha-factory-6251b193-49d5-4566-8541-c9dd283af893:latest`, and the image id was `sha256:ea331918fcc7941788824fc71f854c865d81ce0b7651187371cf8d5de8c0acac`. `docker image inspect` returned the same id and tag. The stored run was retrievable, and `GET` docker build listed that run. A missing task returned HTTP 404. `GET /health` still returned status `ok`. The verification image was removed afterward, and no local Docker images remained.
+- Files changed:
+  - `package.json`
+  - `src/agents/architect.ts`
+  - `src/projects/docker-build.ts`
+  - `src/projects/docker-build.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

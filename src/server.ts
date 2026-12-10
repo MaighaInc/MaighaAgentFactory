@@ -20,9 +20,11 @@ import {
 } from "./projects/requirement-validation.js";
 import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./projects/task-validation.js";
 import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
+import { buildWorkspaceImage } from "./projects/docker-build.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { commitWorkspaceFiles } from "./projects/workspace-git.js";
 
 type Logger = ReturnType<typeof createLogger>;
@@ -256,6 +258,77 @@ async function handleRequest(
       const git = commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
       sendJson(response, 200, { ...stored, workspacePath, git });
       return;
+    }
+
+    const dockerBuildMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/docker\/build$/.exec(url.pathname);
+    if (dockerBuildMatch?.[1] && dockerBuildMatch[2]) {
+      const projectId = decodeURIComponent(dockerBuildMatch[1]);
+      const taskId = decodeURIComponent(dockerBuildMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, {
+          runs: projects.listAgentRuns(taskId).filter((run) => run.agentId === "docker-build"),
+        });
+        return;
+      }
+
+      if (method === "POST") {
+        const workspacePath = workspacePathFor(config.workspaceRoot, project.id, task.id);
+        if (!existsSync(workspacePath)) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        if (!existsSync(join(workspacePath, "Dockerfile"))) {
+          sendJson(response, 409, {
+            error: "dockerfile_required",
+            message: "A generated Dockerfile is required.",
+          });
+          return;
+        }
+
+        const started = Date.now();
+        try {
+          const built = await buildWorkspaceImage(workspacePath, task.id);
+          const stored = projects.saveAgentRun(project.id, task.id, {
+            taskId: task.id,
+            agentId: "docker-build",
+            status: "succeeded",
+            inputReferences: [`project:${project.id}`, `task:${task.id}`],
+            outputArtifacts: [
+              { name: "docker-build.json", content: JSON.stringify(built, null, 2) },
+              { name: "docker-build.log", content: built.logs },
+            ],
+            architecture: null,
+            dockerBuild: built,
+            errors: [],
+            durationMs: Date.now() - started,
+            modelUsage: null,
+          });
+          sendJson(response, 200, stored);
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : "Docker build failed.";
+          const stored = projects.saveAgentRun(project.id, task.id, {
+            taskId: task.id,
+            agentId: "docker-build",
+            status: "failed",
+            inputReferences: [`project:${project.id}`, `task:${task.id}`],
+            outputArtifacts: [{ name: "docker-build.log", content: message }],
+            architecture: null,
+            dockerBuild: null,
+            errors: [message],
+            durationMs: Date.now() - started,
+            modelUsage: null,
+          });
+          sendJson(response, 502, stored);
+        }
+        return;
+      }
     }
 
     const devopsMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/devops$/.exec(url.pathname);

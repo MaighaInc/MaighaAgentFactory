@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { removeWorkspaceImage } from "./projects/docker-build.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -1173,6 +1174,105 @@ test("POST devops returns 404 for a missing task", async () => {
 
     assert.equal(response.status, 404);
     assert.equal(body.error, "not_found");
+  });
+});
+
+test("POST docker build creates an image from the generated workspace", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const developerResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+      { method: "POST" },
+    );
+    assert.equal(developerResponse.status, 200);
+    const devopsResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/devops`, {
+      method: "POST",
+    });
+    assert.equal(devopsResponse.status, 200);
+
+    const imageTag = `maigha-factory-${submitted.task.id.toLowerCase()}:latest`;
+    try {
+      const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/build`, {
+        method: "POST",
+      });
+      const body = (await response.json()) as {
+        id: string;
+        agentId: string;
+        status: string;
+        result: { dockerBuild?: { imageTag: string; imageId: string; logs: string } };
+      };
+
+      assert.equal(response.status, 200);
+      assert.equal(body.agentId, "docker-build");
+      assert.equal(body.status, "succeeded");
+      assert.equal(body.result.dockerBuild?.imageTag, imageTag);
+      assert.equal((body.result.dockerBuild?.imageId.length ?? 0) > 0, true);
+
+      const storedResponse = await fetch(`${baseUrl}/agent-runs/${body.id}`);
+      const stored = (await storedResponse.json()) as { agentId: string };
+      assert.equal(storedResponse.status, 200);
+      assert.equal(stored.agentId, "docker-build");
+
+      const listedResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/build`,
+      );
+      const listed = (await listedResponse.json()) as { runs: Array<{ id: string }> };
+      assert.equal(listedResponse.status, 200);
+      assert.equal(listed.runs.some((run) => run.id === body.id), true);
+    } finally {
+      await removeWorkspaceImage(imageTag);
+    }
+  });
+});
+
+test("POST docker build requires a generated Dockerfile", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const developerResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+      { method: "POST" },
+    );
+    assert.equal(developerResponse.status, 200);
+
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/build`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 409);
+    assert.equal(body.error, "dockerfile_required");
   });
 });
 

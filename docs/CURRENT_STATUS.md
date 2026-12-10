@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 6 — Docker and DevOps Agent |
-| Last completed task | 6.2 — Save generated Docker files into the project workspace |
-| Next task | 6.3 — Build the generated application Docker image |
+| Last completed task | 6.3 — Build the generated application Docker image |
+| Next task | 6.4 — Start the generated application container |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -25,14 +25,14 @@ Last updated: 2026-12-10
 | Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
 | Developer API | `POST /projects/:id/tasks/:taskId/developer`, `GET /projects/:id/tasks/:taskId/workspace`, `POST /projects/:id/tasks/:taskId/run` |
 | QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa`, `POST /projects/:id/tasks/:taskId/qa/execute`, `GET /projects/:id/tasks/:taskId/qa/execute`, `POST /projects/:id/tasks/:taskId/qa/report`, `GET /projects/:id/tasks/:taskId/qa/report`, `POST /projects/:id/tasks/:taskId/qa/defects`, `GET /projects/:id/tasks/:taskId/qa/defects`, `POST /projects/:id/tasks/:taskId/qa/repair`, `GET /projects/:id/tasks/:taskId/qa/repair` |
-| DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops` |
+| DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 6.2 Docker files saved into the project workspace |
+| Uncommitted work | TASK 6.3 generated application Docker image build |
 
 ## Completed
 
@@ -63,6 +63,7 @@ Last updated: 2026-12-10
 - TASK 5.5 runs controlled repair cycles, limited to three automated attempts, and repairs a basic application defect.
 - TASK 6.1 created the DevOps Agent, which reads generated application files and stores a Dockerfile and `.dockerignore`.
 - TASK 6.2 saves generated Docker files into the project workspace and commits them on `feature/generated-application`.
+- TASK 6.3 builds a Docker image from the generated workspace and records the image tag and id.
 
 ## In progress
 
@@ -70,11 +71,11 @@ None.
 
 ## Next
 
-TASK 6.3 will build the generated application Docker image. It starts only after confirmation.
+TASK 6.4 will start the generated application container. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 6.2: Save generated Docker files into the project workspace`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 6.3: Build the generated application Docker image`.
 
 ## Environment recorded on 2026-12-10
 
@@ -115,12 +116,12 @@ npm run build
 npm start
 ```
 
-Generate Docker files and confirm they are in the task workspace:
+Build the generated application image after Docker files exist:
 
 ```powershell
-curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/developer
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/devops
-curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workspace
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/build
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/build
 ```
 
 In a second PowerShell window:

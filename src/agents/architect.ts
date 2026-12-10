@@ -51,6 +51,11 @@ export interface AgentRunResult {
     humanInterventionRequired: boolean;
     attempts: Array<{ cycle: number; passed: boolean; defectCount: number }>;
   } | null;
+  dockerBuild?: {
+    imageTag: string;
+    imageId: string;
+    logs: string;
+  } | null;
   errors: string[];
   durationMs: number;
   modelUsage: { provider: string; model: string } | null;

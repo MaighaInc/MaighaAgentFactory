@@ -100,6 +100,7 @@ Acceptance: Hello World runs successfully inside Docker.
 |---|---|---|
 | 6.1 | Create the DevOps Agent | Done |
 | 6.2 | Save generated Docker files into the project workspace | Done |
+| 6.3 | Build the generated application Docker image | Done |
 
 Planned work: DevOps Agent, Dockerfile generation, image build, container start, health verification, Docker log capture, image tag recording.
 
