@@ -41,7 +41,12 @@ test("Architect Agent returns a failed result when the model output is unusable"
     id: "mock",
     model: "mock-model",
     async complete() {
-      return { provider: "mock", model: "mock-model", text: "not architecture" };
+      return {
+        provider: "mock",
+        model: "mock-model",
+        text: "not architecture",
+        usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2, estimated: true },
+      };
     },
   };
 

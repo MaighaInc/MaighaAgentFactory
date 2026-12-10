@@ -1187,4 +1187,34 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 10.5: Add concurrency controls` (`601ea15`). The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
+
+## TASK 10.6 — Add cost and token monitoring
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Recorded model token usage and estimated cost. Each completion stores input tokens, output tokens, total tokens, and estimated cost. The mock provider estimates tokens from message and completion length. An OpenAI-compatible response uses reported token counts when they are present. `LLM_INPUT_COST_PER_MILLION` defaults to 0.15 and `LLM_OUTPUT_COST_PER_MILLION` defaults to 0.60. Invalid rates are rejected when configuration loads. `GET /usage` returns overall totals. `GET /usage/events` returns recorded events newest first. `GET /projects/:id/usage`, `GET /projects/:id/tasks/:taskId/usage`, and `GET /agents/:id/usage` return attributed totals. Agent calls are attributed to the project, task, and agent. A direct completion is recorded without that attribution. A missing project, task, or agent returns `not_found`. Agent performance metrics are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 187 of 187 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. `GET /usage` initially returned requestCount 0, totalTokens 0, and estimatedCostUsd 0. `GET /usage/events` initially returned an empty list. A direct completion estimated 5 input tokens, 11 output tokens, and 16 total tokens. Project `2de9f049-2401-4294-90a5-6af475140a28` submitted a requirement and workflow `a7df773c-b2dd-4d0e-ae37-6c6bd69aa8a0` executed to `HUMAN_APPROVAL` with status `waiting_for_approval`. Overall usage then recorded 6 requests, 1195 input tokens, 666 output tokens, 1861 total tokens, and estimated cost 0.00057885. Project and task `6b2a10aa-4df5-409b-b31b-1e03709a6269` each recorded 5 requests, 1845 total tokens, and estimated cost 0.0005715. Architect usage recorded 2 requests and 486 tokens, developer usage recorded 1 request and 556 tokens, QA usage recorded 1 request and 496 tokens, and DevOps usage recorded 1 request and 307 tokens. The direct completion event had no project, task, or agent. A missing project, task, and agent each returned HTTP 404. After restart, overall usage still recorded 6 requests, 1861 total tokens, and estimated cost 0.00057885, and the project, task, and architect totals were unchanged. `GET /health` returned status `ok`.
+- Files changed:
+  - `.env.example`
+  - `package.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/llm/types.ts`
+  - `src/llm/mock-provider.ts`
+  - `src/llm/openai-compatible-provider.ts`
+  - `src/llm/usage.ts`
+  - `src/llm/usage.test.ts`
+  - `src/agents/resources.ts`
+  - `src/agents/architect.test.ts`
+  - `src/agents/qa.test.ts`
+  - `src/agents/devops.test.ts`
+  - `src/projects/store.ts`
+  - `src/workflow/execute.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.

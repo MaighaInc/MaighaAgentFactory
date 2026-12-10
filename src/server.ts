@@ -10,7 +10,8 @@ import { qaRepairCycleRun, runControlledRepairCycles } from "./agents/qa-repair.
 import { runQaAgent } from "./agents/qa.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
-import { createLlmProvider, describeLlmStatus } from "./llm/create-provider.js";
+import { describeLlmStatus } from "./llm/create-provider.js";
+import { createMonitoredLlmProvider, usageSummaryResponse } from "./llm/usage.js";
 import { LlmError } from "./llm/types.js";
 import { parseCompletionRequest } from "./llm/validation.js";
 import type { createLogger } from "./logger.js";
@@ -165,6 +166,27 @@ async function handleRequest(
 
     if (method === "GET" && url.pathname === "/agents/resources") {
       sendJson(response, 200, { agents: listAgentResources(projects) });
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/usage") {
+      sendJson(response, 200, usageSummaryResponse(projects, config));
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/usage/events") {
+      sendJson(response, 200, { events: projects.listLlmUsage() });
+      return;
+    }
+
+    const agentUsageMatch = /^\/agents\/([^/]+)\/usage$/.exec(url.pathname);
+    if (method === "GET" && agentUsageMatch?.[1]) {
+      const agentId = decodeURIComponent(agentUsageMatch[1]);
+      if (!findRegisteredAgent(agentId)) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, usageSummaryResponse(projects, config, { agentId }));
       return;
     }
 
@@ -699,7 +721,7 @@ async function handleRequest(
 
     if (method === "POST" && url.pathname === "/llm/complete") {
       const completionRequest = parseCompletionRequest(await readJsonBody(request));
-      const provider = createLlmProvider(config);
+      const provider = createMonitoredLlmProvider(config, projects);
       const completion = await provider.complete(completionRequest);
       sendJson(response, 200, completion);
       return;
@@ -712,6 +734,31 @@ async function handleRequest(
 
     if (method === "GET" && url.pathname === "/projects") {
       sendJson(response, 200, { projects: projects.listProjects() });
+      return;
+    }
+
+    const projectUsageMatch = /^\/projects\/([^/]+)\/usage$/.exec(url.pathname);
+    if (method === "GET" && projectUsageMatch?.[1]) {
+      const project = projects.getProject(decodeURIComponent(projectUsageMatch[1]));
+      if (!project) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, usageSummaryResponse(projects, config, { projectId: project.id }));
+      return;
+    }
+
+    const taskUsageMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/usage$/.exec(url.pathname);
+    if (method === "GET" && taskUsageMatch?.[1] && taskUsageMatch[2]) {
+      const projectId = decodeURIComponent(taskUsageMatch[1]);
+      const taskId = decodeURIComponent(taskUsageMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, usageSummaryResponse(projects, config, { projectId: project.id, taskId: task.id }));
       return;
     }
 
@@ -754,7 +801,7 @@ async function handleRequest(
       }
 
       const result = await withAgentResource(projects, "architect", project.id, task.id, () =>
-        runArchitectAgent(createLlmProvider(config), {
+        runArchitectAgent(createMonitoredLlmProvider(config, projects), {
           projectId: project.id,
           projectName: project.name,
           projectDescription: project.description,
@@ -816,7 +863,7 @@ async function handleRequest(
 
       if (method === "POST") {
         const result = await withAgentResource(projects, "architect", project.id, task.id, () =>
-          runArchitectAgent(createLlmProvider(config), {
+          runArchitectAgent(createMonitoredLlmProvider(config, projects), {
             projectId: project.id,
             projectName: project.name,
             projectDescription: project.description,
@@ -859,7 +906,7 @@ async function handleRequest(
       const architecture = architectureRun.result.architecture;
       const architectureRunId = architectureRun.id;
       const result = await withAgentResource(projects, "developer", project.id, task.id, () =>
-        runDeveloperAgent(createLlmProvider(config), {
+        runDeveloperAgent(createMonitoredLlmProvider(config, projects), {
           projectId: project.id,
           taskId: task.id,
           taskTitle: task.title,
@@ -1372,7 +1419,7 @@ async function handleRequest(
         }
 
         const result = await withAgentResource(projects, "devops", project.id, task.id, () =>
-          runDevopsAgent(createLlmProvider(config), {
+          runDevopsAgent(createMonitoredLlmProvider(config, projects), {
             projectId: project.id,
             taskId: task.id,
             taskTitle: task.title,
@@ -1509,7 +1556,7 @@ async function handleRequest(
             const failureReport = reportRun.result.failureReport;
             const failureReportRunId = reportRun.id;
             const result = await withAgentResource(projects, "developer", project.id, task.id, () =>
-              runDeveloperRepair(createLlmProvider(config), {
+              runDeveloperRepair(createMonitoredLlmProvider(config, projects), {
                 projectId: project.id,
                 taskId: task.id,
                 taskTitle: task.title,
@@ -1629,7 +1676,7 @@ async function handleRequest(
           return;
         }
         const result = await withAgentResource(projects, "developer", project.id, task.id, () =>
-          runDeveloperRepair(createLlmProvider(config), {
+          runDeveloperRepair(createMonitoredLlmProvider(config, projects), {
             projectId: project.id,
             taskId: task.id,
             taskTitle: task.title,
@@ -1808,7 +1855,7 @@ async function handleRequest(
         const architectureRunId = architectureRun.id;
         const developerRunId = developerRun.id;
         const result = await withAgentResource(projects, "qa", project.id, task.id, () =>
-          runQaAgent(createLlmProvider(config), {
+          runQaAgent(createMonitoredLlmProvider(config, projects), {
             projectId: project.id,
             taskId: task.id,
             taskTitle: task.title,

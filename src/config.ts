@@ -26,6 +26,8 @@ export interface FactoryConfig {
   dockerRegistryPassword: string;
   stagingAppPort: number;
   maxConcurrentWorkflows: number;
+  llmInputCostPerMillion: number;
+  llmOutputCostPerMillion: number;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -53,6 +55,19 @@ function readConcurrency(value: string | undefined): number {
   }
 
   return limit;
+}
+
+function readCostRate(value: string | undefined, fallback: number, name: string): number {
+  if (value === undefined || value === "") {
+    return fallback;
+  }
+
+  const rate = Number(value);
+  if (!Number.isFinite(rate) || rate < 0) {
+    throw new Error(`Invalid ${name} "${value}". Use a number greater than or equal to 0.`);
+  }
+
+  return rate;
 }
 
 function readPort(value: string | undefined, fallback: number): number {
@@ -206,5 +221,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
       env.DOCKER_REGISTRY_PASSWORD && env.DOCKER_REGISTRY_PASSWORD !== "" ? env.DOCKER_REGISTRY_PASSWORD : "",
     stagingAppPort: readPort(env.STAGING_APP_PORT, 3804),
     maxConcurrentWorkflows: readConcurrency(env.MAX_CONCURRENT_WORKFLOWS),
+    llmInputCostPerMillion: readCostRate(env.LLM_INPUT_COST_PER_MILLION, 0.15, "LLM_INPUT_COST_PER_MILLION"),
+    llmOutputCostPerMillion: readCostRate(env.LLM_OUTPUT_COST_PER_MILLION, 0.6, "LLM_OUTPUT_COST_PER_MILLION"),
   };
 }

@@ -285,6 +285,63 @@ interface TaskPullRequestRow {
   updated_at: string;
 }
 
+export interface LlmUsageEvent {
+  id: string;
+  projectId: string | null;
+  taskId: string | null;
+  agentId: string | null;
+  provider: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estimated: boolean;
+  estimatedCostUsd: number;
+  createdAt: string;
+}
+
+export interface LlmUsageFilter {
+  projectId?: string;
+  taskId?: string;
+  agentId?: string;
+}
+
+export interface LlmUsageSummary {
+  requestCount: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estimatedCostUsd: number;
+}
+
+export interface LlmUsageInput {
+  projectId: string | null;
+  taskId: string | null;
+  agentId: string | null;
+  provider: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estimated: boolean;
+  estimatedCostUsd: number;
+}
+
+interface LlmUsageRow {
+  id: string;
+  project_id: string | null;
+  task_id: string | null;
+  agent_id: string | null;
+  provider: string;
+  model: string;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  estimated: number;
+  estimated_cost_usd: number;
+  created_at: string;
+}
+
 export interface AgentResourceAllocation {
   id: string;
   agentId: string;
@@ -401,6 +458,9 @@ export interface ProjectStore {
   releaseAgentResource(id: string): void;
   listActiveAgentResources(): AgentResourceAllocation[];
   countCompletedAgentResources(agentId: string): number;
+  recordLlmUsage(input: LlmUsageInput): LlmUsageEvent;
+  listLlmUsage(filter?: LlmUsageFilter): LlmUsageEvent[];
+  summarizeLlmUsage(filter?: LlmUsageFilter): LlmUsageSummary;
   enqueueWorkflow(workflowId: string): WorkflowQueueRecord | "missing" | "active";
   listWorkflowQueue(): WorkflowQueueRecord[];
   getWorkflowQueueItem(id: string): WorkflowQueueRecord | undefined;
@@ -506,6 +566,21 @@ export function openProjectStore(databasePath: string): ProjectStore {
       updated_at TEXT NOT NULL,
       started_at TEXT,
       finished_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS llm_usage_events (
+      id TEXT PRIMARY KEY,
+      project_id TEXT,
+      task_id TEXT,
+      agent_id TEXT,
+      provider TEXT NOT NULL,
+      model TEXT NOT NULL,
+      input_tokens INTEGER NOT NULL,
+      output_tokens INTEGER NOT NULL,
+      total_tokens INTEGER NOT NULL,
+      estimated INTEGER NOT NULL,
+      estimated_cost_usd REAL NOT NULL,
+      created_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS agent_resource_allocations (
@@ -893,6 +968,43 @@ export function openProjectStore(databasePath: string): ProjectStore {
     WHERE project_id = ?
     ORDER BY created_at ASC, rowid ASC
   `);
+  const insertLlmUsage = database.prepare(`
+    INSERT INTO llm_usage_events (
+      id, project_id, task_id, agent_id, provider, model, input_tokens, output_tokens, total_tokens, estimated, estimated_cost_usd, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const selectLlmUsage = database.prepare(`
+    SELECT id, project_id, task_id, agent_id, provider, model, input_tokens, output_tokens, total_tokens, estimated, estimated_cost_usd, created_at
+    FROM llm_usage_events
+    ORDER BY created_at DESC, rowid DESC
+  `);
+  const mapLlmUsage = (row: LlmUsageRow): LlmUsageEvent => ({
+    id: row.id,
+    projectId: row.project_id,
+    taskId: row.task_id,
+    agentId: row.agent_id,
+    provider: row.provider,
+    model: row.model,
+    inputTokens: row.input_tokens,
+    outputTokens: row.output_tokens,
+    totalTokens: row.total_tokens,
+    estimated: row.estimated === 1,
+    estimatedCostUsd: row.estimated_cost_usd,
+    createdAt: row.created_at,
+  });
+  const matchesUsageFilter = (event: LlmUsageEvent, filter: LlmUsageFilter): boolean => {
+    if (filter.projectId !== undefined && event.projectId !== filter.projectId) {
+      return false;
+    }
+    if (filter.taskId !== undefined && event.taskId !== filter.taskId) {
+      return false;
+    }
+    if (filter.agentId !== undefined && event.agentId !== filter.agentId) {
+      return false;
+    }
+    return true;
+  };
   const insertAgentResource = database.prepare(`
     INSERT INTO agent_resource_allocations (id, agent_id, project_id, task_id, started_at, released_at)
     VALUES (?, ?, ?, ?, ?, NULL)
@@ -1614,6 +1726,48 @@ export function openProjectStore(databasePath: string): ProjectStore {
     countCompletedAgentResources(agentId: string): number {
       const row = countCompletedAgentResourcesStatement.get(agentId) as unknown as { count: number } | undefined;
       return row?.count ?? 0;
+    },
+    recordLlmUsage(input: LlmUsageInput): LlmUsageEvent {
+      const record: LlmUsageEvent = {
+        id: crypto.randomUUID(),
+        ...input,
+        createdAt: new Date().toISOString(),
+      };
+      insertLlmUsage.run(
+        record.id,
+        record.projectId,
+        record.taskId,
+        record.agentId,
+        record.provider,
+        record.model,
+        record.inputTokens,
+        record.outputTokens,
+        record.totalTokens,
+        record.estimated ? 1 : 0,
+        record.estimatedCostUsd,
+        record.createdAt,
+      );
+      return record;
+    },
+    listLlmUsage(filter: LlmUsageFilter = {}): LlmUsageEvent[] {
+      return (selectLlmUsage.all() as unknown as LlmUsageRow[]).map(mapLlmUsage).filter((event) => matchesUsageFilter(event, filter));
+    },
+    summarizeLlmUsage(filter: LlmUsageFilter = {}): LlmUsageSummary {
+      const events = (selectLlmUsage.all() as unknown as LlmUsageRow[]).map(mapLlmUsage).filter((event) => matchesUsageFilter(event, filter));
+      const summary = events.reduce<LlmUsageSummary>(
+        (total, event) => ({
+          requestCount: total.requestCount + 1,
+          inputTokens: total.inputTokens + event.inputTokens,
+          outputTokens: total.outputTokens + event.outputTokens,
+          totalTokens: total.totalTokens + event.totalTokens,
+          estimatedCostUsd: total.estimatedCostUsd + event.estimatedCostUsd,
+        }),
+        { requestCount: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0, estimatedCostUsd: 0 },
+      );
+      return {
+        ...summary,
+        estimatedCostUsd: Math.round(summary.estimatedCostUsd * 1_000_000_000) / 1_000_000_000,
+      };
     },
     enqueueWorkflow(workflowId: string): WorkflowQueueRecord | "missing" | "active" {
       const workflow = selectWorkflow.get(workflowId) as unknown as { id: string; project_id: string; task_id: string } | undefined;

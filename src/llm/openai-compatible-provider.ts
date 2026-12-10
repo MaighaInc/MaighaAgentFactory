@@ -1,5 +1,6 @@
 import type { LlmCompletionRequest, LlmCompletionResult, LlmProvider } from "./types.js";
 import { LlmError } from "./types.js";
+import { readProviderUsage } from "./usage.js";
 
 export interface OpenAiCompatibleOptions {
   model: string;
@@ -15,6 +16,7 @@ interface ChatCompletionResponse {
       content?: unknown;
     };
   }>;
+  usage?: unknown;
 }
 
 export function createOpenAiCompatibleProvider(options: OpenAiCompatibleOptions): LlmProvider {
@@ -63,6 +65,7 @@ export function createOpenAiCompatibleProvider(options: OpenAiCompatibleOptions)
         provider: "openai-compatible",
         model: options.model,
         text: content,
+        usage: readProviderUsage(body.usage, request.messages, content),
       };
     },
   };

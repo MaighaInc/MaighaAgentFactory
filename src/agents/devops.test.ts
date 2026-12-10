@@ -61,7 +61,12 @@ test("DevOps Agent returns a failed result when the model output is unusable", a
     id: "mock",
     model: "mock-model",
     async complete() {
-      return { provider: "mock", model: "mock-model", text: "not docker files" };
+      return {
+        provider: "mock",
+        model: "mock-model",
+        text: "not docker files",
+        usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2, estimated: true },
+      };
     },
   };
 

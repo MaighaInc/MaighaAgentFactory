@@ -9,10 +9,18 @@ export interface LlmCompletionRequest {
   messages: LlmMessage[];
 }
 
+export interface LlmTokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estimated: boolean;
+}
+
 export interface LlmCompletionResult {
   provider: string;
   model: string;
   text: string;
+  usage: LlmTokenUsage;
 }
 
 export interface LlmProvider {

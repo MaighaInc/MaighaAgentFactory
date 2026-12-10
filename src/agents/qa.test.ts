@@ -53,7 +53,12 @@ test("QA Agent returns a failed result when the model output is unusable", async
     id: "mock",
     model: "mock-model",
     async complete() {
-      return { provider: "mock", model: "mock-model", text: "not a test plan" };
+      return {
+        provider: "mock",
+        model: "mock-model",
+        text: "not a test plan",
+        usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2, estimated: true },
+      };
     },
   };
 

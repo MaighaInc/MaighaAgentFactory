@@ -1,3 +1,4 @@
+import { withUsageContext } from "../llm/usage.js";
 import type { ProjectStore } from "../projects/store.js";
 import { findRegisteredAgent, listRegisteredAgents } from "./registry.js";
 
@@ -56,7 +57,7 @@ export async function withAgentResource<T>(
   }
   const allocation = projects.allocateAgentResource(agentId, projectId, taskId);
   try {
-    return await action();
+    return await withUsageContext({ projectId, taskId, agentId }, action);
   } finally {
     projects.releaseAgentResource(allocation.id);
   }

@@ -27,6 +27,21 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.dockerRegistryPassword, "");
   assert.equal(config.stagingAppPort, 3804);
   assert.equal(config.maxConcurrentWorkflows, 2);
+  assert.equal(config.llmInputCostPerMillion, 0.15);
+  assert.equal(config.llmOutputCostPerMillion, 0.6);
+});
+
+test("loadConfig reads model cost rates", () => {
+  const config = loadConfig({
+    LLM_INPUT_COST_PER_MILLION: "1.5",
+    LLM_OUTPUT_COST_PER_MILLION: "3",
+  });
+  assert.equal(config.llmInputCostPerMillion, 1.5);
+  assert.equal(config.llmOutputCostPerMillion, 3);
+});
+
+test("loadConfig rejects an invalid model cost rate", () => {
+  assert.throws(() => loadConfig({ LLM_INPUT_COST_PER_MILLION: "-1" }), /LLM_INPUT_COST_PER_MILLION/);
 });
 
 test("loadConfig reads the concurrent workflow limit", () => {

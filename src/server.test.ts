@@ -2321,6 +2321,102 @@ async function createWorkflowAtApproval(baseUrl: string): Promise<string> {
   return created.id;
 }
 
+test("cost and token usage is recorded for model calls", async () => {
+  await withServer(async (baseUrl) => {
+    const emptyResponse = await fetch(`${baseUrl}/usage`);
+    const empty = (await emptyResponse.json()) as { requestCount: number; totalTokens: number; estimatedCostUsd: number };
+    assert.equal(emptyResponse.status, 200);
+    assert.equal(empty.requestCount, 0);
+    assert.equal(empty.totalTokens, 0);
+    assert.equal(empty.estimatedCostUsd, 0);
+
+    const emptyEventsResponse = await fetch(`${baseUrl}/usage/events`);
+    const emptyEvents = (await emptyEventsResponse.json()) as { events: unknown[] };
+    assert.equal(emptyEventsResponse.status, 200);
+    assert.equal(emptyEvents.events.length, 0);
+
+    const completeResponse = await fetch(`${baseUrl}/llm/complete`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "Design Hello Factory" }] }),
+    });
+    const completion = (await completeResponse.json()) as {
+      usage: { inputTokens: number; outputTokens: number; totalTokens: number; estimated: boolean };
+    };
+    assert.equal(completeResponse.status, 200);
+    assert.equal(completion.usage.estimated, true);
+    assert.equal(completion.usage.totalTokens, completion.usage.inputTokens + completion.usage.outputTokens);
+
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory Usage",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    assert.equal(requirementResponse.status, 201);
+
+    const usageResponse = await fetch(`${baseUrl}/usage`);
+    const usage = (await usageResponse.json()) as {
+      requestCount: number;
+      inputTokens: number;
+      outputTokens: number;
+      totalTokens: number;
+      estimatedCostUsd: number;
+    };
+    assert.equal(usage.requestCount, 2);
+    assert.equal(usage.totalTokens, usage.inputTokens + usage.outputTokens);
+    assert.equal(usage.estimatedCostUsd > 0, true);
+
+    const projectUsageResponse = await fetch(`${baseUrl}/projects/${project.id}/usage`);
+    const projectUsage = (await projectUsageResponse.json()) as { requestCount: number };
+    assert.equal(projectUsageResponse.status, 200);
+    assert.equal(projectUsage.requestCount, 1);
+
+    const taskUsageResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/usage`);
+    const taskUsage = (await taskUsageResponse.json()) as { requestCount: number };
+    assert.equal(taskUsageResponse.status, 200);
+    assert.equal(taskUsage.requestCount, 1);
+
+    const architectUsageResponse = await fetch(`${baseUrl}/agents/architect/usage`);
+    const architectUsage = (await architectUsageResponse.json()) as { requestCount: number };
+    assert.equal(architectUsageResponse.status, 200);
+    assert.equal(architectUsage.requestCount, 1);
+
+    const developerUsageResponse = await fetch(`${baseUrl}/agents/developer/usage`);
+    const developerUsage = (await developerUsageResponse.json()) as { requestCount: number };
+    assert.equal(developerUsage.requestCount, 0);
+
+    const eventsResponse = await fetch(`${baseUrl}/usage/events`);
+    const events = (await eventsResponse.json()) as {
+      events: Array<{ projectId: string | null; taskId: string | null; agentId: string | null; estimated: boolean }>;
+    };
+    assert.equal(events.events.length, 2);
+    assert.equal(events.events[0]?.projectId, project.id);
+    assert.equal(events.events[0]?.taskId, submitted.task.id);
+    assert.equal(events.events[0]?.agentId, "architect");
+    assert.equal(events.events[1]?.projectId, null);
+    assert.equal(events.events[1]?.agentId, null);
+
+    const missingProject = await fetch(`${baseUrl}/projects/missing-project/usage`);
+    assert.equal(missingProject.status, 404);
+    const missingTask = await fetch(`${baseUrl}/projects/${project.id}/tasks/missing-task/usage`);
+    assert.equal(missingTask.status, 404);
+    const missingAgent = await fetch(`${baseUrl}/agents/missing/usage`);
+    assert.equal(missingAgent.status, 404);
+  });
+});
+
 test("workflow execution respects the concurrent workflow limit", async () => {
   await withServer(
     async (baseUrl) => {

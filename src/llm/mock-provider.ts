@@ -1,5 +1,6 @@
 import type { LlmCompletionRequest, LlmCompletionResult, LlmProvider } from "./types.js";
 import { LlmError } from "./types.js";
+import { estimateUsage } from "./usage.js";
 
 export function createMockProvider(model: string): LlmProvider {
   return {
@@ -119,6 +120,7 @@ export function createMockProvider(model: string): LlmProvider {
         provider: "mock",
         model,
         text,
+        usage: estimateUsage(request.messages, text),
       };
     },
   };

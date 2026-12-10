@@ -9,7 +9,7 @@ import { createQaFailureReport, qaFailureReportRun } from "../agents/qa-report.j
 import { qaRepairCycleRun, runControlledRepairCycles } from "../agents/qa-repair.js";
 import { runQaAgent } from "../agents/qa.js";
 import type { FactoryConfig } from "../config.js";
-import { createLlmProvider } from "../llm/create-provider.js";
+import { createMonitoredLlmProvider } from "../llm/usage.js";
 import { buildWorkspaceImage } from "../projects/docker-build.js";
 import { verifyContainerHealth } from "../projects/docker-health.js";
 import { captureContainerLogs } from "../projects/docker-logs.js";
@@ -63,7 +63,7 @@ export async function executeWorkflow(
     return undefined;
   }
 
-  const provider = createLlmProvider(config);
+  const provider = createMonitoredLlmProvider(config, projects);
   const steps: WorkflowExecutionStep[] = [];
   let workflow = loaded;
 
