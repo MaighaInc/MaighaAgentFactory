@@ -784,4 +784,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database, workspace, container, and image were removed.
+- Note: Committed as `TASK 7.9: Execute a complete software development workflow` (`3f9ca33`). The verification server was stopped afterward, and the verification database, workspace, container, and image were removed.
+
+## TASK 8.1 — Show workflow progress on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Workflows page to the dashboard. It lists projects and tasks, creates a workflow when a task does not have one, and shows the current state, progress percentage, approval status, retry count, and each workflow stage as done, current, or upcoming. Agent status is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 132 of 132 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 11 of 11, and the dashboard build passed. The dashboard at `http://127.0.0.1:3801` showed Dashboard, Projects, and Workflows navigation. Selecting Hello Factory and Tracked workflow task showed current state `ARCHITECTURE`, progress 13%, approval `none`, and retries 0. `TASK_CREATED` was done, `ARCHITECTURE` was current, and later stages were upcoming. Selecting Pending workflow task showed that no workflow existed. Create workflow then showed current state `TASK_CREATED`, progress 0%, and `TASK_CREATED` as current. Projects still listed Hello Factory and both tasks with status pending. Dashboard health still showed status `ok`. At a 390 by 844 viewport, the Workflows page showed `ARCHITECTURE` at 13% and did not overflow horizontally. `GET /health` and the dashboard proxy both returned status `ok`.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/WorkflowsPanel.tsx`
+  - `apps/dashboard/src/workflows.ts`
+  - `apps/dashboard/src/workflows.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.

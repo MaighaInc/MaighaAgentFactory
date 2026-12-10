@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { HealthPanel } from "./HealthPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
+import { WorkflowsPanel } from "./WorkflowsPanel";
 
-type ViewId = "dashboard" | "projects";
+type ViewId = "dashboard" | "projects" | "workflows";
 
 const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "dashboard", label: "Dashboard" },
   { id: "projects", label: "Projects" },
+  { id: "workflows", label: "Workflows" },
 ];
 
 export function App() {
@@ -60,7 +62,8 @@ export function App() {
               </p>
               <HealthPanel />
             </>
-          ) : (
+          ) : null}
+          {view === "projects" ? (
             <>
               <h2 className="text-lg font-semibold">Projects</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
@@ -68,7 +71,16 @@ export function App() {
               </p>
               <ProjectsPanel />
             </>
-          )}
+          ) : null}
+          {view === "workflows" ? (
+            <>
+              <h2 className="text-lg font-semibold">Workflows</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Select a project task to view workflow progress.
+              </p>
+              <WorkflowsPanel />
+            </>
+          ) : null}
         </main>
       </div>
     </div>

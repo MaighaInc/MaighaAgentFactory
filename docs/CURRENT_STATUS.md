@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 8 — Dashboard integration |
-| Last completed task | 7.9 — Execute a complete software development workflow |
-| Next task | 8.1 — Show workflow progress on the dashboard |
+| Last completed task | 8.1 — Show workflow progress on the dashboard |
+| Next task | 8.2 — Show agent status on the dashboard |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -31,11 +31,11 @@ Last updated: 2026-12-10
 | DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state and history are stored in the same database |
-| Dashboard | Displays backend health, manages projects, and shows development task status |
+| Dashboard | Displays backend health, manages projects, shows development task status, and shows workflow progress |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 7.9 complete software development workflow |
+| Uncommitted work | TASK 8.1 workflow progress on the dashboard |
 
 ## Completed
 
@@ -80,6 +80,7 @@ Last updated: 2026-12-10
 - TASK 7.8 holds a workflow at `HUMAN_APPROVAL` until a human approves it, and keeps deployment blocked after a rejection.
 - TASK 7.9 executes a complete software development workflow through the orchestration engine, waiting for human approval before deployment.
 - Milestone 7 acceptance passed: a complete software development workflow can execute through the orchestration engine.
+- TASK 8.1 shows workflow progress on the dashboard, including the current state and completed stages.
 
 ## In progress
 
@@ -87,11 +88,11 @@ None.
 
 ## Next
 
-TASK 8.1 will show workflow progress on the dashboard. It starts only after confirmation.
+TASK 8.2 will show agent status on the dashboard. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 7.9: Execute a complete software development workflow`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 8.1: Show workflow progress on the dashboard`.
 
 ## Environment recorded on 2026-12-10
 
@@ -150,6 +151,6 @@ cd E:\MaiGit\MaighaAgentFactory
 npm run dev:dashboard
 ```
 
-Open `http://127.0.0.1:3801`, choose Projects, create or open a project, then create a development task and change its status.
+Open `http://127.0.0.1:3801`, choose Projects, create or open a project, then create a development task and change its status. Choose Workflows, select the project and task, and review the current state and stage progress.
 
 Public repository: https://github.com/MaighaInc/MaighaAgentFactory
