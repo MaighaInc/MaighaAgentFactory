@@ -2100,4 +2100,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `04e3789`.
+
+## TASK 12.38 — Show whether a selected workflow has timed out on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows whether a selected project task workflow has timed out, including the current state, whether the stage has timed out, whether human intervention is required, the stage start time, elapsed time, and the timeout. Loading the status applies the timeout when the current stage has expired. Recovering a timed-out workflow clears the timed-out flag. A task without a workflow reports that a workflow must be created first. The timed-out status can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view whether the workflow has timed out.` before a task was selected. `Workflow timed out check fresh now` (`3bc68d64-7609-4873-a0f2-46ee57a9e27a`, task `103e8690-afde-431a-815c-a4cd4e63bd17`, workflow `c57bee59-7869-491e-9ebc-3316c7afb67f`) showed state `TASK_CREATED`, Timed out Not timed out, Has timed out No, human intervention No, elapsed 5214 ms, and timeout 15000 ms. Refresh kept Not timed out with elapsed 8616 ms. `Workflow timed out check expired` (`e58ba2e8-021d-4e01-94c5-01e424c814c1`, task `bd97308a-6cf1-4e80-8b4f-1bcb6d2fdf2e`, workflow `6e966396-b8ce-4d4f-bcb1-9c3a0634d51d`) showed Timed out, Has timed out Yes, and human intervention Yes. `Workflow timed out check recovered` (`325a9b5e-7cd8-4827-b8aa-ff5f1f0e261c`, task `7f14ce83-0ded-4c69-b6cf-526c0912bc0b`, workflow `c65f46e6-d43f-4f5d-8c9b-e8ddb4623286`) showed Not timed out, Has timed out No, and human intervention No after recovery. `Workflow timed out check advanced now` (`9f10e59a-f016-48dc-9d82-db1d7886740f`, task `0baf7cdc-79c9-4aa1-8c68-02ebbd0019d1`, workflow `f537ee28-749e-48c4-a82a-a55f995f4a15`) showed state `ARCHITECTURE`, Not timed out, and Has timed out No. `Workflow timed out check advanced` (`8f82583e-ce65-41a7-862c-021529b4944f`, task `7367c213-e1e3-49a0-a54e-263499193bba`, workflow `c07e7bb6-31de-4a79-a592-9fb81aee9c0f`) later showed state `ARCHITECTURE`, Timed out, and Has timed out Yes. `Workflow timed out check completed now` (`40d75a85-bdd6-4f47-9c61-6a35a0340370`, task `a7770ba8-2b38-4ee2-8211-17b8b29de357`, workflow `03a8d5db-b099-4f5c-b799-f062cf232d95`) showed state `COMPLETED`, Not timed out, Has timed out No, and human intervention No. `Workflow timed out check completed` (`214a2d30-dcd9-403b-a0a0-088746472ca0`, task `b5d25a39-f71e-4ceb-ae20-9b00e133c342`, workflow `daab81c0-fb5f-4deb-99d7-759dcf6ce943`) later showed state `COMPLETED`, Timed out, and Has timed out Yes. `Workflow timed out check missing` showed `Create a workflow before viewing whether it has timed out.`. `Workflow timed out check refresh live` (`839f2e9c-3817-4d6c-8a0c-3c846f09cad3`, task `c54c75b3-8c45-499c-aea7-d533f201779e`, workflow `290a76d4-7189-40ee-b15c-a26af5b21e01`) showed Not timed out and Has timed out No, then Timed out, Has timed out Yes, human intervention Yes, and elapsed 24029 ms after the stage expired and the status was refreshed. `GET /workflows/6e966396-b8ce-4d4f-bcb1-9c3a0634d51d/timeout` returned timedOut true and humanInterventionRequired true. `GET /workflows/c65f46e6-d43f-4f5d-8c9b-e8ddb4623286` returned timedOut false after recovery. `GET /workflows/03a8d5db-b099-4f5c-b799-f062cf232d95` returned state `COMPLETED` and timedOut false. `GET /workflows/290a76d4-7189-40ee-b15c-a26af5b21e01/timeout` returned timedOut true. Agents showed idle resource counts: Architect completed 105, Developer 64, QA 49, and DevOps 113. Projects listed isolated workspaces, and `GET /projects/40d75a85-bdd6-4f47-9c61-6a35a0340370/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 15000 ms. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 194 of 194, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowTimedOut.ts`
+  - `apps/dashboard/src/workflowTimedOut.test.ts`
+  - `apps/dashboard/src/WorkflowTimedOutPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

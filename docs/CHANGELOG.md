@@ -105,6 +105,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed the stage start time for a selected workflow on the Workflows page, including how long the current stage has been running.
 - Showed whether a selected workflow requires human intervention on the Workflows page, including the reason when intervention is required.
 - Showed the retry count for a selected workflow on the Workflows page, including the retry limit and whether the count is unused, in use, or at the limit.
+- Showed whether a selected workflow has timed out on the Workflows page, including the current state and whether human intervention is required.
 
 ### Current limits
 
