@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AgentsPanel } from "./AgentsPanel";
 import { ArtifactsPanel } from "./ArtifactsPanel";
 import { CurrentTasksPanel } from "./CurrentTasksPanel";
+import { DeploymentsPanel } from "./DeploymentsPanel";
 import { DockerImagesPanel } from "./DockerImagesPanel";
 import { HealthPanel } from "./HealthPanel";
 import { LogsPanel } from "./LogsPanel";
@@ -9,7 +10,16 @@ import { ProjectsPanel } from "./ProjectsPanel";
 import { TestResultsPanel } from "./TestResultsPanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
 
-type ViewId = "dashboard" | "projects" | "agents" | "workflows" | "logs" | "artifacts" | "tests" | "docker";
+type ViewId =
+  | "dashboard"
+  | "projects"
+  | "agents"
+  | "workflows"
+  | "logs"
+  | "artifacts"
+  | "tests"
+  | "docker"
+  | "deployments";
 
 const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "dashboard", label: "Dashboard" },
@@ -20,6 +30,7 @@ const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "artifacts", label: "Artifacts" },
   { id: "tests", label: "Tests" },
   { id: "docker", label: "Docker" },
+  { id: "deployments", label: "Deployments" },
 ];
 
 export function App() {
@@ -136,6 +147,15 @@ export function App() {
                 Select a project task to view Docker image information.
               </p>
               <DockerImagesPanel />
+            </>
+          ) : null}
+          {view === "deployments" ? (
+            <>
+              <h2 className="text-lg font-semibold">Deployments</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Select a project task to review and decide deployment approval.
+              </p>
+              <DeploymentsPanel />
             </>
           ) : null}
         </main>

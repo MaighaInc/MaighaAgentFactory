@@ -910,4 +910,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 8.7: Show Docker image information on the dashboard` (`b1e6331`). The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
+
+## TASK 8.8 — Show deployment approval controls on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Deployments page to the dashboard. It lists projects and tasks, then shows the selected task's workflow state, approval status, and whether approval is required. Approve deployment and Reject deployment are available while the workflow is waiting at `HUMAN_APPROVAL` and has not been approved. A rejection keeps deployment blocked. After approval, Continue deployment runs the workflow through deployment and completion. A workflow that is not waiting for approval shows that approval is available only at `HUMAN_APPROVAL`. A task with no workflow shows that none exists yet. Workflow execution from the dashboard is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 132 of 132 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 37 of 37, and the dashboard build passed. The dashboard at `http://127.0.0.1:3801` showed Dashboard, Projects, Agents, Workflows, Logs, Artifacts, Tests, Docker, and Deployments navigation. Selecting Hello Factory and Approval waiting task showed current state `HUMAN_APPROVAL`, approval `pending`, approval required `yes`, workflow `1bcba115-c494-4626-9b81-c45445475e3e`, and the Approve deployment and Reject deployment buttons. Reject deployment changed approval to `rejected` and showed `Deployment remains blocked until the workflow is approved.` `POST /workflows/1bcba115-c494-4626-9b81-c45445475e3e/advance` then returned HTTP 409. Approve deployment changed approval to `approved`, approval required to `no`, and showed Continue deployment with `Deployment is approved and can continue.` Continue deployment changed the state to `COMPLETED` and showed `Deployment finished and the workflow is completed.` Workflow history recorded `rejected`, `approved`, `advanced:DEPLOYMENT`, and `advanced:COMPLETED`. Early workflow task showed state `TASK_CREATED`, approval `none`, and no approval buttons. No workflow task showed `No workflow yet for No workflow task.` Workflows showed the completed task at `COMPLETED` with approval `approved` and progress 100%. Docker showed latest status `succeeded` and image tag `maigha-factory-f391ec97-e8a4-4be2-aeea-090ea9403af7:latest`. Projects still listed Hello Factory as draft. Dashboard health showed status `ok`. Current tasks listed No workflow task with no workflow, Early workflow task at `TASK_CREATED`, and Approval waiting task at `COMPLETED`. The generated application on port 3802 returned HTTP 200 and Hello Maigha AI Factory. Docker health recorded healthy `true` and greetingFound `true`. At a 390 by 844 viewport, the Deployments page showed the completed approval state, and `scrollWidth` equalled `clientWidth` at 390. `GET /health` and the dashboard proxy both returned status `ok`. The verification container and image were removed afterward.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/DeploymentsPanel.tsx`
+  - `apps/dashboard/src/approvals.ts`
+  - `apps/dashboard/src/approvals.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
