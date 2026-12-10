@@ -3,7 +3,7 @@ import test from "node:test";
 import { loadConfig } from "../config.js";
 import { createLlmProvider } from "../llm/create-provider.js";
 import type { LlmProvider } from "../llm/types.js";
-import { parseDockerFiles, runDevopsAgent } from "./devops.js";
+import { generatedComposeFile, parseDockerFiles, runDevopsAgent } from "./devops.js";
 
 const input = {
   projectId: "project-1",
@@ -30,8 +30,25 @@ test("DevOps Agent generates a Dockerfile for the generated application", async 
   assert.equal(result.files?.some((file) => file.name === "Dockerfile"), true);
   assert.equal(result.files?.some((file) => file.content.includes("node server.js") || file.content.includes('CMD ["node", "server.js"]')), true);
   assert.equal(result.files?.some((file) => file.name === ".dockerignore"), true);
+  assert.equal(result.files?.some((file) => file.name === "docker-compose.yml"), true);
+  assert.equal(result.files?.some((file) => file.name === "docker-compose.yml" && file.content.includes("3802:3802")), true);
   assert.deepEqual(result.inputReferences, ["project:project-1", "task:task-1", "developer-run:run-2"]);
   assert.equal(result.modelUsage?.provider, "mock");
+});
+
+test("parseDockerFiles adds docker-compose.yml when the model omits it", () => {
+  const files = parseDockerFiles(
+    JSON.stringify({
+      files: [
+        { path: "Dockerfile", content: "FROM node:22-alpine\n" },
+        { path: ".dockerignore", content: "node_modules\n" },
+      ],
+    }),
+  );
+  const compose = files.find((file) => file.path === "docker-compose.yml");
+  assert.equal(compose?.content, generatedComposeFile());
+  assert.equal(compose?.content.includes("mem_limit: 256m"), true);
+  assert.equal(compose?.content.includes("pids_limit: 64"), true);
 });
 
 test("parseDockerFiles rejects output without a Dockerfile", () => {

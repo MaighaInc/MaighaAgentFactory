@@ -1397,4 +1397,25 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 12.3: Show agent performance metrics` (`e0ceeaa`).
+
+## TASK 12.4 — Generate a Docker Compose file for generated applications
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Made the DevOps Agent generate `docker-compose.yml` with the Dockerfile and `.dockerignore`. The Compose file builds the generated application, publishes container port 3802, and applies the container memory, CPU, and process limits. If model output omits the Compose file, the DevOps Agent adds it.
+- Evidence: `POST` DevOps for project `Compose generation check` returned HTTP 200 with status `succeeded` and files `Dockerfile`, `.dockerignore`, and `docker-compose.yml`. The Compose file mapped `3802:3802`, set `PORT` to `3802`, and recorded `mem_limit: 256m`, `cpus: 0.5`, and `pids_limit: 64`. The workspace listed `.dockerignore`, `docker-compose.yml`, `Dockerfile`, `package.json`, `README.md`, and `server.js`. The workspace branch was `feature/generated-application`, and commit `ce7fa96799c9d5b2ccf9de684db66088fc1427a6` tracked `docker-compose.yml`. `docker compose -f docker-compose.yml config` accepted the file and reported the published port `3802`, memory limit `268435456`, CPU limit `0.5`, and process limit `64`. The Artifacts page listed `docker-compose.yml` and displayed that content. Agents still showed performance metrics, including DevOps Agent with 1 run and 100% success. `GET /health` returned status `ok`. `npm run typecheck` passed. `npm test` passed 191 of 191 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 52 of 52, and the dashboard build passed.
+- Files changed:
+  - `src/agents/devops.ts`
+  - `src/agents/devops.test.ts`
+  - `src/llm/mock-provider.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/AGENT_SPECIFICATIONS.md`
+  - `docs/TECHNOLOGY_DECISIONS.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

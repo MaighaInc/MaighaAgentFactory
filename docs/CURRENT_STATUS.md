@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 12 — Remaining operator surfaces |
-| Last completed task | 12.3 — Show agent performance metrics |
-| Next task | 12.4 — Generate a Docker Compose file for generated applications |
+| Last completed task | 12.4 — Generate a Docker Compose file for generated applications |
+| Next task | 12.5 — Start a generated application with Docker Compose |
 | Milestone 11 complete | Yes |
 | Milestone 12 complete | Yes |
 | Milestone 0 complete | Yes |
@@ -44,7 +44,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 12.3 agent performance metrics |
+| Uncommitted work | TASK 12.4 Docker Compose file generation |
 
 ## Completed
 
@@ -127,6 +127,7 @@ Last updated: 2026-12-10
 - TASK 12.2 shows model token usage and estimated cost on the dashboard.
 - TASK 12.3 shows agent performance metrics on the Agents page.
 - Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
+- TASK 12.4 generates `docker-compose.yml` with the DevOps Agent and writes it into the task workspace.
 
 ## In progress
 
@@ -134,11 +135,11 @@ None.
 
 ## Next
 
-TASK 12.4 will generate a Docker Compose file for generated applications. It starts only after confirmation.
+TASK 12.5 will start a generated application with Docker Compose. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 12.3: Show agent performance metrics`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 12.4: Generate a Docker Compose file for generated applications`.
 
 ## Environment recorded on 2026-12-10
 

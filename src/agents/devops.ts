@@ -63,7 +63,27 @@ export function parseDockerFiles(text: string): GeneratedFile[] {
     throw new LlmError("llm_failed", "DevOps output must include Dockerfile.");
   }
 
+  if (!generated.some((file) => file.path === "docker-compose.yml")) {
+    generated.push({ path: "docker-compose.yml", content: generatedComposeFile() });
+  }
+
   return generated;
+}
+
+export function generatedComposeFile(): string {
+  return [
+    "services:",
+    "  app:",
+    "    build: .",
+    "    ports:",
+    '      - "3802:3802"',
+    "    environment:",
+    '      PORT: "3802"',
+    "    mem_limit: 256m",
+    "    cpus: 0.5",
+    "    pids_limit: 64",
+    "",
+  ].join("\n");
 }
 
 export async function runDevopsAgent(provider: LlmProvider, input: DevopsInput): Promise<AgentRunResult> {
@@ -80,7 +100,7 @@ export async function runDevopsAgent(provider: LlmProvider, input: DevopsInput):
         {
           role: "system",
           content:
-            "You are the DevOps Agent for Maigha AI Agent Factory. Return JSON with files, each having path and content. Include Dockerfile.",
+            "You are the DevOps Agent for Maigha AI Agent Factory. Return JSON with files, each having path and content. Include Dockerfile and docker-compose.yml.",
         },
         {
           role: "user",

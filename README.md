@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 12 is complete. The Settings page shows model provider configuration and execution limits. The dashboard shows model usage and cost, and the Agents page shows agent performance metrics. The architecture and supporting documents describe the implemented platform. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, deploys an approved application to staging, verifies that the staging deployment is running and serves Hello Maigha AI Factory, records deployment history for registry pushes, staging deployments, and verification results, lists isolated workspaces for each project and across projects, executes workflows for multiple projects in parallel, tracks agent resource allocations while agents run, queues workflow executions for processing in submission order, limits concurrent workflow execution, monitors model cost and token usage, and reports agent performance metrics.
+Milestone 12 is complete. The Settings page shows model provider configuration and execution limits. The dashboard shows model usage and cost, and the Agents page shows agent performance metrics. The DevOps Agent generates `docker-compose.yml` for each generated application. The architecture and supporting documents describe the implemented platform. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, deploys an approved application to staging, verifies that the staging deployment is running and serves Hello Maigha AI Factory, records deployment history for registry pushes, staging deployments, and verification results, lists isolated workspaces for each project and across projects, executes workflows for multiple projects in parallel, tracks agent resource allocations while agents run, queues workflow executions for processing in submission order, limits concurrent workflow execution, monitors model cost and token usage, and reports agent performance metrics.
 
 See:
 
@@ -425,7 +425,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 12.3: Show agent performance metrics
+TASK 12.4: Generate a Docker Compose file for generated applications
 
-Show agent run counts, success rate, duration, tokens, and estimated cost.
+Generate docker-compose.yml with the DevOps Agent and save it in the task workspace.
 ```

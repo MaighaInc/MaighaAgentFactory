@@ -72,6 +72,22 @@ export function createMockProvider(model: string): LlmProvider {
               path: ".dockerignore",
               content: "node_modules\n.git\n",
             },
+            {
+              path: "docker-compose.yml",
+              content: [
+                "services:",
+                "  app:",
+                "    build: .",
+                "    ports:",
+                '      - "3802:3802"',
+                "    environment:",
+                '      PORT: "3802"',
+                "    mem_limit: 256m",
+                "    cpus: 0.5",
+                "    pids_limit: 64",
+                "",
+              ].join("\n"),
+            },
           ],
         });
       } else if (developerRequest) {

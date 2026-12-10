@@ -251,6 +251,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.1 | Show model provider configuration and execution limits | Done |
 | 12.2 | Show model usage and cost | Done |
 | 12.3 | Show agent performance metrics | Done |
+| 12.4 | Generate a Docker Compose file for generated applications | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

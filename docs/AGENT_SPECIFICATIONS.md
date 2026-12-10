@@ -93,9 +93,9 @@ QA endpoints include `POST` and `GET` for `/projects/:id/tasks/:taskId/qa`, `/qa
 | Responsibility | Generate Docker files for the generated application |
 | Implementation | `src/agents/devops.ts` |
 
-The DevOps Agent reads generated application files and asks the model for JSON with `files`, each having `path` and `content`. The output must include `Dockerfile`. Paths follow the same workspace safety rules as Developer Agent output.
+The DevOps Agent reads generated application files and asks the model for JSON with `files`, each having `path` and `content`. The output must include `Dockerfile`. Paths follow the same workspace safety rules as Developer Agent output. A successful run also includes `docker-compose.yml`. If the model omits that file, the DevOps Agent adds one that builds the workspace, publishes container port 3802, and applies the container memory, CPU, and process limits.
 
-A successful run stores the Docker files as artifacts. Workflow execution writes them into the task workspace and commits them on `feature/generated-application`. The mock provider produces a `Dockerfile` based on `node:22-alpine` and a `.dockerignore`.
+A successful run stores the Docker files as artifacts. Workflow execution writes them into the task workspace and commits them on `feature/generated-application`. The mock provider produces a `Dockerfile` based on `node:22-alpine`, a `.dockerignore`, and `docker-compose.yml`.
 
 A successful Developer Agent result is required before Docker file generation. `POST /projects/:id/tasks/:taskId/devops` runs the agent. `GET /projects/:id/tasks/:taskId/devops` returns the stored run.
 
