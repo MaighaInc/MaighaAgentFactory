@@ -121,6 +121,7 @@ Acceptance: a complete software development workflow can execute through the orc
 | 7.4 | Add workflow retries | Done |
 | 7.5 | Add workflow timeouts | Done |
 | 7.6 | Add workflow execution history | Done |
+| 7.7 | Add workflow recovery | Done |
 
 Planned work: integrate all four agents, workflow state management, dependencies, retries, timeouts, execution history, workflow recovery, human approval gates.
 

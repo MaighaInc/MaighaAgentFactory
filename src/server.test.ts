@@ -1602,6 +1602,188 @@ test("POST docker start requires a successful image build", async () => {
   });
 });
 
+test("POST workflow recover restores a timed-out stage and allows advance", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as { id: string };
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 80);
+    });
+    const timeoutResponse = await fetch(`${baseUrl}/workflows/${created.id}/timeout`);
+    const timedOut = (await timeoutResponse.json()) as { timedOut: boolean };
+    assert.equal(timedOut.timedOut, true);
+
+    const planResponse = await fetch(`${baseUrl}/workflows/${created.id}/recovery`);
+    const plan = (await planResponse.json()) as { action: string; reason: string; recoverable: boolean };
+    assert.equal(planResponse.status, 200);
+    assert.equal(plan.recoverable, true);
+    assert.equal(plan.action, "restore");
+    assert.equal(plan.reason, "timed_out");
+
+    const listedResponse = await fetch(`${baseUrl}/workflows/recovery`);
+    const listed = (await listedResponse.json()) as { workflows: Array<{ id: string }> };
+    assert.equal(listedResponse.status, 200);
+    assert.equal(listed.workflows.some((workflow) => workflow.id === created.id), true);
+
+    const recoverResponse = await fetch(`${baseUrl}/workflows/${created.id}/recover`, { method: "POST" });
+    const recovered = (await recoverResponse.json()) as {
+      recovered: boolean;
+      action: string;
+      reason: string;
+      workflow: { state: string; timedOut: boolean; humanInterventionRequired: boolean; retryCount: number };
+    };
+    assert.equal(recoverResponse.status, 200);
+    assert.equal(recovered.recovered, true);
+    assert.equal(recovered.action, "restore");
+    assert.equal(recovered.reason, "timed_out");
+    assert.equal(recovered.workflow.state, "TASK_CREATED");
+    assert.equal(recovered.workflow.timedOut, false);
+    assert.equal(recovered.workflow.humanInterventionRequired, false);
+    assert.equal(recovered.workflow.retryCount, 0);
+
+    const advanceResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
+    const advanced = (await advanceResponse.json()) as { state: string };
+    assert.equal(advanceResponse.status, 200);
+    assert.equal(advanced.state, "ARCHITECTURE");
+
+    const historyResponse = await fetch(`${baseUrl}/workflows/${created.id}/history`);
+    const history = (await historyResponse.json()) as { events: Array<{ event: string }> };
+    assert.equal(history.events.some((event) => event.event === "recovered"), true);
+  }, "40");
+});
+
+test("POST workflow recover restores a workflow stopped by the retry limit", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as { id: string };
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await fetch(`${baseUrl}/workflows/${created.id}/retry`, { method: "POST" });
+    }
+
+    const recoverResponse = await fetch(`${baseUrl}/workflows/${created.id}/recover`, { method: "POST" });
+    const recovered = (await recoverResponse.json()) as {
+      action: string;
+      reason: string;
+      workflow: { retryCount: number; humanInterventionRequired: boolean; state: string };
+    };
+    assert.equal(recoverResponse.status, 200);
+    assert.equal(recovered.action, "restore");
+    assert.equal(recovered.reason, "human_intervention");
+    assert.equal(recovered.workflow.retryCount, 0);
+    assert.equal(recovered.workflow.humanInterventionRequired, false);
+    assert.equal(recovered.workflow.state, "TASK_CREATED");
+
+    const retryResponse = await fetch(`${baseUrl}/workflows/${created.id}/retry`, { method: "POST" });
+    const retried = (await retryResponse.json()) as { retryCount: number };
+    assert.equal(retryResponse.status, 200);
+    assert.equal(retried.retryCount, 1);
+  });
+});
+
+test("POST workflow recover resumes an unfinished workflow from stored state", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as { id: string };
+    const advanceResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
+    assert.equal(advanceResponse.status, 200);
+
+    const recoverResponse = await fetch(`${baseUrl}/workflows/${created.id}/recover`, { method: "POST" });
+    const recovered = (await recoverResponse.json()) as {
+      action: string;
+      reason: string;
+      workflow: { state: string };
+    };
+    assert.equal(recoverResponse.status, 200);
+    assert.equal(recovered.action, "resume");
+    assert.equal(recovered.reason, "stored_state");
+    assert.equal(recovered.workflow.state, "ARCHITECTURE");
+  });
+});
+
+test("POST workflow recover rejects a completed workflow", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as { id: string };
+
+    for (let step = 0; step < 8; step += 1) {
+      const advanceResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
+      assert.equal(advanceResponse.status, 200);
+    }
+
+    const recoverResponse = await fetch(`${baseUrl}/workflows/${created.id}/recover`, { method: "POST" });
+    const recovered = (await recoverResponse.json()) as { error: string };
+    assert.equal(recoverResponse.status, 409);
+    assert.equal(recovered.error, "recovery_not_available");
+  });
+});
+
+test("workflow recovery returns 404 for a missing workflow", async () => {
+  await withServer(async (baseUrl) => {
+    const planResponse = await fetch(`${baseUrl}/workflows/missing-workflow/recovery`);
+    const recoverResponse = await fetch(`${baseUrl}/workflows/missing-workflow/recover`, { method: "POST" });
+    assert.equal(planResponse.status, 404);
+    assert.equal(recoverResponse.status, 404);
+  });
+});
+
 test("GET workflow history records create, advance, retry, and timeout events", async () => {
   await withServer(async (baseUrl) => {
     const projectResponse = await fetch(`${baseUrl}/projects`, {

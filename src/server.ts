@@ -27,6 +27,7 @@ import { verifyContainerHealth } from "./projects/docker-health.js";
 import { captureContainerLogs } from "./projects/docker-logs.js";
 import { dependencyFor, parseAdvanceTarget } from "./workflow/dependencies.js";
 import { workflowTimeoutStatus } from "./workflow/timeouts.js";
+import { workflowRecoveryPlan } from "./workflow/recovery.js";
 import type { WorkflowRecord } from "./projects/store.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
@@ -170,6 +171,64 @@ async function handleRequest(
       }
       return projects.markWorkflowTimedOut(workflow.id) ?? workflow;
     };
+
+    if (method === "GET" && url.pathname === "/workflows/recovery") {
+      sendJson(response, 200, { workflows: projects.listWorkflowsNeedingRecovery() });
+      return;
+    }
+
+    const workflowRecoveryMatch = /^\/workflows\/([^/]+)\/recovery$/.exec(url.pathname);
+    if (method === "GET" && workflowRecoveryMatch?.[1]) {
+      const loaded = projects.getWorkflow(decodeURIComponent(workflowRecoveryMatch[1]));
+      if (!loaded) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      const workflow = applyWorkflowTimeout(loaded);
+      const plan = workflowRecoveryPlan(workflow);
+      sendJson(response, 200, {
+        workflowId: workflow.id,
+        state: workflow.state,
+        recoverable: plan.recoverable,
+        action: plan.action,
+        reason: plan.reason,
+        retryCount: workflow.retryCount,
+        humanInterventionRequired: workflow.humanInterventionRequired,
+        timedOut: workflow.timedOut,
+      });
+      return;
+    }
+
+    const workflowRecoverMatch = /^\/workflows\/([^/]+)\/recover$/.exec(url.pathname);
+    if (method === "POST" && workflowRecoverMatch?.[1]) {
+      const loaded = projects.getWorkflow(decodeURIComponent(workflowRecoverMatch[1]));
+      if (!loaded) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      applyWorkflowTimeout(loaded);
+      const recovered = projects.recoverWorkflow(loaded.id);
+      if (!recovered) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      if (!recovered.recovered) {
+        sendJson(response, 409, {
+          error: "recovery_not_available",
+          message: "A completed workflow cannot be recovered.",
+          workflow: recovered.workflow,
+        });
+        return;
+      }
+      sendJson(response, 200, {
+        workflowId: recovered.workflow.id,
+        recovered: recovered.recovered,
+        action: recovered.action,
+        reason: recovered.reason,
+        workflow: recovered.workflow,
+      });
+      return;
+    }
 
     const workflowHistoryMatch = /^\/workflows\/([^/]+)\/history$/.exec(url.pathname);
     if (method === "GET" && workflowHistoryMatch?.[1]) {

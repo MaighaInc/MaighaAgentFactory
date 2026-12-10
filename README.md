@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 7 is in progress. The Architect, Developer, QA, and DevOps agents are registered as workflow participants, a project task can store workflow state, a workflow can advance only to the next state, a stage can be retried up to three times, a stage that exceeds its timeout is stopped for human intervention, and workflow events are stored as execution history. Workflow recovery has not started.
+Milestone 7 is in progress. The Architect, Developer, QA, and DevOps agents are registered as workflow participants, a project task can store workflow state, a workflow can advance only to the next state, a stage can be retried up to three times, a stage that exceeds its timeout is stopped for human intervention, workflow events are stored as execution history, and a stopped or interrupted workflow can be recovered. Human approval gates have not started.
 
 See:
 
@@ -229,7 +229,17 @@ Read workflow execution history:
 curl http://127.0.0.1:3800/workflows/WORKFLOW_ID/history
 ```
 
-History records create, advance, retry, retry-limit, and timeout events, and remains available after restart.
+History records create, advance, retry, retry-limit, timeout, and recovery events, and remains available after restart.
+
+Recover a workflow from its stored state:
+
+```powershell
+curl http://127.0.0.1:3800/workflows/recovery
+curl http://127.0.0.1:3800/workflows/WORKFLOW_ID/recovery
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/recover
+```
+
+Recovery resumes an unfinished workflow at its stored state. A timed-out stage or a stage stopped by the retry limit is restored so advance and retry can continue. A completed workflow returns `recovery_not_available`.
 
 ## Run the dashboard
 
@@ -258,7 +268,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 7.6: Add workflow execution history
+TASK 7.7: Add workflow recovery
 
-Record workflow events and return them as execution history.
+Recover a stored workflow after interruption, timeout, or retry limit.
 ```

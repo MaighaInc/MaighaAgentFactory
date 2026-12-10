@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 7 — Full agent orchestration |
-| Last completed task | 7.6 — Add workflow execution history |
-| Next task | 7.7 — Add workflow recovery |
+| Last completed task | 7.7 — Add workflow recovery |
+| Next task | 7.8 — Add human approval gates |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -20,7 +20,7 @@ Last updated: 2026-12-10
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id` |
-| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history` |
+| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
@@ -35,7 +35,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 7.6 workflow execution history |
+| Uncommitted work | TASK 7.7 workflow recovery |
 
 ## Completed
 
@@ -76,6 +76,7 @@ Last updated: 2026-12-10
 - TASK 7.4 records workflow retries, allows three retries, and then requests human intervention.
 - TASK 7.5 marks a workflow stage as timed out after `WORKFLOW_TIMEOUT_MS` and blocks advance and retry.
 - TASK 7.6 records workflow create, advance, retry, retry-limit, and timeout events and returns them as execution history.
+- TASK 7.7 recovers a workflow from its stored state, and restores a stage stopped by timeout or the retry limit.
 
 ## In progress
 
@@ -83,11 +84,11 @@ None.
 
 ## Next
 
-TASK 7.7 will add workflow recovery. It starts only after confirmation.
+TASK 7.8 will add human approval gates. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 7.6: Add workflow execution history`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 7.7: Add workflow recovery`.
 
 ## Environment recorded on 2026-12-10
 
@@ -128,14 +129,15 @@ npm run build
 npm start
 ```
 
-Read workflow execution history:
+Recover a workflow from its stored state:
 
 ```powershell
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workflow
-curl http://127.0.0.1:3800/workflows/WORKFLOW_ID/history
+curl http://127.0.0.1:3800/workflows/WORKFLOW_ID/recovery
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/recover
 ```
 
-History records create, advance, retry, retry-limit, and timeout events, and remains available after restart.
+Recovery resumes an unfinished workflow at its stored state. A timed-out stage or a stage stopped by the retry limit is restored so the workflow can continue.
 
 In a second PowerShell window:
 

@@ -726,4 +726,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 7.6: Add workflow execution history` (`4dcff29`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 7.7 — Add workflow recovery
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added workflow recovery. `GET /workflows/:id/recovery` reports whether a workflow can resume from stored state or must be restored after timeout or human intervention. `POST /workflows/:id/recover` resumes an unfinished workflow at its stored state, or restores a timed-out or retry-limited stage by clearing the stop flags and resetting the retry count. `GET /workflows/recovery` lists workflows that need restoration. A completed workflow returns `recovery_not_available`. Human approval gates are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 123 of 123 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. The verification API ran with `WORKFLOW_TIMEOUT_MS=50`. A new workflow `a2d437a5-bd09-40e3-a012-917641a1c2ac` advanced to `ARCHITECTURE`. Recovery reported action `resume` and reason `stored_state`, and recover kept state `ARCHITECTURE`. After the stage timed out, advance returned HTTP 409 with `workflow_timed_out`. Recovery then reported action `restore` and reason `timed_out`, and `GET /workflows/recovery` listed that workflow. Recover returned HTTP 200 with state `ARCHITECTURE`, timedOut false, humanInterventionRequired false, and retryCount 0. Advance then returned HTTP 200 with state `DEVELOPMENT`. After the retry limit, recovery reported reason `human_intervention` and retryCount 3. Recover reset retryCount to 0 and humanInterventionRequired to false while keeping state `DEVELOPMENT`. A later retry returned HTTP 200 with retryCount 1. History included the recovered events. After the API restarted, the workflow still returned state `DEVELOPMENT`, retryCount 1, timedOut false, and the same recovery history. A completed workflow returned HTTP 409 with `recovery_not_available`. A missing workflow returned HTTP 404 for recovery and recover. `GET /health` still returned status `ok`.
+- Files changed:
+  - `package.json`
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/workflow/recovery.ts`
+  - `src/workflow/recovery.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

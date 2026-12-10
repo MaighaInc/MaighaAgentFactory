@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { AgentRunResult } from "../agents/architect.js";
 import { isWorkflowState, type WorkflowState } from "../workflow/states.js";
 import { decideWorkflowRetry } from "../workflow/retries.js";
+import { workflowRecoveryPlan } from "../workflow/recovery.js";
 import type { CreateTaskInput, TaskStatus } from "./task-validation.js";
 import type { CreateProjectInput } from "./validation.js";
 
@@ -84,7 +85,7 @@ interface WorkflowRow {
 export interface WorkflowHistoryRecord {
   id: string;
   workflowId: string;
-  event: "created" | "advanced" | "retried" | "retry_limit_reached" | "timed_out";
+  event: "created" | "advanced" | "retried" | "retry_limit_reached" | "timed_out" | "recovered";
   fromState: string;
   toState: string;
   detail: string;
@@ -129,6 +130,13 @@ export interface ProjectStore {
   recordWorkflowRetry(id: string): { workflow: WorkflowRecord; allowed: boolean } | undefined;
   markWorkflowTimedOut(id: string): WorkflowRecord | undefined;
   listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[];
+  listWorkflowsNeedingRecovery(): WorkflowRecord[];
+  recoverWorkflow(id: string): {
+    workflow: WorkflowRecord;
+    recovered: boolean;
+    action: "restore" | "resume" | "none";
+    reason: "completed" | "timed_out" | "human_intervention" | "stored_state";
+  } | undefined;
   close(): void;
 }
 
@@ -342,7 +350,18 @@ export function openProjectStore(databasePath: string): ProjectStore {
     SELECT id, workflow_id, event, from_state, to_state, detail, created_at
     FROM workflow_history
     WHERE workflow_id = ?
-    ORDER BY created_at ASC, id ASC
+    ORDER BY created_at ASC, rowid ASC
+  `);
+  const selectWorkflowsNeedingRecovery = database.prepare(`
+    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, created_at, updated_at
+    FROM workflows
+    WHERE state != 'COMPLETED' AND (timed_out = 1 OR human_intervention_required = 1)
+    ORDER BY updated_at ASC, id ASC
+  `);
+  const updateWorkflowRecovery = database.prepare(`
+    UPDATE workflows
+    SET retry_count = 0, human_intervention_required = 0, stage_started_at = ?, timed_out = 0, updated_at = ?
+    WHERE id = ?
   `);
 
   const recordHistory = (
@@ -561,6 +580,55 @@ export function openProjectStore(databasePath: string): ProjectStore {
       }
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? mapWorkflow(updated) : undefined;
+    },
+    listWorkflowsNeedingRecovery(): WorkflowRecord[] {
+      return (selectWorkflowsNeedingRecovery.all() as unknown as WorkflowRow[]).map(mapWorkflow);
+    },
+    recoverWorkflow(id: string): {
+      workflow: WorkflowRecord;
+      recovered: boolean;
+      action: "restore" | "resume" | "none";
+      reason: "completed" | "timed_out" | "human_intervention" | "stored_state";
+    } | undefined {
+      const existing = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
+      if (!existing) {
+        return undefined;
+      }
+
+      const current = mapWorkflow(existing);
+      const plan = workflowRecoveryPlan(current);
+      if (!plan.recoverable) {
+        return {
+          workflow: current,
+          recovered: false,
+          action: plan.action,
+          reason: plan.reason,
+        };
+      }
+
+      if (plan.action === "restore") {
+        const now = new Date().toISOString();
+        updateWorkflowRecovery.run(now, now, id);
+        recordHistory(
+          id,
+          "recovered",
+          current.state,
+          current.state,
+          plan.reason === "timed_out"
+            ? "Workflow recovered after timeout."
+            : "Workflow recovered after human intervention.",
+        );
+      } else {
+        recordHistory(id, "recovered", current.state, current.state, "Workflow recovered from stored state.");
+      }
+
+      const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
+      return {
+        workflow: updated ? mapWorkflow(updated) : current,
+        recovered: true,
+        action: plan.action,
+        reason: plan.reason,
+      };
     },
     listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
       return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({
