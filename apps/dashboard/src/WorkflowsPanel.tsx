@@ -2,6 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchProjects, type ProjectRecord } from "./projects";
 import { fetchTasks, type TaskRecord } from "./tasks";
 import {
+  createAndExecuteTaskWorkflow,
+  executeTaskWorkflow,
+  workflowExecutionEnabled,
+  workflowExecutionMessage,
+  type WorkflowExecutionResult,
+} from "./workflowExecution";
+import {
   createTaskWorkflow,
   fetchTaskWorkflow,
   workflowProgress,
@@ -15,7 +22,9 @@ export function WorkflowsPanel() {
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [selectedTask, setSelectedTask] = useState<TaskRecord | null>(null);
   const [workflow, setWorkflow] = useState<WorkflowRecord | null>(null);
+  const [execution, setExecution] = useState<WorkflowExecutionResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadProjects = useCallback(async () => {
@@ -39,6 +48,7 @@ export function WorkflowsPanel() {
     setSelectedProject(project);
     setSelectedTask(null);
     setWorkflow(null);
+    setExecution(null);
     try {
       setTasks(await fetchTasks(project.id));
     } catch (loadError: unknown) {
@@ -52,6 +62,7 @@ export function WorkflowsPanel() {
     }
     setError(null);
     setSelectedTask(task);
+    setExecution(null);
     try {
       setWorkflow(await fetchTaskWorkflow(selectedProject.id, task.id));
     } catch (loadError: unknown) {
@@ -65,10 +76,62 @@ export function WorkflowsPanel() {
       return;
     }
     setError(null);
+    setActing(true);
     try {
       setWorkflow(await createTaskWorkflow(selectedProject.id, selectedTask.id));
+      setExecution(null);
     } catch (createError: unknown) {
       setError(createError instanceof Error ? createError.message : "Workflow could not be created.");
+    } finally {
+      setActing(false);
+    }
+  }
+
+  async function applyExecution(result: WorkflowExecutionResult): Promise<void> {
+    setExecution(result);
+    setWorkflow(result.workflow);
+    if (result.status === "failed") {
+      setError(result.error ?? "Workflow execution failed.");
+    }
+  }
+
+  async function handleCreateAndExecute(): Promise<void> {
+    if (!selectedProject || !selectedTask) {
+      return;
+    }
+    setError(null);
+    setActing(true);
+    try {
+      await applyExecution(await createAndExecuteTaskWorkflow(selectedProject.id, selectedTask.id));
+    } catch (executeError: unknown) {
+      setError(executeError instanceof Error ? executeError.message : "Workflow could not be executed.");
+      try {
+        setWorkflow(await fetchTaskWorkflow(selectedProject.id, selectedTask.id));
+      } catch {
+        setWorkflow(null);
+      }
+    } finally {
+      setActing(false);
+    }
+  }
+
+  async function handleExecute(): Promise<void> {
+    if (!selectedProject || !selectedTask || !workflow) {
+      return;
+    }
+    setError(null);
+    setActing(true);
+    try {
+      await applyExecution(await executeTaskWorkflow(workflow.id));
+    } catch (executeError: unknown) {
+      setError(executeError instanceof Error ? executeError.message : "Workflow could not be executed.");
+      try {
+        setWorkflow(await fetchTaskWorkflow(selectedProject.id, selectedTask.id));
+      } catch {
+        setWorkflow(null);
+      }
+    } finally {
+      setActing(false);
     }
   }
 
@@ -154,17 +217,67 @@ export function WorkflowsPanel() {
         {selectedTask && !workflow ? (
           <div className="mt-3 grid gap-3">
             <p className="text-sm text-stone-600">No workflow yet for {selectedTask.title}.</p>
-            <button
-              type="button"
-              onClick={() => void handleCreateWorkflow()}
-              className="w-fit rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white"
-            >
-              Create workflow
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={acting}
+                onClick={() => void handleCreateWorkflow()}
+                className="w-fit rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-60"
+              >
+                Create workflow
+              </button>
+              <button
+                type="button"
+                disabled={acting}
+                onClick={() => void handleCreateAndExecute()}
+                className="w-fit rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Create and execute workflow
+              </button>
+            </div>
+            {acting ? <p className="text-sm text-stone-600">Executing workflow…</p> : null}
           </div>
         ) : null}
         {workflow && progress ? (
           <div className="mt-3 grid gap-4">
+            {workflowExecutionEnabled(workflow) ? (
+              <button
+                type="button"
+                disabled={acting}
+                onClick={() => void handleExecute()}
+                className="w-fit rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Execute workflow
+              </button>
+            ) : (
+              <p className="text-sm text-stone-600">{workflowExecutionMessage(workflow)}</p>
+            )}
+            {acting ? <p className="text-sm text-stone-600">Executing workflow…</p> : null}
+            {execution ? (
+              <div className="grid gap-2">
+                <p className="text-sm font-medium">Execution status: {execution.status}</p>
+                {execution.error ? <p className="text-sm text-red-700">{execution.error}</p> : null}
+                {execution.status === "waiting_for_approval" ? (
+                  <p className="text-sm text-stone-600">Workflow execution stopped at human approval.</p>
+                ) : null}
+                {execution.status === "completed" ? (
+                  <p className="text-sm text-stone-600">Workflow execution completed.</p>
+                ) : null}
+                <ol className="grid gap-2">
+                  {execution.steps.map((step, index) => (
+                    <li
+                      key={`${step.state}-${step.action}-${index}`}
+                      className="flex items-center justify-between gap-3 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <span className="font-medium">
+                        {step.state} · {step.action}
+                      </span>
+                      <span className="text-xs uppercase tracking-wide text-stone-500">{step.status}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
             <dl className="grid gap-3 sm:grid-cols-2">
               <div>
                 <dt className="text-xs uppercase tracking-wide text-stone-500">Current state</dt>

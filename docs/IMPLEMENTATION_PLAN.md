@@ -169,6 +169,9 @@ Acceptance: the complete agent workflow can be operated from the dashboard.
 | 8.6 | Show test results on the dashboard | Done |
 | 8.7 | Show Docker image information on the dashboard | Done |
 | 8.8 | Show deployment approval controls on the dashboard | Done |
+| 8.9 | Operate workflow execution from the dashboard | Done |
+
+Milestone 8 acceptance passed: the complete agent workflow can be operated from the dashboard.
 
 Planned work: agent status, current tasks, workflow progress, agent logs, generated artifacts, test results, Docker image information, deployment approval controls.
 

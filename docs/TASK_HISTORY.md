@@ -928,4 +928,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 8.8: Show deployment approval controls on the dashboard` (`c0971a6`). The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
+
+## TASK 8.9 — Operate workflow execution from the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added workflow execution controls to the Workflows page. A task with no workflow can create and execute one. An existing unfinished workflow can be executed. Execution runs architecture, development, testing, Docker build, and container verification, then stops at `HUMAN_APPROVAL`. The page shows the execution status and each step. Execution stays unavailable while approval is waiting. After approval, execution can continue through deployment and completion. A completed workflow shows that execution is already completed. Milestone 8 acceptance passed because the complete agent workflow can be operated from the dashboard.
+- Evidence: `npm run typecheck` passed. `npm test` passed 132 of 132 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. The dashboard at `http://127.0.0.1:3801` showed Workflows with the instruction to view progress and execute the workflow. Selecting Hello Factory and Dashboard execution task showed `No workflow yet for Dashboard execution task.` with Create workflow and Create and execute workflow. Create and execute workflow showed execution status `waiting_for_approval`, `Workflow execution stopped at human approval.`, and steps `ARCHITECTURE · advance`, `ARCHITECTURE · architect`, `DEVELOPMENT · developer`, `TESTING · qa`, `DOCKER_BUILD · devops`, `CONTAINER_TEST · container-test`, and `HUMAN_APPROVAL · wait-for-approval`. The workflow `4b892502-3155-485c-ab9b-2d191c16d7a1` was at `HUMAN_APPROVAL` with approval `pending` and progress 75%. Existing workflow task started at `TASK_CREATED` with Execute workflow, then showed the same waiting result at `HUMAN_APPROVAL` for workflow `b2d94ac7-09fc-4de9-a1a4-e5a66f2da75d`. Deployments showed the executed task at `HUMAN_APPROVAL` with approval `pending`. Approve deployment changed approval to `approved`. Workflows then offered Execute workflow, which showed execution status `completed`, `Workflow execution completed.`, steps `DEPLOYMENT · advance` and `COMPLETED · deploy`, state `COMPLETED`, approval `approved`, and progress 100%. History recorded `approved`, `advanced` to `DEPLOYMENT`, and `advanced` to `COMPLETED`. No workflow task still showed `No workflow yet for No workflow task.` and its workflow read returned HTTP 404. Agents showed architect, developer, QA, and DevOps as `succeeded` for the completed task. Docker showed latest status `succeeded`, recorded `2026-12-10T09:17:54.345Z`, image tag `maigha-factory-78b4d0c9-611b-41e6-83bb-432000974d3b:latest`, and image id `sha256:98f6ab8107682e724bff314f104ab920777996f06659a630bacf0808fdfe9ba5`. Tests showed latest result `passed`, recorded `2026-12-10T09:17:51.430Z`, with both cases passed. Logs showed architect, developer, QA, repair, DevOps, and Docker success entries. Artifacts listed the generated workspace and agent files, including `architecture.md` and `server.js`. Projects listed Hello Factory as draft. Dashboard health showed status `ok`. Current tasks listed No workflow task with no workflow, Existing workflow task at `HUMAN_APPROVAL`, and Dashboard execution task at `COMPLETED`. Deployments showed the completed task at `COMPLETED` with approval `approved`. The generated application on port 3802 returned HTTP 200 and Hello Maigha AI Factory. Docker health recorded healthy `true` and greetingFound `true`. At a 390 by 844 viewport, the Workflows page showed the completed workflow, and `scrollWidth` equalled `clientWidth` at 390. `GET /health` and the dashboard proxy both returned status `ok`. The verification containers and images were removed afterward.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/WorkflowsPanel.tsx`
+  - `apps/dashboard/src/workflowExecution.ts`
+  - `apps/dashboard/src/workflowExecution.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.

@@ -6,9 +6,9 @@ Last updated: 2026-12-10
 
 | Item | Value |
 |---|---|
-| Milestone | 8 — Dashboard integration |
-| Last completed task | 8.8 — Show deployment approval controls on the dashboard |
-| Next task | 8.9 — Operate workflow execution from the dashboard |
+| Milestone | 9 — GitHub and deployment |
+| Last completed task | 8.9 — Operate workflow execution from the dashboard |
+| Next task | 9.1 — Integrate GitHub repositories |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -17,6 +17,7 @@ Last updated: 2026-12-10
 | Milestone 5 complete | Yes |
 | Milestone 6 complete | Yes |
 | Milestone 7 complete | Yes |
+| Milestone 8 complete | Yes |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id` |
@@ -31,11 +32,11 @@ Last updated: 2026-12-10
 | DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state and history are stored in the same database |
-| Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, and provides deployment approval controls |
+| Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 8.8 deployment approval controls on the dashboard |
+| Uncommitted work | TASK 8.9 workflow execution from the dashboard |
 
 ## Completed
 
@@ -88,6 +89,8 @@ Last updated: 2026-12-10
 - TASK 8.6 shows QA test results for a selected project task, including the latest overall result, each case, and earlier executions.
 - TASK 8.7 shows Docker image information for a selected project task, including the latest build status, image tag, image id, build log, and earlier builds.
 - TASK 8.8 shows deployment approval controls for a selected project task, including approve, reject, and continue after approval.
+- TASK 8.9 operates workflow execution from the dashboard, including create and execute, execution steps, and continuation after approval.
+- Milestone 8 acceptance passed: the complete agent workflow can be operated from the dashboard.
 
 ## In progress
 
@@ -95,11 +98,11 @@ None.
 
 ## Next
 
-TASK 8.9 will operate workflow execution from the dashboard. It starts only after confirmation. Milestone 8 stays open until the complete agent workflow can be operated from the dashboard.
+TASK 9.1 will integrate GitHub repositories. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 8.8: Show deployment approval controls on the dashboard`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 8.9: Operate workflow execution from the dashboard`.
 
 ## Environment recorded on 2026-12-10
 
@@ -158,6 +161,6 @@ cd E:\MaiGit\MaighaAgentFactory
 npm run dev:dashboard
 ```
 
-Open `http://127.0.0.1:3801` and review current tasks on Dashboard. Choose Projects, create or open a project, then create a development task and change its status. Choose Agents, select a project and task, and review each agent's latest run status. Choose Workflows, select the project and task, and review the current state and stage progress. Choose Logs, select a project and task, and review stored agent logs. Choose Artifacts, select a project and task, and review generated artifacts and their content. Choose Tests, select a project and task, and review QA test results. Choose Docker, select a project and task, and review Docker image information. Choose Deployments, select a project and task, and review or decide deployment approval.
+Open `http://127.0.0.1:3801` and review current tasks on Dashboard. Choose Projects, create or open a project, then create a development task and change its status. Choose Agents, select a project and task, and review each agent's latest run status. Choose Workflows, select the project and task, create or execute the workflow, and review the current state, stage progress, and execution steps. Choose Logs, select a project and task, and review stored agent logs. Choose Artifacts, select a project and task, and review generated artifacts and their content. Choose Tests, select a project and task, and review QA test results. Choose Docker, select a project and task, and review Docker image information. Choose Deployments, select a project and task, and review or decide deployment approval.
 
 Public repository: https://github.com/MaighaInc/MaighaAgentFactory

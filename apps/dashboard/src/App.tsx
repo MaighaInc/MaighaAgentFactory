@@ -108,7 +108,7 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Workflows</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to view workflow progress.
+                Select a project task to view workflow progress and execute the workflow.
               </p>
               <WorkflowsPanel />
             </>
