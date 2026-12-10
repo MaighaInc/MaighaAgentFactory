@@ -72,6 +72,12 @@ export interface AgentRunResult {
     greetingFound: boolean;
     healthy: boolean;
   } | null;
+  dockerLogs?: {
+    containerName: string;
+    imageTag: string;
+    logs: string;
+    startupFound: boolean;
+  } | null;
   errors: string[];
   durationMs: number;
   modelUsage: { provider: string; model: string } | null;

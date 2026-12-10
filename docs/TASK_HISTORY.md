@@ -590,4 +590,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 6.5: Verify the generated application container health` (`f5f47b4`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 6.6 — Capture Docker logs from the generated application container
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Docker log endpoint that requires a successful container start, captures `docker logs` for the generated application container, and stores the output with the image tag. The generated server now writes a startup message so the captured logs identify the running application. Milestone 6 acceptance passed because the Hello World application ran inside Docker, served Hello Maigha AI Factory, and its logs were captured.
+- Evidence: `npm run typecheck` passed. `npm test` passed 91 of 91 tests, including a real container log capture. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. A log capture before a container start returned HTTP 409 with `container_required`. After generating the Hello World application, Docker files, image, and container, the health check returned HTTP 200 with healthy true and greetingFound true. `POST` docker logs returned HTTP 200 with agent `docker-logs`, status `succeeded`, and stored run `1e63fcb7-d97d-4b53-af6e-45ce1dd1cbcc`. The container name was `maigha-factory-1642e6eb-f977-4b66-a37c-308db6103af2`, the image tag was `maigha-factory-1642e6eb-f977-4b66-a37c-308db6103af2:latest`, the image id was `sha256:2faeb49e7234726db8943b4180f5e3972126a903c8f5a6a8b99163e0c76847be`, startupFound was true, and the captured logs were `Hello Maigha AI Factory listening on 3802`. `docker logs` returned the same line. The stored run was retrievable, and `GET` docker logs listed that run. A missing task returned HTTP 404. `GET /health` still returned status `ok`. The verification container and image were removed afterward.
+- Files changed:
+  - `package.json`
+  - `src/agents/architect.ts`
+  - `src/llm/mock-provider.ts`
+  - `src/projects/docker-logs.ts`
+  - `src/projects/docker-logs.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

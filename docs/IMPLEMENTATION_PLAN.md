@@ -103,6 +103,9 @@ Acceptance: Hello World runs successfully inside Docker.
 | 6.3 | Build the generated application Docker image | Done |
 | 6.4 | Start the generated application container | Done |
 | 6.5 | Verify the generated application container health | Done |
+| 6.6 | Capture Docker logs from the generated application container | Done |
+
+Milestone 6 acceptance passed: the generated Hello World application runs inside Docker, serves Hello Maigha AI Factory, and its container logs are captured.
 
 Planned work: DevOps Agent, Dockerfile generation, image build, container start, health verification, Docker log capture, image tag recording.
 

@@ -23,6 +23,7 @@ import { parseCreateProject, ProjectValidationError } from "./projects/validatio
 import { buildWorkspaceImage } from "./projects/docker-build.js";
 import { startWorkspaceContainer } from "./projects/docker-start.js";
 import { verifyContainerHealth } from "./projects/docker-health.js";
+import { captureContainerLogs } from "./projects/docker-logs.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
@@ -260,6 +261,72 @@ async function handleRequest(
       const git = commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
       sendJson(response, 200, { ...stored, workspacePath, git });
       return;
+    }
+
+    const dockerLogsMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/docker\/logs$/.exec(url.pathname);
+    if (dockerLogsMatch?.[1] && dockerLogsMatch[2]) {
+      const projectId = decodeURIComponent(dockerLogsMatch[1]);
+      const taskId = decodeURIComponent(dockerLogsMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, {
+          runs: projects.listAgentRuns(taskId).filter((run) => run.agentId === "docker-logs"),
+        });
+        return;
+      }
+
+      if (method === "POST") {
+        const startRun = [...projects.listAgentRuns(taskId)]
+          .reverse()
+          .find((run) => run.agentId === "docker-start" && run.status === "succeeded" && run.result.dockerStart);
+        if (!startRun?.result.dockerStart) {
+          sendJson(response, 409, {
+            error: "container_required",
+            message: "A started generated application container is required.",
+          });
+          return;
+        }
+
+        const started = Date.now();
+        try {
+          const captured = await captureContainerLogs(task.id, startRun.result.dockerStart.imageTag);
+          const stored = projects.saveAgentRun(project.id, task.id, {
+            taskId: task.id,
+            agentId: "docker-logs",
+            status: captured.startupFound ? "succeeded" : "failed",
+            inputReferences: [
+              `project:${project.id}`,
+              `task:${task.id}`,
+              `container:${captured.containerName}`,
+              `image:${captured.imageTag}`,
+            ],
+            outputArtifacts: [
+              { name: "docker-logs.json", content: JSON.stringify(captured, null, 2) },
+              { name: "docker-logs.log", content: captured.logs },
+            ],
+            architecture: null,
+            dockerLogs: captured,
+            errors: captured.startupFound ? [] : ["Generated application container logs did not include the startup message."],
+            durationMs: Date.now() - started,
+            modelUsage: null,
+          });
+          sendJson(response, captured.startupFound ? 200 : 502, stored);
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : "Docker log capture failed.";
+          const missingContainer = message.includes("container is missing");
+          sendJson(response, missingContainer ? 409 : 502, {
+            error: missingContainer ? "container_required" : "docker_logs_failed",
+            message,
+          });
+        }
+        return;
+      }
     }
 
     const dockerHealthMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/docker\/health$/.exec(url.pathname);
