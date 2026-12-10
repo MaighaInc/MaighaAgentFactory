@@ -1,4 +1,5 @@
 import type { AgentArtifact, AgentRunResult, ArchitectureDocument } from "./architect.js";
+import type { QaFailureReport } from "./qa-report.js";
 import type { LlmProvider } from "../llm/types.js";
 import { LlmError } from "../llm/types.js";
 
@@ -12,6 +13,12 @@ export interface DeveloperInput {
   architectureRunId: string;
   architecture: ArchitectureDocument;
   architectureMarkdown: string;
+}
+
+export interface DeveloperRepairInput extends DeveloperInput {
+  failureReportRunId: string;
+  failureReport: QaFailureReport;
+  currentFiles: AgentArtifact[];
 }
 
 export interface GeneratedFile {
@@ -70,16 +77,13 @@ export function parseGeneratedFiles(text: string): GeneratedFile[] {
   return generated;
 }
 
-export async function runDeveloperAgent(
+async function generateDeveloperFiles(
   provider: LlmProvider,
   input: DeveloperInput,
+  inputReferences: string[],
+  userContent: string,
 ): Promise<AgentRunResult> {
   const started = Date.now();
-  const inputReferences = [
-    `project:${input.projectId}`,
-    `task:${input.taskId}`,
-    `architect-run:${input.architectureRunId}`,
-  ];
 
   try {
     const completion = await provider.complete({
@@ -91,15 +95,7 @@ export async function runDeveloperAgent(
         },
         {
           role: "user",
-          content: [
-            `Task: ${input.taskTitle}`,
-            `Task description: ${input.taskDescription}`,
-            "Architecture:",
-            input.architectureMarkdown,
-            `Summary: ${input.architecture.summary}`,
-            `Design: ${input.architecture.architecture}`,
-            `Acceptance criteria: ${input.architecture.acceptanceCriteria.join("; ")}`,
-          ].join("\n"),
+          content: userContent,
         },
       ],
     });
@@ -139,4 +135,59 @@ export async function runDeveloperAgent(
       modelUsage: { provider: provider.id, model: provider.model },
     };
   }
+}
+
+function architecturePrompt(input: DeveloperInput): string[] {
+  return [
+    `Task: ${input.taskTitle}`,
+    `Task description: ${input.taskDescription}`,
+    "Architecture:",
+    input.architectureMarkdown,
+    `Summary: ${input.architecture.summary}`,
+    `Design: ${input.architecture.architecture}`,
+    `Acceptance criteria: ${input.architecture.acceptanceCriteria.join("; ")}`,
+  ];
+}
+
+export async function runDeveloperAgent(
+  provider: LlmProvider,
+  input: DeveloperInput,
+): Promise<AgentRunResult> {
+  return generateDeveloperFiles(
+    provider,
+    input,
+    [`project:${input.projectId}`, `task:${input.taskId}`, `architect-run:${input.architectureRunId}`],
+    architecturePrompt(input).join("\n"),
+  );
+}
+
+export async function runDeveloperRepair(
+  provider: LlmProvider,
+  input: DeveloperRepairInput,
+): Promise<AgentRunResult> {
+  const defects = input.failureReport.defects
+    .map(
+      (defect) =>
+        `${defect.caseId}: ${defect.name}. Expected: ${defect.expected}. Actual: ${defect.actual}. Severity: ${defect.severity}.`,
+    )
+    .join("\n");
+
+  return generateDeveloperFiles(
+    provider,
+    input,
+    [
+      `project:${input.projectId}`,
+      `task:${input.taskId}`,
+      `architect-run:${input.architectureRunId}`,
+      `qa-report-run:${input.failureReportRunId}`,
+    ],
+    [
+      ...architecturePrompt(input),
+      "Repair the generated application for these QA defects:",
+      input.failureReport.summary,
+      defects,
+      "Current files:",
+      ...input.currentFiles.map((file) => `${file.name}\n${file.content}`),
+    ].join("\n"),
+  );
 }

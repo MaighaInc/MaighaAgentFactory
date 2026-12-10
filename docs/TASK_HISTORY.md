@@ -461,4 +461,21 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 5.3: Create QA failure reports` (`f17cb58`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 5.4 — Return QA defects to the Developer Agent
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added defect return. The latest QA failure report with defects is sent to the Developer Agent, which regenerates the application files, writes them to the task workspace, and commits the repair on `feature/generated-application`. Controlled repair cycles are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 65 of 65 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. After the generated greeting was changed to `Hello elsewhere`, QA failed `QA-2` and the failure report recorded one defect. `POST` QA defects returned HTTP 200 with agent `developer`, status `succeeded`, stored run `e6debe8f-928b-47bb-9e54-9fe3d744918e`, and the `QA-2` defect. The repair referenced failure report `a55d58e9-2c1c-4570-bcb8-e53f2c0e38e1`. Workspace `server.js` contained `Hello Maigha AI Factory` and no longer contained `Hello elsewhere`. The repair commit was `20f0b8bc255a98cc4b0ba51e3837fd56d494d012` on `feature/generated-application` with message `Repair application defects for task 6102539b-35ae-47d7-b80a-58634ae58c29`. A later QA execution passed both cases. The stored repair run was retrievable, and `GET` QA defects listed that run. Defect return without a failure report returned HTTP 409 with `failure_report_required`. A passing report returned HTTP 409 with `defects_required`. A missing task returned HTTP 404. `GET /health` still returned status `ok`. The run used the mock provider.
+- Files changed:
+  - `src/agents/developer.ts`
+  - `src/agents/developer.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

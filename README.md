@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 5 is in progress. The QA Agent stores a test plan, executes it against the generated workspace, and records a failure report.
+Milestone 5 is in progress. The QA Agent stores a test plan, executes it, records a failure report, and can return defects to the Developer Agent for repair.
 
 See:
 
@@ -116,6 +116,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/report
 
 The report lists failed cases with expected and actual results, or records that no defects were found. It is stored as `failure-report.json` and `failure-report.md`.
 
+Return defects from the latest failure report to the Developer Agent:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/defects
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/defects
+```
+
+The Developer Agent repairs the generated files, writes them to the task workspace, and commits the repair on `feature/generated-application`.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -143,7 +152,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 5.3: Create QA failure reports
+TASK 5.4: Return QA defects to the Developer Agent
 
-Create a stored failure report from QA execution results, including failed cases and their expected results.
+Send the latest QA defects to the Developer Agent and store the repaired application files.
 ```
