@@ -173,6 +173,7 @@ export async function executeWorkflow(
       if (qaResult.status !== "succeeded" || !qaResult.testPlan) {
         return fail("TESTING", "qa", "QA Agent did not produce a test plan.");
       }
+      writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, qaResult.outputArtifacts);
       const workspacePath = workspacePathFor(config.workspaceRoot, project.id, task.id);
       if (!existsSync(workspacePath)) {
         return fail("TESTING", "qa", "Generated workspace is missing.");
@@ -189,29 +190,25 @@ export async function executeWorkflow(
           const execution = await withGeneratedAppPort(config.generatedAppPort, (port) =>
             executeQaTestPlan(workspacePath, testPlan, port),
           );
-          const executionStored = projects.saveAgentRun(
-            project.id,
-            task.id,
-            qaExecutionRun({
-              taskId: task.id,
-              qaRunId: qaStored.id,
-              architecture,
-              execution,
-              durationMs: 0,
-            }),
-          );
+          const executionRun = qaExecutionRun({
+            taskId: task.id,
+            qaRunId: qaStored.id,
+            architecture,
+            execution,
+            durationMs: 0,
+          });
+          const executionStored = projects.saveAgentRun(project.id, task.id, executionRun);
+          writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, executionRun.outputArtifacts);
           const report = createQaFailureReport(execution, testPlan);
-          projects.saveAgentRun(
-            project.id,
-            task.id,
-            qaFailureReportRun({
-              taskId: task.id,
-              executionRunId: executionStored.id,
-              architecture,
-              report,
-              durationMs: 0,
-            }),
-          );
+          const reportRun = qaFailureReportRun({
+            taskId: task.id,
+            executionRunId: executionStored.id,
+            architecture,
+            report,
+            durationMs: 0,
+          });
+          projects.saveAgentRun(project.id, task.id, reportRun);
+          writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, reportRun.outputArtifacts);
           return { passed: execution.passed, defectCount: report.defectCount };
         },
         repair: async () => {

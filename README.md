@@ -107,7 +107,7 @@ curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa
 ```
 
-The response includes the stored run id, test cases, `test-plan.json`, and `test-plan.md`.
+The response includes the stored run id, test cases, `test-plan.json`, and `test-plan.md`. A successful plan writes those files into the task workspace.
 
 Execute the stored test plan:
 
@@ -116,7 +116,7 @@ curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/exe
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/execute
 ```
 
-Execution checks `package.json`, starts the generated application, records each case result, and stores `test-results.json` and `test-results.md`.
+Execution checks `package.json`, starts the generated application, records each case result, and stores `test-results.json`, `test-results.md`, and `test-report.json`. A successful execution writes those files into the task workspace.
 
 Create a failure report from the latest QA execution:
 
@@ -125,7 +125,7 @@ curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/rep
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/report
 ```
 
-The report lists failed cases with expected and actual results, or records that no defects were found. It is stored as `failure-report.json` and `failure-report.md`.
+The report lists failed cases with expected and actual results, or records that no defects were found. It is stored as `failure-report.json`, `failure-report.md`, and `defect-report.md`. A successful report writes those files into the task workspace.
 
 Return defects from the latest failure report to the Developer Agent:
 
@@ -434,7 +434,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 12.9: Write named architecture documents
+TASK 12.10: Write named QA documents
 
-Write `architecture.md`, `requirements.md`, and `acceptance-criteria.md` for each successful Architect Agent run.
+Write `test-plan.md`, `test-report.json`, and `defect-report.md` for QA plan, execution, and defect reporting.
 ```

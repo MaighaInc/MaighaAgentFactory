@@ -31,6 +31,7 @@ test("QA Agent produces a test plan for the generated application", async () => 
   assert.equal(result.testPlan?.cases.length, 2);
   assert.equal(result.testPlan?.cases.some((item) => item.expected.includes("Hello Maigha AI Factory")), true);
   assert.equal(result.outputArtifacts.some((artifact) => artifact.name === "test-plan.md"), true);
+  assert.equal(result.outputArtifacts.some((artifact) => artifact.name === "test-plan.json"), true);
   assert.equal(result.outputArtifacts.some((artifact) => artifact.content.includes("Hello Maigha AI Factory")), true);
   assert.deepEqual(result.inputReferences, [
     "project:project-1",

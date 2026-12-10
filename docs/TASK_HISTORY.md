@@ -1526,4 +1526,29 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 12.9: Write named architecture documents` (`7d86f8b`).
+
+## TASK 12.10 — Write named QA documents
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: QA plan, execution, and reporting now write named documents into the task workspace. A successful plan stores and writes `test-plan.json` and `test-plan.md`. Execution stores and writes `test-results.json`, `test-results.md`, and `test-report.json`. Reporting stores and writes `failure-report.json`, `failure-report.md`, and `defect-report.md`.
+- Evidence: Project `QA documents check` generated the Hello World application and created a QA plan with artifacts `test-plan.json` and `test-plan.md`. Execution returned HTTP 200 with `passed` true and artifacts `test-results.json`, `test-results.md`, and `test-report.json`. Reporting returned HTTP 200 with artifacts `failure-report.json`, `failure-report.md`, and `defect-report.md`. The workspace listed `test-plan.md`, `test-report.json`, and `defect-report.md`. `test-plan.md` included Hello Maigha AI Factory. The passing `test-report.json` included `"passed": true`. The passing `defect-report.md` started with `# Defect report` and included `No defects were found.` After the greeting was replaced with `Hello elsewhere`, re-execution returned HTTP 200 with `passed` false, the report returned defect count 1, `defect-report.md` included `QA-2`, and `test-report.json` included `"passed": false`. The Artifacts page listed those documents and showed the test plan, the failed case results, and the defect for `QA-2: Greeting is displayed`. The Tests page showed the latest result `failed`, recorded `2026-12-10T11:55:28.120Z`, greeting case failed, and earlier execution `2026-12-10T11:55:27.914Z · passed`. Workflow `7c484c26-8e3d-4873-88d2-d3243152be38` for project `QA workflow documents` stored the named QA artifacts and left `test-plan.md`, `test-report.json`, and `defect-report.md` in the workspace through `HUMAN_APPROVAL`. The Artifacts page showed the passing workflow defect report with `No defects were found.` A task without architecture showed `No generated artifacts yet for Empty architecture task`. A missing task returned HTTP 404 with `not_found`. A task without development returned HTTP 409 with `development_required`. The mobile layout showed the defect report without horizontal overflow. Dashboard health returned status `ok`, and Settings still showed the mock provider. `npm run typecheck` passed. `npm test` passed 198 of 198 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 67 of 67, and the dashboard build passed.
+- Files changed:
+  - `src/agents/qa-execute.ts`
+  - `src/agents/qa-execute.test.ts`
+  - `src/agents/qa-report.ts`
+  - `src/agents/qa-report.test.ts`
+  - `src/agents/qa.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/workflow/execute.ts`
+  - `README.md`
+  - `docs/AGENT_SPECIFICATIONS.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/WORKFLOW_DESIGN.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

@@ -257,6 +257,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.7 | Show container logs for a generated application | Done |
 | 12.8 | Show live workflow status on the dashboard | Done |
 | 12.9 | Write named architecture documents | Done |
+| 12.10 | Write named QA documents | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

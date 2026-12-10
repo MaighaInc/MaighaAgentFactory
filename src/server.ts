@@ -1644,29 +1644,25 @@ async function handleRequest(
             const execution = await withGeneratedAppPort(config.generatedAppPort, (port) =>
               executeQaTestPlan(workspacePath, testPlan, port),
             );
-            const executionStored = projects.saveAgentRun(
-              project.id,
-              task.id,
-              qaExecutionRun({
-                taskId: task.id,
-                qaRunId: qaRun.id,
-                architecture,
-                execution,
-                durationMs: 0,
-              }),
-            );
+            const executionRun = qaExecutionRun({
+              taskId: task.id,
+              qaRunId: qaRun.id,
+              architecture,
+              execution,
+              durationMs: 0,
+            });
+            const executionStored = projects.saveAgentRun(project.id, task.id, executionRun);
+            writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, executionRun.outputArtifacts);
             const report = createQaFailureReport(execution, testPlan);
-            projects.saveAgentRun(
-              project.id,
-              task.id,
-              qaFailureReportRun({
-                taskId: task.id,
-                executionRunId: executionStored.id,
-                architecture,
-                report,
-                durationMs: 0,
-              }),
-            );
+            const reportRun = qaFailureReportRun({
+              taskId: task.id,
+              executionRunId: executionStored.id,
+              architecture,
+              report,
+              durationMs: 0,
+            });
+            projects.saveAgentRun(project.id, task.id, reportRun);
+            writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, reportRun.outputArtifacts);
             return { passed: execution.passed, defectCount: report.defectCount };
           },
           repair: async () => {
@@ -1868,17 +1864,15 @@ async function handleRequest(
           .find((run) => run.agentId === "qa" && run.status === "succeeded" && run.result.testPlan);
         const started = Date.now();
         const report = createQaFailureReport(executionRun.result.testResults, qaRun?.result.testPlan ?? null);
-        const stored = projects.saveAgentRun(
-          project.id,
-          task.id,
-          qaFailureReportRun({
-            taskId: task.id,
-            executionRunId: executionRun.id,
-            architecture: executionRun.result.architecture,
-            report,
-            durationMs: Date.now() - started,
-          }),
-        );
+        const reportRun = qaFailureReportRun({
+          taskId: task.id,
+          executionRunId: executionRun.id,
+          architecture: executionRun.result.architecture,
+          report,
+          durationMs: Date.now() - started,
+        });
+        const stored = projects.saveAgentRun(project.id, task.id, reportRun);
+        writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, reportRun.outputArtifacts);
         sendJson(response, 200, stored);
         return;
       }
@@ -1925,17 +1919,15 @@ async function handleRequest(
         const execution = await withGeneratedAppPort(config.generatedAppPort, (port) =>
           executeQaTestPlan(workspacePath, testPlan, port),
         );
-        const stored = projects.saveAgentRun(
-          project.id,
-          task.id,
-          qaExecutionRun({
-            taskId: task.id,
-            qaRunId: qaRun.id,
-            architecture: qaRun.result.architecture,
-            execution,
-            durationMs: Date.now() - started,
-          }),
-        );
+        const executionRun = qaExecutionRun({
+          taskId: task.id,
+          qaRunId: qaRun.id,
+          architecture: qaRun.result.architecture,
+          execution,
+          durationMs: Date.now() - started,
+        });
+        const stored = projects.saveAgentRun(project.id, task.id, executionRun);
+        writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, executionRun.outputArtifacts);
         sendJson(response, 200, stored);
         return;
       }
@@ -1992,6 +1984,9 @@ async function handleRequest(
           }),
         );
         const stored = projects.saveAgentRun(project.id, task.id, result);
+        if (result.status === "succeeded") {
+          writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, result.outputArtifacts);
+        }
         sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
         return;
       }

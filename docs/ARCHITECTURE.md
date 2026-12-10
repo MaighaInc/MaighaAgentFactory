@@ -54,7 +54,7 @@ The registered workflow agents are Architect, Developer, QA, and DevOps.
 |---|---|---|
 | Architect | `ARCHITECTURE` | Architecture documentation, requirements, and acceptance criteria in `architecture.md`, `requirements.md`, and `acceptance-criteria.md` |
 | Developer | `DEVELOPMENT` | Generated source files, package configuration, and defect repairs |
-| QA | `TESTING` | Test plan, execution results, failure report, and repair cycles |
+| QA | `TESTING` | Test plan, execution results, failure report, repair cycles, `test-plan.md`, `test-report.json`, and `defect-report.md` |
 | DevOps | `DOCKER_BUILD` | Dockerfile, `.dockerignore`, and `docker-compose.yml` for the generated application |
 
 Agent calls go through a provider-independent LLM interface. The default provider is `mock`. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY`. Status responses do not include the API key.

@@ -46,7 +46,7 @@ Execution advances into `ARCHITECTURE` when the workflow is at `TASK_CREATED`, t
 
 1. Architecture produces and stores the Architect Agent result.
 2. Development generates source files, writes them to the task workspace, and commits them.
-3. Testing creates the QA plan, executes it, writes a failure report, and runs controlled repair cycles when needed.
+3. Testing creates the QA plan, executes it, writes a failure report, and runs controlled repair cycles when needed. Successful QA steps write `test-plan.md`, `test-report.json`, and `defect-report.md` into the task workspace.
 4. Docker build generates Docker files, writes them to the workspace, commits them, and builds the image.
 5. Container test starts the container, verifies health, and captures logs.
 6. Human approval waits while approval is pending or rejected.

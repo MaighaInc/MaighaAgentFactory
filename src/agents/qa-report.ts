@@ -57,6 +57,10 @@ export function renderQaFailureReportMarkdown(report: QaFailureReport): string {
   return ["# Failure report", "", "## Summary", "", report.summary, "", "## Defects", "", ...defects].join("\n");
 }
 
+export function renderQaDefectReportMarkdown(report: QaFailureReport): string {
+  return renderQaFailureReportMarkdown(report).replace("# Failure report", "# Defect report");
+}
+
 export function qaFailureReportRun(input: {
   taskId: string;
   executionRunId: string;
@@ -72,6 +76,7 @@ export function qaFailureReportRun(input: {
     outputArtifacts: [
       { name: "failure-report.json", content: JSON.stringify(input.report, null, 2) },
       { name: "failure-report.md", content: renderQaFailureReportMarkdown(input.report) },
+      { name: "defect-report.md", content: renderQaDefectReportMarkdown(input.report) },
     ],
     architecture: input.architecture,
     failureReport: input.report,

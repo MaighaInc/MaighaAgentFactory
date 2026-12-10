@@ -67,17 +67,17 @@ A successful Architect Agent run is required before generation. `POST /projects/
 
 The QA Agent reads architecture and generated files, then asks the model for JSON with `summary` and `cases`. Each case has `id`, `name`, `check`, and `expected`. A plan without test cases is rejected.
 
-A successful run stores `test-plan.json` and `test-plan.md`.
+A successful run stores `test-plan.json` and `test-plan.md` and writes those files into the task workspace.
 
 Supporting QA steps are stored as their own runs:
 
 | Step | Id | Result |
 |---|---|---|
-| Test execution | `qa-execute` | Runs the stored plan against the generated application and records each case result |
-| Failure report | `qa-report` | Lists failed cases with expected and actual results, each with severity `high` |
+| Test execution | `qa-execute` | Runs the stored plan against the generated application, records each case result, and stores `test-results.json`, `test-results.md`, and `test-report.json` |
+| Failure report | `qa-report` | Lists failed cases with expected and actual results, each with severity `high`, and stores `failure-report.json`, `failure-report.md`, and `defect-report.md` |
 | Repair cycles | `qa-repair` | Records controlled repair attempts |
 
-Test execution checks package start behavior and whether the generated application displays Hello Maigha AI Factory when the case describes those checks. A case that does not match a known check is recorded with the observed result.
+Test execution checks package start behavior and whether the generated application displays Hello Maigha AI Factory when the case describes those checks. A case that does not match a known check is recorded with the observed result. Successful execution and report steps write their output artifacts into the task workspace, including during workflow testing and repair-cycle re-execution.
 
 Repair cycles stop when the application passes. They allow at most three automated repair attempts. After three failed repairs, the cycle stops and requests human intervention. An application that already passes is not repaired.
 

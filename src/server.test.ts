@@ -819,6 +819,7 @@ test("POST qa creates a test plan from generated files", async () => {
     assert.equal(body.status, "succeeded");
     assert.equal(body.result.testPlan?.cases.some((item) => item.expected.includes("Hello Maigha AI Factory")), true);
     assert.equal(body.result.outputArtifacts.some((artifact) => artifact.name === "test-plan.md"), true);
+    assert.equal(body.result.outputArtifacts.some((artifact) => artifact.name === "test-plan.json"), true);
 
     const storedResponse = await fetch(`${baseUrl}/agent-runs/${body.id}`);
     const stored = (await storedResponse.json()) as { agentId: string };
@@ -926,6 +927,7 @@ test("POST qa execute runs the stored test plan and records results", async () =
       true,
     );
     assert.equal(body.result.outputArtifacts.some((artifact) => artifact.name === "test-results.json"), true);
+    assert.equal(body.result.outputArtifacts.some((artifact) => artifact.name === "test-report.json"), true);
 
     const storedResponse = await fetch(`${baseUrl}/agent-runs/${body.id}`);
     const stored = (await storedResponse.json()) as { agentId: string };
@@ -1015,6 +1017,7 @@ test("POST qa report records no defects after a passing execution", async () => 
     assert.equal(body.result.failureReport?.defectCount, 0);
     assert.equal(body.result.failureReport?.summary, "QA execution passed. No defects were found.");
     assert.equal(body.result.outputArtifacts.some((artifact) => artifact.name === "failure-report.md"), true);
+    assert.equal(body.result.outputArtifacts.some((artifact) => artifact.name === "defect-report.md"), true);
 
     const storedResponse = await fetch(`${baseUrl}/agent-runs/${body.id}`);
     const stored = (await storedResponse.json()) as { agentId: string };

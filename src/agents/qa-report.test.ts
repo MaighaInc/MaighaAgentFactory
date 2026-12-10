@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createQaFailureReport, renderQaFailureReportMarkdown } from "./qa-report.js";
+import { createQaFailureReport, qaFailureReportRun, renderQaFailureReportMarkdown } from "./qa-report.js";
 
 const plan = {
   summary: "Verify the generated Hello World application displays Hello Maigha AI Factory.",
@@ -41,6 +41,33 @@ test("failure report records no defects when QA execution passed", () => {
   assert.equal(report.defectCount, 0);
   assert.equal(report.summary, "QA execution passed. No defects were found.");
   assert.equal(renderQaFailureReportMarkdown(report).includes("No defects were found."), true);
+});
+
+test("failure report stores defect-report.md", () => {
+  const report = createQaFailureReport(
+    {
+      passed: false,
+      cases: [
+        {
+          id: "QA-2",
+          name: "Greeting is displayed",
+          passed: false,
+          actual: "HTTP 200 response does not include Hello Maigha AI Factory.",
+        },
+      ],
+    },
+    plan,
+  );
+  const run = qaFailureReportRun({
+    taskId: "task-1",
+    executionRunId: "execute-1",
+    architecture: null,
+    report,
+    durationMs: 1,
+  });
+  const defectReport = run.outputArtifacts.find((artifact) => artifact.name === "defect-report.md");
+  assert.equal(defectReport?.content.startsWith("# Defect report"), true);
+  assert.equal(defectReport?.content.includes("QA-2: Greeting is displayed"), true);
 });
 
 test("failure report lists failed cases with expected and actual results", () => {

@@ -160,6 +160,7 @@ export function qaExecutionRun(input: {
     outputArtifacts: [
       { name: "test-results.json", content: JSON.stringify(input.execution, null, 2) },
       { name: "test-results.md", content: renderQaExecutionMarkdown(input.execution) },
+      { name: "test-report.json", content: JSON.stringify(input.execution, null, 2) },
     ],
     architecture: input.architecture,
     testResults: input.execution,

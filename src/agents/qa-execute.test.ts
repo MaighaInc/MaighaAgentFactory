@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { executeQaTestPlan } from "./qa-execute.js";
+import { executeQaTestPlan, qaExecutionRun } from "./qa-execute.js";
 
 const plan = {
   summary: "Verify the generated Hello World application displays Hello Maigha AI Factory.",
@@ -74,6 +74,22 @@ test("QA execution passes the generated Hello World application", async () => {
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("QA execution stores test-report.json with the case results", () => {
+  const run = qaExecutionRun({
+    taskId: "task-1",
+    qaRunId: "qa-run-1",
+    architecture: null,
+    execution: {
+      passed: true,
+      cases: [{ id: "QA-2", name: "Greeting is displayed", passed: true, actual: "HTTP 200 response includes Hello Maigha AI Factory." }],
+    },
+    durationMs: 1,
+  });
+  const report = run.outputArtifacts.find((artifact) => artifact.name === "test-report.json");
+  assert.equal(report?.content.includes("Hello Maigha AI Factory"), true);
+  assert.equal(run.outputArtifacts.some((artifact) => artifact.name === "test-results.json"), true);
 });
 
 test("QA execution records a failed greeting check", async () => {
