@@ -2060,4 +2060,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `56e1327`.
+
+## TASK 12.36 — Show whether a selected workflow requires human intervention on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows whether a selected project task workflow requires human intervention, including the current state, whether intervention is required, the reason, the retry count, whether the stage timed out, and the approval status. A retry limit, a timed-out stage, and a rejected approval each report the matching reason. A task without a workflow reports that a workflow must be created first. Intervention status can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view human intervention status.` before a task was selected. `Workflow intervention check created` (`9cb52804-2a3e-488d-ba6c-52dcec5d3643`, task `40ff3c18-8f00-4408-b1c7-f3d679d82c69`, workflow `97351c1e-da39-44f3-8080-e9919518fe14`) showed state `TASK_CREATED`, human intervention Not required, required No, reason None, retry count 0, and timed out No. Refresh kept that status. `Workflow intervention check limited` (`83d9f7bd-2aae-45d6-a611-ee758edf6b7e`, task `dd3f6787-b01f-4de5-9e44-10a84cb35597`, workflow `b850a860-179e-4797-8aba-f99f1112236e`) showed human intervention Required, required Yes, reason Retry limit reached, and retry count 3. `Workflow intervention check timed` (`e19ef6da-4e2e-451c-bf64-2db98ba13ac5`, task `4e6b1503-9134-404b-bb0b-7a4f0c4f06de`, workflow `8dbebab9-a97e-4aab-a61c-a6d77a961643`) showed human intervention Required, required Yes, reason Stage timed out, and timed out Yes. `Workflow intervention check rejected` (`704ef429-488a-4720-a716-1f3f525cf959`, task `7596d237-d331-4598-a8eb-d71cf5e9e968`, workflow `e9c86ee4-59c8-4567-823c-a18177d95607`) showed state `HUMAN_APPROVAL`, human intervention Required, required Yes, reason Approval rejected, and approval rejected. `Workflow intervention check recovered` (`c6a9770f-ca1c-49e3-819e-214ccbd28ce2`, task `91c965b4-5625-4b98-ad6a-ab051cca9acd`, workflow `e9359d47-a6dc-4da4-b5d5-ab0e0d9227dc`) showed human intervention Not required, required No, reason None, and retry count 0. `Workflow intervention check pending` (`ca7dc043-4ce6-48ea-adbd-8d2b44e20718`, task `4b798956-97bb-4911-ad84-af1bc0eea8be`, workflow `cf2dc5f1-5380-4f77-a560-1904d11eb3e9`) showed state `HUMAN_APPROVAL`, human intervention Not required, required No, reason None, and approval pending. `Workflow intervention check missing` showed `Create a workflow before viewing human intervention status.`. `GET /workflows/97351c1e-da39-44f3-8080-e9919518fe14` returned humanInterventionRequired false. `GET /workflows/b850a860-179e-4797-8aba-f99f1112236e` returned humanInterventionRequired true and retryCount 3. `GET /workflows/8dbebab9-a97e-4aab-a61c-a6d77a961643` returned humanInterventionRequired true and timedOut true. `GET /workflows/e9c86ee4-59c8-4567-823c-a18177d95607` returned humanInterventionRequired true and approvalStatus `rejected`. Agents showed idle resource counts: Architect completed 103, Developer 62, QA 47, and DevOps 109. Projects listed isolated workspaces, and `GET /projects/ca7dc043-4ce6-48ea-adbd-8d2b44e20718/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 15000 ms for this verification run. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with human intervention status, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 185 of 185, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowIntervention.ts`
+  - `apps/dashboard/src/workflowIntervention.test.ts`
+  - `apps/dashboard/src/WorkflowInterventionPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

@@ -32,6 +32,7 @@ import { WorkflowTimeoutPanel } from "./WorkflowTimeoutPanel";
 import { WorkflowQueuePanel } from "./WorkflowQueuePanel";
 import { WorkflowRecordPanel } from "./WorkflowRecordPanel";
 import { WorkflowRetryPanel } from "./WorkflowRetryPanel";
+import { WorkflowInterventionPanel } from "./WorkflowInterventionPanel";
 import { WorkflowStagePanel } from "./WorkflowStagePanel";
 import { WorkflowRecoveryPanel } from "./WorkflowRecoveryPanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
@@ -147,7 +148,7 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Workflows</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to view live workflow status, workflow progress, execute the workflow, review queued workflow executions, review concurrent workflow capacity, review workflow recovery status, review workflow execution history, review workflow timeout status, review workflow dependency status, review workflow approval status, review running workflow executions, review one workflow record by id, review workflow retry status, advance a selected workflow, and review the stage start time.
+                Select a project task to view live workflow status, workflow progress, execute the workflow, review queued workflow executions, review concurrent workflow capacity, review workflow recovery status, review workflow execution history, review workflow timeout status, review workflow dependency status, review workflow approval status, review running workflow executions, review one workflow record by id, review workflow retry status, advance a selected workflow, review the stage start time, and review whether a selected workflow requires human intervention.
               </p>
               <WorkflowsPanel />
               <WorkflowConcurrencyPanel />
@@ -162,6 +163,7 @@ export function App() {
               <WorkflowRetryPanel />
               <WorkflowAdvancePanel />
               <WorkflowStagePanel />
+              <WorkflowInterventionPanel />
             </>
           ) : null}
           {view === "logs" ? (
