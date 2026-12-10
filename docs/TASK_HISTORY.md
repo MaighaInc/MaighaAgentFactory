@@ -766,4 +766,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.
+- Note: Committed as `TASK 7.8: Add human approval gates` (`f539fb9`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 7.9 — Execute a complete software development workflow
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added workflow execution through the orchestration engine. `POST /workflows/:id/execute` runs architecture, development, testing with repair cycles, Docker file generation, image build, container start, health verification, and log capture, then stops at `HUMAN_APPROVAL`. After approval, execution advances through deployment and finishes in `COMPLETED`. Milestone 8 dashboard integration is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 132 of 132 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. A requirement submission created task `98f798cb-5816-4f5e-a574-d9367b8f0e9a` and a successful Architect Agent run. Workflow `88a217c9-58b0-4a04-9a62-24e9e8651be5` started in `TASK_CREATED`. Execute returned HTTP 200 with status `waiting_for_approval`, state `HUMAN_APPROVAL`, and approvalStatus `pending`. The recorded steps were architecture advance, architect, developer, qa, devops, container-test, and wait-for-approval. A second execute stayed at `HUMAN_APPROVAL`. Advance returned HTTP 409 with `approval_required`. Container health recorded greetingFound true and healthy true, and container logs recorded the startup line. Approve returned HTTP 200 with approvalStatus `approved`. Execute then returned HTTP 200 with status `completed`, state `COMPLETED`, and approvalStatus `approved`. History moved from `TASK_CREATED` through `COMPLETED` and included `approval_requested` and `approved`. After the API restarted, the workflow still returned state `COMPLETED` and approvalStatus `approved`. A missing workflow returned HTTP 404. `GET /health` still returned status `ok`.
+- Files changed:
+  - `package.json`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/workflow/execute.ts`
+  - `src/workflow/execute.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database, workspace, container, and image were removed.

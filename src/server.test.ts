@@ -1626,6 +1626,96 @@ async function createWorkflowAtApproval(baseUrl: string): Promise<string> {
   return created.id;
 }
 
+test("POST workflow execute runs the software development workflow through approval", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        title: "Build a Hello World web application",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as { id: string; state: string };
+    assert.equal(created.state, "TASK_CREATED");
+
+    try {
+      const executeResponse = await fetch(`${baseUrl}/workflows/${created.id}/execute`, { method: "POST" });
+      const executed = (await executeResponse.json()) as {
+        status: string;
+        error: string | null;
+        workflow: { state: string; approvalStatus: string; taskId: string };
+        steps: Array<{ state: string; status: string }>;
+      };
+      assert.equal(executeResponse.status, 200);
+      assert.equal(executed.status, "waiting_for_approval");
+      assert.equal(executed.error, null);
+      assert.equal(executed.workflow.state, "HUMAN_APPROVAL");
+      assert.equal(executed.workflow.approvalStatus, "pending");
+      assert.equal(executed.steps.some((step) => step.state === "ARCHITECTURE" && step.status === "succeeded"), true);
+      assert.equal(executed.steps.some((step) => step.state === "CONTAINER_TEST" && step.status === "succeeded"), true);
+
+      const waitingResponse = await fetch(`${baseUrl}/workflows/${created.id}/execute`, { method: "POST" });
+      const waiting = (await waitingResponse.json()) as { status: string; workflow: { state: string } };
+      assert.equal(waitingResponse.status, 200);
+      assert.equal(waiting.status, "waiting_for_approval");
+      assert.equal(waiting.workflow.state, "HUMAN_APPROVAL");
+
+      const blockedResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
+      const blocked = (await blockedResponse.json()) as { error: string };
+      assert.equal(blockedResponse.status, 409);
+      assert.equal(blocked.error, "approval_required");
+
+      const approveResponse = await fetch(`${baseUrl}/workflows/${created.id}/approve`, { method: "POST" });
+      assert.equal(approveResponse.status, 200);
+
+      const completeResponse = await fetch(`${baseUrl}/workflows/${created.id}/execute`, { method: "POST" });
+      const completed = (await completeResponse.json()) as {
+        status: string;
+        workflow: { state: string; approvalStatus: string };
+      };
+      assert.equal(completeResponse.status, 200);
+      assert.equal(completed.status, "completed");
+      assert.equal(completed.workflow.state, "COMPLETED");
+      assert.equal(completed.workflow.approvalStatus, "approved");
+
+      const healthRuns = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/docker/health`);
+      const health = (await healthRuns.json()) as {
+        runs: Array<{ result: { dockerHealth?: { greetingFound: boolean; healthy: boolean } } }>;
+      };
+      assert.equal(health.runs.some((run) => run.result.dockerHealth?.greetingFound === true), true);
+      assert.equal(health.runs.some((run) => run.result.dockerHealth?.healthy === true), true);
+
+      const historyResponse = await fetch(`${baseUrl}/workflows/${created.id}/history`);
+      const history = (await historyResponse.json()) as { events: Array<{ event: string; toState: string }> };
+      assert.equal(history.events.some((event) => event.event === "approval_requested"), true);
+      assert.equal(history.events.some((event) => event.toState === "COMPLETED"), true);
+    } finally {
+      await removeWorkspaceContainer(containerNameFor(task.id));
+      await removeWorkspaceImage(`maigha-factory-${task.id.toLowerCase()}:latest`);
+    }
+  });
+});
+
+test("POST workflow execute returns 404 for a missing workflow", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/workflows/missing-workflow/execute`, { method: "POST" });
+    const body = (await response.json()) as { error: string };
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
+  });
+});
+
 test("POST workflow advance waits for human approval before deployment", async () => {
   await withServer(async (baseUrl) => {
     const workflowId = await createWorkflowAtApproval(baseUrl);

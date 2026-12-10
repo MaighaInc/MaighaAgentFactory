@@ -29,6 +29,7 @@ import { dependencyFor, parseAdvanceTarget } from "./workflow/dependencies.js";
 import { workflowTimeoutStatus } from "./workflow/timeouts.js";
 import { workflowRecoveryPlan } from "./workflow/recovery.js";
 import { approvalBlocksAdvance } from "./workflow/approval.js";
+import { executeWorkflow } from "./workflow/execute.js";
 import type { WorkflowRecord } from "./projects/store.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
@@ -392,6 +393,31 @@ async function handleRequest(
         return;
       }
       sendJson(response, 200, recorded.workflow);
+      return;
+    }
+
+    const workflowExecuteMatch = /^\/workflows\/([^/]+)\/execute$/.exec(url.pathname);
+    if (method === "POST" && workflowExecuteMatch?.[1]) {
+      const loaded = projects.getWorkflow(decodeURIComponent(workflowExecuteMatch[1]));
+      if (!loaded) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      const current = applyWorkflowTimeout(loaded);
+      if (current.timedOut) {
+        sendJson(response, 409, {
+          error: "workflow_timed_out",
+          message: "The workflow stage timed out. Human intervention is required.",
+          workflow: current,
+        });
+        return;
+      }
+      const executed = await executeWorkflow(projects, config, current.id);
+      if (!executed) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, executed.status === "failed" ? 502 : 200, executed);
       return;
     }
 

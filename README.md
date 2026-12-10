@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 7 is in progress. The Architect, Developer, QA, and DevOps agents are registered as workflow participants, a project task can store workflow state, a workflow can advance only to the next state, a stage can be retried up to three times, a stage that exceeds its timeout is stopped for human intervention, workflow events are stored as execution history, a stopped or interrupted workflow can be recovered, and deployment waits for human approval. A complete workflow run through the orchestration engine has not started.
+Milestone 7 is complete. A complete software development workflow can execute through the orchestration engine, including architecture, development, testing, Docker build, container verification, and human approval. Milestone 8 dashboard integration has not started.
 
 See:
 
@@ -251,6 +251,16 @@ curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/reject
 
 A workflow that reaches `HUMAN_APPROVAL` waits with approval status `pending`. Advance then returns `approval_required` until the workflow is approved. A rejection keeps deployment blocked. Approval and rejection are accepted only while the workflow is at `HUMAN_APPROVAL`.
 
+Execute a complete software development workflow:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/execute
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/approve
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/execute
+```
+
+Execution runs architecture, development, testing, Docker build, and container verification, then waits at `HUMAN_APPROVAL`. After approval, execution continues through deployment and finishes in `COMPLETED`.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -278,7 +288,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 7.8: Add human approval gates
+TASK 7.9: Execute a complete software development workflow
 
-Hold deployment until a human approves the workflow.
+Run architecture, development, testing, Docker verification, and approval through the orchestration engine.
 ```

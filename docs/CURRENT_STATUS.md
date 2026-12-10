@@ -6,9 +6,9 @@ Last updated: 2026-12-10
 
 | Item | Value |
 |---|---|
-| Milestone | 7 — Full agent orchestration |
-| Last completed task | 7.8 — Add human approval gates |
-| Next task | 7.9 — Execute a complete software development workflow |
+| Milestone | 8 — Dashboard integration |
+| Last completed task | 7.9 — Execute a complete software development workflow |
+| Next task | 8.1 — Show workflow progress on the dashboard |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -16,11 +16,11 @@ Last updated: 2026-12-10
 | Milestone 4 complete | Yes |
 | Milestone 5 complete | Yes |
 | Milestone 6 complete | Yes |
-| Milestone 7 complete | No |
+| Milestone 7 complete | Yes |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id` |
-| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover`, `GET /workflows/:id/approval`, `POST /workflows/:id/approve`, `POST /workflows/:id/reject` |
+| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover`, `GET /workflows/:id/approval`, `POST /workflows/:id/approve`, `POST /workflows/:id/reject`, `POST /workflows/:id/execute` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
@@ -35,7 +35,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 7.8 human approval gates |
+| Uncommitted work | TASK 7.9 complete software development workflow |
 
 ## Completed
 
@@ -78,6 +78,8 @@ Last updated: 2026-12-10
 - TASK 7.6 records workflow create, advance, retry, retry-limit, and timeout events and returns them as execution history.
 - TASK 7.7 recovers a workflow from its stored state, and restores a stage stopped by timeout or the retry limit.
 - TASK 7.8 holds a workflow at `HUMAN_APPROVAL` until a human approves it, and keeps deployment blocked after a rejection.
+- TASK 7.9 executes a complete software development workflow through the orchestration engine, waiting for human approval before deployment.
+- Milestone 7 acceptance passed: a complete software development workflow can execute through the orchestration engine.
 
 ## In progress
 
@@ -85,11 +87,11 @@ None.
 
 ## Next
 
-TASK 7.9 will execute a complete software development workflow through the orchestration engine. It starts only after confirmation.
+TASK 8.1 will show workflow progress on the dashboard. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 7.8: Add human approval gates`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 7.9: Execute a complete software development workflow`.
 
 ## Environment recorded on 2026-12-10
 
@@ -130,15 +132,16 @@ npm run build
 npm start
 ```
 
-Record a human approval decision:
+Execute a complete software development workflow:
 
 ```powershell
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workflow
-curl http://127.0.0.1:3800/workflows/WORKFLOW_ID/approval
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/execute
 curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/approve
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/execute
 ```
 
-A workflow at `HUMAN_APPROVAL` cannot advance to deployment until it is approved. A rejection keeps deployment blocked.
+Execution runs architecture, development, testing, Docker build, and container verification, then waits at `HUMAN_APPROVAL`. After approval, execution continues through deployment and finishes in `COMPLETED`.
 
 In a second PowerShell window:
 
