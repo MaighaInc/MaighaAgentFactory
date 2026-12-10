@@ -109,3 +109,27 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Milestone 0 is complete.
+- Note: Committed as `TASK 0.5: Verify that the initial application starts` (`c5c4762`).
+
+## TASK 1.1 — Create the Node.js backend health endpoint
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Node.js HTTP API that listens on `127.0.0.1:3800` and serves `GET /health`. Unknown routes return JSON 404 responses.
+- Evidence: `npm run typecheck` passed. `npm run build` passed. `npm test` passed 6 of 6 tests. `npm start` logged `api listening` on port 3800. `GET /health` returned HTTP 200 with `"status":"ok"`. `GET /missing` returned HTTP 404 with `"error":"not_found"`.
+- Files changed:
+  - `.env.example`
+  - `package.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/health.ts`
+  - `src/index.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/PROJECT_OVERVIEW.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+  - `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`
+- Note: Not committed. Waiting for the requested commit. The verification server was stopped after the health check.

@@ -8,6 +8,8 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.nodeEnv, "development");
   assert.equal(config.logLevel, "info");
   assert.equal(config.factoryName, "Maigha AI Agent Factory");
+  assert.equal(config.apiHost, "127.0.0.1");
+  assert.equal(config.apiPort, 3800);
 });
 
 test("loadConfig reads provided environment values", () => {
@@ -24,4 +26,8 @@ test("loadConfig reads provided environment values", () => {
 
 test("loadConfig rejects an unknown log level", () => {
   assert.throws(() => loadConfig({ LOG_LEVEL: "verbose" }), /Invalid LOG_LEVEL/);
+});
+
+test("loadConfig rejects an invalid API port", () => {
+  assert.throws(() => loadConfig({ API_PORT: "abc" }), /Invalid API_PORT/);
 });

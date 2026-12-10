@@ -49,13 +49,11 @@ The initial shape is a modular monolith. Kubernetes, distributed microservices, 
 
 LLM access stays provider-independent. Cursor is a development tool, not a runtime dependency.
 
-## Planned local ports
-
-Reserved for later use, and not claimed in the shared port map yet:
+## Local ports
 
 | Service | Port |
 |---|---|
 | API | 3800 |
-| Dashboard | 3801 |
+| Dashboard | 3801, reserved |
 
-These ports were free during the environment inspection on 2026-12-10.
+The API listens on `127.0.0.1:3800`. These ports are recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`.

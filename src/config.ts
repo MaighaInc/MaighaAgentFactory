@@ -4,6 +4,8 @@ export interface FactoryConfig {
   nodeEnv: string;
   logLevel: LogLevel;
   factoryName: string;
+  apiHost: string;
+  apiPort: number;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -20,6 +22,19 @@ function readLogLevel(value: string | undefined): LogLevel {
   throw new Error(`Invalid LOG_LEVEL "${value}". Use debug, info, warn, or error.`);
 }
 
+function readPort(value: string | undefined, fallback: number): number {
+  if (value === undefined || value === "") {
+    return fallback;
+  }
+
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid API_PORT "${value}". Use an integer from 1 to 65535.`);
+  }
+
+  return port;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig {
   return {
     nodeEnv: env.NODE_ENV && env.NODE_ENV !== "" ? env.NODE_ENV : "development",
@@ -28,5 +43,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
       env.FACTORY_NAME && env.FACTORY_NAME !== ""
         ? env.FACTORY_NAME
         : "Maigha AI Agent Factory",
+    apiHost: env.API_HOST && env.API_HOST !== "" ? env.API_HOST : "127.0.0.1",
+    apiPort: readPort(env.API_PORT, 3800),
   };
 }

@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-This repository is the product home for that platform. The TypeScript foundation is in place. Dashboard, API, and agents are not built yet.
+The Node.js backend now serves a health endpoint. The dashboard is not built yet.
 
 ## Current position
 
-Milestone 0 is complete. The TypeScript foundation starts successfully. Milestone 1 has not started.
+Milestone 1 is in progress. The API health endpoint is available. Dashboard work has not started.
 
 See:
 
@@ -20,7 +20,7 @@ See:
 
 Public repository: https://github.com/MaighaInc/MaighaAgentFactory
 
-## Run the foundation
+## Run the API
 
 ```powershell
 cd E:\MaiGit\MaighaAgentFactory
@@ -28,11 +28,22 @@ npm install
 npm run typecheck
 npm run build
 npm test
-npm run dev
 npm start
 ```
 
-`npm run dev` and `npm start` print a structured log line that the factory foundation is ready, then exit with code 0.
+The API listens on `http://127.0.0.1:3800`.
+
+```powershell
+curl http://127.0.0.1:3800/health
+```
+
+A successful response has HTTP status 200 and JSON with `"status": "ok"`.
+
+For TypeScript source execution during development:
+
+```powershell
+npm run dev
+```
 
 Copy `.env.example` to `.env` only when local overrides are needed. Do not commit `.env`.
 
@@ -43,7 +54,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 0.4: Scaffold the TypeScript project foundation
+TASK 1.1: Create the Node.js backend health endpoint
 
-Add the initial TypeScript project files for the factory foundation.
+Add the API server, GET /health, configuration for host and port, and health endpoint tests.
 ```
