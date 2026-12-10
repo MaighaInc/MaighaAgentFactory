@@ -252,10 +252,11 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.2 | Show model usage and cost | Done |
 | 12.3 | Show agent performance metrics | Done |
 | 12.4 | Generate a Docker Compose file for generated applications | Done |
+| 12.5 | Start a generated application with Docker Compose | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 
-Planned work: Settings for model configuration and execution limits, model usage and cost, and agent performance metrics.
+Planned work: Settings for model configuration and execution limits, model usage and cost, and agent performance metrics. Later tasks generate a Docker Compose file and start a generated application with Docker Compose.
 
 ## Security constraints carried through every milestone
 

@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, operates workflow execution, and shows model provider configuration and execution limits, shows model usage and cost, and shows agent performance metrics. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, open a pull request for that branch, push a built application image to a Docker registry, deploy an approved application to staging, verify the staging deployment, record deployment history, list isolated workspaces for multiple projects, execute workflows for multiple projects in parallel, track agent resource allocations, queue workflow executions, limit concurrent workflow execution, monitor model cost and token usage, and report agent performance metrics.
+The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, operates workflow execution, and shows model provider configuration and execution limits, shows model usage and cost, and shows agent performance metrics. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, open a pull request for that branch, push a built application image to a Docker registry, deploy an approved application to staging, verify the staging deployment, record deployment history, list isolated workspaces for multiple projects, execute workflows for multiple projects in parallel, track agent resource allocations, queue workflow executions, limit concurrent workflow execution, monitor model cost and token usage, report agent performance metrics, and start a generated application with Docker Compose.
 
 ## Current position
 
-Milestone 12 is complete. The Settings page shows model provider configuration and execution limits. The dashboard shows model usage and cost, and the Agents page shows agent performance metrics. The DevOps Agent generates `docker-compose.yml` for each generated application. The architecture and supporting documents describe the implemented platform. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, deploys an approved application to staging, verifies that the staging deployment is running and serves Hello Maigha AI Factory, records deployment history for registry pushes, staging deployments, and verification results, lists isolated workspaces for each project and across projects, executes workflows for multiple projects in parallel, tracks agent resource allocations while agents run, queues workflow executions for processing in submission order, limits concurrent workflow execution, monitors model cost and token usage, and reports agent performance metrics.
+Milestone 12 is complete. The Settings page shows model provider configuration and execution limits. The dashboard shows model usage and cost, and the Agents page shows agent performance metrics. The DevOps Agent generates `docker-compose.yml` for each generated application. The API can start that application with Docker Compose on a local host port. The architecture and supporting documents describe the implemented platform. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, deploys an approved application to staging, verifies that the staging deployment is running and serves Hello Maigha AI Factory, records deployment history for registry pushes, staging deployments, and verification results, lists isolated workspaces for each project and across projects, executes workflows for multiple projects in parallel, tracks agent resource allocations while agents run, queues workflow executions for processing in submission order, limits concurrent workflow execution, monitors model cost and token usage, and reports agent performance metrics.
 
 See:
 
@@ -171,6 +171,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/start
 ```
 
 The container is named `maigha-factory-<taskId>`, publishes container port 3802 on `127.0.0.1`, and records whether it is running.
+
+Start the generated application with Docker Compose:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/compose/start
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/compose/start
+```
+
+A generated `docker-compose.yml` is required. Compose builds the task workspace, publishes the application on `127.0.0.1` using an allocated host port, and records whether the application is running and serves Hello Maigha AI Factory. The generated Compose file is left unchanged.
 
 Verify the generated application container health:
 
@@ -425,7 +434,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 12.4: Generate a Docker Compose file for generated applications
+TASK 12.5: Start a generated application with Docker Compose
 
-Generate docker-compose.yml with the DevOps Agent and save it in the task workspace.
+Start the generated application from docker-compose.yml on a local host port.
 ```

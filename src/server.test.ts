@@ -7,7 +7,9 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
+import { composeContainerNameFor, composeProjectNameFor, stopWorkspaceCompose } from "./projects/docker-compose-start.js";
 import { containerNameFor, removeWorkspaceContainer } from "./projects/docker-start.js";
+import { workspacePathFor } from "./projects/workspace.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -2037,6 +2039,119 @@ test("POST docker build requires a generated Dockerfile", async () => {
 
     assert.equal(response.status, 409);
     assert.equal(body.error, "dockerfile_required");
+  });
+});
+
+test("POST docker compose start runs the generated application with Docker Compose", async () => {
+  await withServer(async (baseUrl, workspaceRoot) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const developerResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+      { method: "POST" },
+    );
+    assert.equal(developerResponse.status, 200);
+    const devopsResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/devops`, {
+      method: "POST",
+    });
+    assert.equal(devopsResponse.status, 200);
+
+    const containerName = composeContainerNameFor(submitted.task.id);
+    const workspacePath = workspacePathFor(workspaceRoot, project.id, submitted.task.id);
+    try {
+      const response = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/compose/start`,
+        { method: "POST" },
+      );
+      const body = (await response.json()) as {
+        id: string;
+        agentId: string;
+        status: string;
+        result: {
+          dockerComposeStart?: {
+            containerName: string;
+            containerId: string;
+            hostPort: number;
+            running: boolean;
+            greetingFound: boolean;
+            body: string;
+          };
+        };
+      };
+
+      assert.equal(response.status, 200);
+      assert.equal(body.agentId, "docker-compose-start");
+      assert.equal(body.status, "succeeded");
+      assert.equal(body.result.dockerComposeStart?.containerName, containerName);
+      assert.equal(body.result.dockerComposeStart?.running, true);
+      assert.equal(body.result.dockerComposeStart?.greetingFound, true);
+      assert.equal(body.result.dockerComposeStart?.body.includes("Hello Maigha AI Factory"), true);
+      assert.equal((body.result.dockerComposeStart?.containerId.length ?? 0) > 0, true);
+
+      const published = await fetch(`http://127.0.0.1:${body.result.dockerComposeStart?.hostPort}/`);
+      assert.equal(published.status, 200);
+      assert.equal((await published.text()).includes("Hello Maigha AI Factory"), true);
+
+      const listedResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/compose/start`,
+      );
+      const listed = (await listedResponse.json()) as { runs: Array<{ id: string }> };
+      assert.equal(listedResponse.status, 200);
+      assert.equal(listed.runs.some((run) => run.id === body.id), true);
+    } finally {
+      await stopWorkspaceCompose(submitted.task.id, workspacePath);
+      await removeWorkspaceImage(`${composeProjectNameFor(submitted.task.id)}-app`);
+    }
+  });
+});
+
+test("POST docker compose start requires a generated Compose file", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const developerResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+      { method: "POST" },
+    );
+    assert.equal(developerResponse.status, 200);
+
+    const response = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/compose/start`,
+      { method: "POST" },
+    );
+    const body = (await response.json()) as { error: string };
+    assert.equal(response.status, 409);
+    assert.equal(body.error, "compose_required");
   });
 });
 

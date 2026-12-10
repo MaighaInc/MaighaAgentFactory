@@ -29,6 +29,7 @@ import { buildWorkspaceImage } from "./projects/docker-build.js";
 import { pushWorkspaceImage } from "./projects/docker-registry.js";
 import { startStagingContainer } from "./projects/docker-staging.js";
 import { verifyStagingDeployment } from "./projects/docker-verify.js";
+import { startWorkspaceCompose } from "./projects/docker-compose-start.js";
 import { containerNameFor, removeWorkspaceContainer, startWorkspaceContainer } from "./projects/docker-start.js";
 import { withGeneratedAppPort } from "./projects/generated-port.js";
 import { verifyContainerHealth } from "./projects/docker-health.js";
@@ -1106,6 +1107,72 @@ async function handleRequest(
           const missingContainer = message.includes("container is missing");
           sendJson(response, missingContainer ? 409 : 502, {
             error: missingContainer ? "container_required" : "docker_health_failed",
+            message,
+          });
+        }
+        return;
+      }
+    }
+
+    const dockerComposeStartMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/docker\/compose\/start$/.exec(url.pathname);
+    if (dockerComposeStartMatch?.[1] && dockerComposeStartMatch[2]) {
+      const projectId = decodeURIComponent(dockerComposeStartMatch[1]);
+      const taskId = decodeURIComponent(dockerComposeStartMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, {
+          runs: projects.listAgentRuns(taskId).filter((run) => run.agentId === "docker-compose-start"),
+        });
+        return;
+      }
+
+      if (method === "POST") {
+        const workspacePath = workspacePathFor(config.workspaceRoot, project.id, task.id);
+        if (!existsSync(workspacePath)) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        if (!existsSync(join(workspacePath, "docker-compose.yml"))) {
+          sendJson(response, 409, {
+            error: "compose_required",
+            message: "A generated docker-compose.yml is required.",
+          });
+          return;
+        }
+
+        const started = Date.now();
+        try {
+          const startedCompose = await withGeneratedAppPort(config.generatedAppPort, (port) =>
+            withAgentResource(projects, "devops", project.id, task.id, () =>
+              startWorkspaceCompose(workspacePath, task.id, port),
+            ),
+          );
+          const succeeded = startedCompose.running && startedCompose.greetingFound && startedCompose.statusCode === 200;
+          const stored = projects.saveAgentRun(project.id, task.id, {
+            taskId: task.id,
+            agentId: "docker-compose-start",
+            status: succeeded ? "succeeded" : "failed",
+            inputReferences: [`project:${project.id}`, `task:${task.id}`, `compose:${startedCompose.projectName}`],
+            outputArtifacts: [{ name: "docker-compose-start.json", content: JSON.stringify(startedCompose, null, 2) }],
+            architecture: null,
+            dockerComposeStart: startedCompose,
+            errors: succeeded ? [] : ["Generated application did not start with Docker Compose."],
+            durationMs: Date.now() - started,
+            modelUsage: null,
+          });
+          sendJson(response, succeeded ? 200 : 502, stored);
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : "Docker Compose start failed.";
+          const missingCompose = message.includes("missing docker-compose.yml");
+          const missingDockerfile = message.includes("missing Dockerfile");
+          sendJson(response, missingCompose || missingDockerfile ? 409 : 502, {
+            error: missingCompose ? "compose_required" : missingDockerfile ? "dockerfile_required" : "docker_compose_start_failed",
             message,
           });
         }

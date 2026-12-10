@@ -99,7 +99,7 @@ A successful run stores the Docker files as artifacts. Workflow execution writes
 
 A successful Developer Agent result is required before Docker file generation. `POST /projects/:id/tasks/:taskId/devops` runs the agent. `GET /projects/:id/tasks/:taskId/devops` returns the stored run.
 
-Docker build, container start, health verification, and log capture are backend operations. Their stored runs use the ids `docker-build`, `docker-start`, `docker-health`, and `docker-logs`.
+Docker build, container start, Docker Compose start, health verification, and log capture are backend operations. Their stored runs use the ids `docker-build`, `docker-start`, `docker-compose-start`, `docker-health`, and `docker-logs`.
 
 ## Resources, usage, and performance
 
@@ -109,7 +109,7 @@ Agent work is allocated through the resource tracker. While a registered agent i
 
 Model calls made during agent work record token usage and estimated cost against the project, task, and agent. `GET /agents/:id/usage` returns those totals.
 
-`GET /agents/performance` and `GET /agents/:id/performance` summarize stored runs. QA metrics include `qa`, `qa-execute`, `qa-report`, and `qa-repair`. DevOps metrics include `devops`, `docker-build`, `docker-start`, `docker-health`, and `docker-logs`.
+`GET /agents/performance` and `GET /agents/:id/performance` summarize stored runs. QA metrics include `qa`, `qa-execute`, `qa-report`, and `qa-repair`. DevOps metrics include `devops`, `docker-build`, `docker-start`, `docker-compose-start`, `docker-health`, and `docker-logs`.
 
 ## Limits
 

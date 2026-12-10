@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 12 — Remaining operator surfaces |
-| Last completed task | 12.4 — Generate a Docker Compose file for generated applications |
-| Next task | 12.5 — Start a generated application with Docker Compose |
+| Last completed task | 12.5 — Start a generated application with Docker Compose |
+| Next task | 12.6 — Show container health for a generated application |
 | Milestone 11 complete | Yes |
 | Milestone 12 complete | Yes |
 | Milestone 0 complete | Yes |
@@ -35,7 +35,7 @@ Last updated: 2026-12-10
 | Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
 | Developer API | `POST /projects/:id/tasks/:taskId/developer`, `GET /projects/:id/tasks/:taskId/workspace`, `POST /projects/:id/tasks/:taskId/run` |
 | QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa`, `POST /projects/:id/tasks/:taskId/qa/execute`, `GET /projects/:id/tasks/:taskId/qa/execute`, `POST /projects/:id/tasks/:taskId/qa/report`, `GET /projects/:id/tasks/:taskId/qa/report`, `POST /projects/:id/tasks/:taskId/qa/defects`, `GET /projects/:id/tasks/:taskId/qa/defects`, `POST /projects/:id/tasks/:taskId/qa/repair`, `GET /projects/:id/tasks/:taskId/qa/repair` |
-| DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs`, `POST /projects/:id/tasks/:taskId/docker/push`, `GET /projects/:id/tasks/:taskId/docker/push` |
+| DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/compose/start`, `GET /projects/:id/tasks/:taskId/docker/compose/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs`, `POST /projects/:id/tasks/:taskId/docker/push`, `GET /projects/:id/tasks/:taskId/docker/push` |
 | GitHub API | `GET /github/status`, `GET /github/repositories`, `POST /projects/:id/github`, `GET /projects/:id/github`, `POST /projects/:id/github/create`, `POST /projects/:id/tasks/:taskId/github/branch`, `GET /projects/:id/tasks/:taskId/github/branch`, `POST /projects/:id/tasks/:taskId/github/pull-request`, `GET /projects/:id/tasks/:taskId/github/pull-request` |
 | Deployment API | `POST /projects/:id/tasks/:taskId/deploy/staging`, `GET /projects/:id/tasks/:taskId/deploy/staging`, `POST /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/history`, `GET /projects/:id/deploy/history` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
@@ -44,7 +44,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 12.4 Docker Compose file generation |
+| Uncommitted work | TASK 12.5 Docker Compose application start |
 
 ## Completed
 
@@ -128,6 +128,7 @@ Last updated: 2026-12-10
 - TASK 12.3 shows agent performance metrics on the Agents page.
 - Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 - TASK 12.4 generates `docker-compose.yml` with the DevOps Agent and writes it into the task workspace.
+- TASK 12.5 starts a generated application with Docker Compose on a local host port.
 
 ## In progress
 
@@ -135,11 +136,11 @@ None.
 
 ## Next
 
-TASK 12.5 will start a generated application with Docker Compose. It starts only after confirmation.
+TASK 12.5 is complete and waiting to be committed. The next task starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 12.4: Generate a Docker Compose file for generated applications`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 12.5: Start a generated application with Docker Compose`.
 
 ## Environment recorded on 2026-12-10
 
@@ -228,6 +229,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/push
 ```
 
 Set `DOCKER_REGISTRY` before the push. A successful image build is required first.
+
+Start a generated application with Docker Compose:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/compose/start
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/compose/start
+```
+
+A generated `docker-compose.yml` is required. Compose publishes the application on `127.0.0.1` using an allocated host port.
 
 Deploy an approved application to staging:
 

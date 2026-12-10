@@ -1418,4 +1418,30 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 12.4: Generate a Docker Compose file for generated applications` (`efce8cd`).
+
+## TASK 12.5 — Start a generated application with Docker Compose
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a controlled backend operation that starts a generated application with Docker Compose. The start requires `docker-compose.yml`, builds the task workspace, publishes the application on `127.0.0.1` using an allocated host port, and stores the result. The generated Compose file stays unchanged. The existing Docker CLI start path remains available.
+- Evidence: `POST` Compose start for project `Compose start check` returned HTTP 200 with agent `docker-compose-start`, status `succeeded`, container `maigha-compose-e9259b30-dbb7-44fc-bba9-e633d2a458ca`, host port `3802`, running `true`, and greeting found. The published address was bound to `127.0.0.1:3802`, and `GET http://127.0.0.1:3802/` returned HTTP 200 with Hello Maigha AI Factory. `GET` Compose start listed the stored run. A start before DevOps returned HTTP 409 with `compose_required`. A missing task returned HTTP 404 with `not_found`. The generated `docker-compose.yml` still mapped `3802:3802`, the workspace branch was `feature/generated-application`, and the runtime Compose file was removed. `GET /health` returned status `ok`. `npm run typecheck` passed. `npm test` passed 195 of 195 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 52 of 52, and the dashboard build passed.
+- Files changed:
+  - `src/projects/docker-compose-start.ts`
+  - `src/projects/docker-compose-start.test.ts`
+  - `src/agents/architect.ts`
+  - `src/agents/performance.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/TECHNOLOGY_DECISIONS.md`
+  - `docs/AGENT_SPECIFICATIONS.md`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/TROUBLESHOOTING.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

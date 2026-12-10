@@ -27,7 +27,7 @@ const agentRunIds: Record<string, readonly string[]> = {
   architect: ["architect"],
   developer: ["developer"],
   qa: ["qa", "qa-execute", "qa-report", "qa-repair"],
-  devops: ["devops", "docker-build", "docker-start", "docker-health", "docker-logs"],
+  devops: ["devops", "docker-build", "docker-start", "docker-compose-start", "docker-health", "docker-logs"],
 };
 
 function belongsToAgent(agentId: string, runAgentId: string): boolean {

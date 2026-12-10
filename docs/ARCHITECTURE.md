@@ -30,7 +30,7 @@ The API uses the Node.js built-in HTTP server. Configuration is loaded from envi
 | LLM access | `src/llm/` | Provide mock and OpenAI-compatible completions, and record token usage |
 | Agents | `src/agents/` | Architect, Developer, QA, and DevOps behavior, plus resource and performance views |
 | Workflow | `src/workflow/` | Own workflow state, execution, recovery, approval, queueing, and concurrency |
-| Docker | `src/projects/docker-build.ts` and the related Docker modules | Build, start, inspect, and record generated application containers |
+| Docker | `src/projects/docker-build.ts` and the related Docker modules | Build, start, inspect, and record generated application containers, including Docker Compose start |
 | GitHub | `src/github/` | Report status, link or create repositories, publish branches, and open pull requests |
 | Settings | `src/settings.ts` | Report model configuration and execution limits without secrets |
 | Dashboard | `apps/dashboard/` | Show health, projects, tasks, workflow progress, agents, logs, artifacts, tests, images, approvals, usage, settings, and agent performance |
@@ -103,6 +103,7 @@ Docker operations are performed by the backend.
 
 - A generated image is built from the task workspace.
 - The application container is started with memory, CPU, and process limits, and published on a host port.
+- A generated application can also be started with Docker Compose from its `docker-compose.yml`, published on `127.0.0.1` using an allocated host port.
 - Health verification checks that the container serves Hello Maigha AI Factory.
 - Container logs are captured with the image tag.
 - A built image can be pushed to the configured Docker registry.

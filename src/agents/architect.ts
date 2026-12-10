@@ -63,6 +63,16 @@ export interface AgentRunResult {
     hostPort: number;
     running: boolean;
   } | null;
+  dockerComposeStart?: {
+    projectName: string;
+    containerName: string;
+    containerId: string;
+    hostPort: number;
+    running: boolean;
+    statusCode: number;
+    body: string;
+    greetingFound: boolean;
+  } | null;
   dockerHealth?: {
     containerName: string;
     hostPort: number;

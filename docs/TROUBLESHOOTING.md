@@ -88,7 +88,8 @@ A failed model request returns `llm_failed`. Check `LLM_BASE_URL`, `LLM_MODEL`, 
 | `test_results_required` | A failure report needs stored test results | Execute the QA test plan first |
 | `failure_report_required` | Repair needs a stored failure report | Create the QA failure report first |
 | `defects_required` | Repair needs returned defects | Use a failure report that contains defects |
-| `dockerfile_required` | Docker build needs a generated Dockerfile | Run the DevOps Agent first |
+| `dockerfile_required` | Docker build or Compose start needs a generated Dockerfile | Run the DevOps Agent first |
+| `compose_required` | Docker Compose start needs a generated Compose file | Run the DevOps Agent first |
 | `image_required` | A later Docker step needs a successful image build | Build the image first |
 | `container_required` | Health or logs need a started container | Start the generated application container first |
 | `approval_required` | Deployment or advance needs human approval | Approve the workflow at `HUMAN_APPROVAL` |
@@ -107,7 +108,9 @@ A failed model request returns `llm_failed`. Check `LLM_BASE_URL`, `LLM_MODEL`, 
 
 ## Docker
 
-Docker Desktop must be running before image build, container start, health checks, logs, registry push, or staging deployment.
+Docker Desktop must be running before image build, container start, Docker Compose start, health checks, logs, registry push, or staging deployment.
+
+`POST /projects/:id/tasks/:taskId/docker/compose/start` requires a generated `docker-compose.yml`. A missing Compose file returns `compose_required`. A successful start publishes the application on `127.0.0.1` and checks that it serves Hello Maigha AI Factory.
 
 A generated application container is named from the task id. If a previous verification container is still running, stop and remove it before starting the same task again.
 

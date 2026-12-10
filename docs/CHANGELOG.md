@@ -72,10 +72,11 @@ The first documented platform version. It accepts a plain-English requirement an
 - Added dashboard views for model token usage and estimated cost.
 - Added agent performance metrics to the Agents page.
 - Generated `docker-compose.yml` with the DevOps Agent for each generated application.
+- Started a generated application with Docker Compose on a local host port.
 
 ### Current limits
 
 - LangGraph.js is a preferred orchestration library and is not introduced in this version.
-- Containers are started through the Docker CLI. Generated applications include `docker-compose.yml`. Docker Compose remains the preferred deployment shape.
+- The workflow starts containers through the Docker CLI. A generated application can also be started with Docker Compose from its `docker-compose.yml`.
 - A real model call needs `LLM_API_KEY`. The mock provider works without a key.
 - Agents do not deploy directly to production.

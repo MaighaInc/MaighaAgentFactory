@@ -24,7 +24,7 @@ Shell and process execution is performed by backend services through fixed comma
 
 - Generated application runs start the workspace application through the backend.
 - Git operations run `git` with argument lists in the workspace directory.
-- Docker operations run `docker` with argument lists for build, start, inspect, logs, push, and staging.
+- Docker operations run `docker` with argument lists for build, start, Compose start, inspect, logs, push, and staging.
 
 Request bodies are limited to 32,768 bytes.
 
@@ -39,7 +39,7 @@ Generated application containers and staging containers start with:
 | Process limit | `64` |
 | Published address | `127.0.0.1` |
 
-Container names are derived from validated task ids. Docker build, start, health, logs, registry push, and staging are backend operations.
+Container names are derived from validated task ids. Docker build, start, Compose start, health, logs, registry push, and staging are backend operations. Compose start publishes the generated application on `127.0.0.1`.
 
 ## Secrets
 
