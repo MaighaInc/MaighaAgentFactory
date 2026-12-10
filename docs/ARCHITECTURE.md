@@ -126,7 +126,7 @@ Agent performance metrics summarize stored runs for each registered agent, inclu
 
 ## Dashboard
 
-The dashboard is a React and Vite application styled with Tailwind CSS. It displays backend health, manages projects, shows development task status, workflow progress, live workflow status, agent status, current tasks, agent logs, generated artifacts, QA test results, Docker image information, container health, container logs, Docker Compose start results, deployment approval controls, staging deployment status, deployment history, workflow execution, model provider configuration with execution limits, model usage and cost, agent performance metrics, and manual factory requests.
+The dashboard is a React and Vite application styled with Tailwind CSS. It displays backend health, manages projects, shows development task status, workflow progress, live workflow status, agent status, current tasks, agent logs, generated artifacts, QA test results, Docker image information, container health, container logs, Docker Compose start results, deployment approval controls, staging deployment status, staging verification results, deployment history, workflow execution, model provider configuration with execution limits, model usage and cost, agent performance metrics, and manual factory requests.
 
 The dashboard calls `/api/...` on port 3801. Vite forwards those requests to the API on port 3800.
 

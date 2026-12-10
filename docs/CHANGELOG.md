@@ -85,6 +85,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Allowed manual factory requests from the dashboard, including catalogued operations, all available reads, and custom local API requests.
 - Showed deployment history for a selected project and task on the Deployments page.
 - Showed staging deployment status on the Deployments page and allowed deploying the selected approved application to staging.
+- Showed staging verification results on the Deployments page and allowed verifying the selected staging deployment.
 
 ### Current limits
 

@@ -1700,4 +1700,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `d3330f2`.
+
+## TASK 12.18 — Show staging verification results on the Deployments page
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Deployments page now shows staging verification results for a selected project task, including health, container, host port, running state, HTTP status, greeting result, recorded times, and response body. The page can verify the selected staging deployment and refresh the stored result. A task with no verification shows an empty result message. An unhealthy verification is stored and shown. Verification without a staging deployment shows that a staging deployment is required.
+- Evidence: Project `Staging verification check` (`d63a008f-588d-43bd-b6fb-154e5d24289f`, task `ab84938b-667e-4288-8853-0ede849db625`, workflow `49076fe3-9f80-4e71-9828-5c1868763722`) was deployed as `maigha-factory-staging-ab84938b-667e-4288-8853-0ede849db625` on port `3804` and had no verification. The Deployments page showed `No staging verification yet for Build a Hello World web application displaying Hello Maigha AI Factory.`. Verify staging deployment showed Healthy, running Yes, HTTP 200, greeting found Yes, created `2026-12-10T16:22:34.672Z`, and the Hello Maigha AI Factory body. Refresh verification kept that result. `GET` verification returned HTTP 200 with healthy `true`. After the staging container was stopped, verification showed Unhealthy, running No, HTTP 0, greeting found No, updated `2026-12-10T16:22:57.424Z`, and `Staging deployment is not healthy.` Task `No verification yet` showed `No staging verification yet for No verification yet.` Verifying that task showed `A staging deployment is required before verification.` Staging status still showed the stored deployment. Approval showed current state `HUMAN_APPROVAL`, approval `approved`, and Continue deployment. History showed Deployment verification failed at `2026-12-10T16:22:57.430Z`, Deployment verification succeeded at `2026-12-10T16:22:34.680Z`, Staging deployment succeeded at `2026-12-10T16:22:21.669Z`, and Registry push succeeded at `2026-12-10T16:22:16.761Z`. A missing task verification request returned HTTP 404 with `not_found`. Settings showed provider `mock`, model `mock-model`, and registry `127.0.0.1:3803`. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. Projects listed `Staging verification check` and `Staging verification empty`. The mobile layout at 390×844 showed Dashboard, Projects, Deployments with the unhealthy verification result, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 85 of 85, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/stagingVerification.ts`
+  - `apps/dashboard/src/stagingVerification.test.ts`
+  - `apps/dashboard/src/StagingVerificationPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
