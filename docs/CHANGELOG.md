@@ -92,6 +92,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed isolated generated workspaces on the Projects page for each project and across projects.
 - Showed agent resource usage on the Agents page, including idle or busy status, active allocations, and completed usage.
 - Showed queued workflow executions on the Workflows page, and allowed queueing or processing workflows from the dashboard.
+- Showed concurrent workflow capacity on the Workflows page, including the maximum, running count, available slots, and workflows currently using capacity.
 
 ### Current limits
 

@@ -274,6 +274,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.22 | Show isolated project workspaces on the dashboard | Done |
 | 12.23 | Show agent resource usage on the dashboard | Done |
 | 12.24 | Show queued workflow executions on the dashboard | Done |
+| 12.25 | Show concurrent workflow capacity on the dashboard | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

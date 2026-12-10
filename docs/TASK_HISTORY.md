@@ -1840,4 +1840,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `26d2c4b`.
+
+## TASK 12.25 — Show concurrent workflow capacity on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows concurrent workflow capacity, including the maximum, running count, available slots, capacity status, and workflow ids currently using capacity. Capacity updates automatically and can be refreshed. When no workflow is running, the page reports that no workflows are using capacity.
+- Evidence: The Workflows page showed maximum concurrent workflows 2, running 0, available slots 2, capacity Available, and `No workflows are using capacity.`. While workflows `fbfb87cc-0b64-4f57-91b7-9118b14eac95` and `e6f3cb89-a495-48a6-8986-69417369d946` ran, the page showed `2 workflows are using capacity.`, running 2, available slots 0, capacity At capacity, and both workflow ids, last checked `2026-12-10T17:39:07.901Z`. `Workflow capacity check one` used project `0e01fd3c-db7c-494f-bb06-97aa743e88e5` and task `87f86202-9144-4b11-b873-de80f5319f62`. `Workflow capacity check two` used project `68ef4a61-5cd8-4313-8c41-1479893061cf` and task `206a1f11-bcce-4ee1-b091-4c15f3527b14`. Both executions returned HTTP 200 and waited at `HUMAN_APPROVAL`. After they finished, refresh showed running 0, available slots 2, capacity Available, and `No workflows are using capacity.`, last checked `2026-12-10T17:39:12.906Z`. `GET /workflows/concurrency` returned maxConcurrent 2, running 0, available 2, and an empty workflow id list. Queued workflow executions remained listed. Agents showed idle resource counts: Architect completed 57, Developer 40, QA 25, and DevOps 65. Projects listed only the workspace for `Workflow capacity check one` when that project was selected. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, maximum concurrent workflows 2, running workflows 0, and available workflow slots 2. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with concurrent workflow capacity, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 125 of 125, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowConcurrency.ts`
+  - `apps/dashboard/src/workflowConcurrency.test.ts`
+  - `apps/dashboard/src/WorkflowConcurrencyPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
