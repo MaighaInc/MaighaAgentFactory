@@ -26,6 +26,11 @@ import {
 import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./projects/task-validation.js";
 import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
 import { buildWorkspaceImage } from "./projects/docker-build.js";
+import {
+  deploymentReportArtifact,
+  dockerBuildFailureReport,
+  dockerBuildReportFromResult,
+} from "./projects/devops-documents.js";
 import { pushWorkspaceImage } from "./projects/docker-registry.js";
 import { startStagingContainer } from "./projects/docker-staging.js";
 import { verifyStagingDeployment } from "./projects/docker-verify.js";
@@ -1366,6 +1371,18 @@ async function handleRequest(
           hostPort: deployed.hostPort,
           running: deployed.running,
         });
+        writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, [
+          deploymentReportArtifact({
+            status: deployed.running ? "succeeded" : "failed",
+            summary: deployed.running
+              ? "The approved application was deployed to staging."
+              : "The approved application did not start in staging.",
+            containerName: deployed.containerName,
+            image: deployed.image,
+            hostPort: deployed.hostPort,
+            running: deployed.running,
+          }),
+        ]);
         sendJson(response, deployed.running ? 200 : 502, stored);
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : "Staging deployment failed.";
@@ -1475,6 +1492,7 @@ async function handleRequest(
         const started = Date.now();
         try {
           const built = await buildWorkspaceImage(workspacePath, task.id);
+          const buildReport = dockerBuildReportFromResult(built);
           const stored = projects.saveAgentRun(project.id, task.id, {
             taskId: task.id,
             agentId: "docker-build",
@@ -1483,6 +1501,7 @@ async function handleRequest(
             outputArtifacts: [
               { name: "docker-build.json", content: JSON.stringify(built, null, 2) },
               { name: "docker-build.log", content: built.logs },
+              buildReport,
             ],
             architecture: null,
             dockerBuild: built,
@@ -1490,21 +1509,24 @@ async function handleRequest(
             durationMs: Date.now() - started,
             modelUsage: null,
           });
+          writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, [buildReport]);
           sendJson(response, 200, stored);
         } catch (error: unknown) {
           const message = error instanceof Error ? error.message : "Docker build failed.";
+          const buildReport = dockerBuildFailureReport(message);
           const stored = projects.saveAgentRun(project.id, task.id, {
             taskId: task.id,
             agentId: "docker-build",
             status: "failed",
             inputReferences: [`project:${project.id}`, `task:${task.id}`],
-            outputArtifacts: [{ name: "docker-build.log", content: message }],
+            outputArtifacts: [{ name: "docker-build.log", content: message }, buildReport],
             architecture: null,
             dockerBuild: null,
             errors: [message],
             durationMs: Date.now() - started,
             modelUsage: null,
           });
+          writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, [buildReport]);
           sendJson(response, 502, stored);
         }
         return;

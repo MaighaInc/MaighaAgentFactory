@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 12 — Remaining operator surfaces |
-| Last completed task | 12.10 — Write named QA documents |
-| Next task | 12.11 — Write named DevOps documents |
+| Last completed task | 12.11 — Write named DevOps documents |
+| Next task | 12.12 — Introduce LangGraph.js for workflow orchestration |
 | Milestone 11 complete | Yes |
 | Milestone 12 complete | Yes |
 | Milestone 0 complete | Yes |
@@ -44,7 +44,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 12.10 named QA documents |
+| Uncommitted work | TASK 12.11 named DevOps documents |
 
 ## Completed
 
@@ -134,6 +134,7 @@ Last updated: 2026-12-10
 - TASK 12.8 shows live workflow status on the Dashboard and Workflows pages.
 - TASK 12.9 writes `architecture.md`, `requirements.md`, and `acceptance-criteria.md` for a successful Architect Agent run.
 - TASK 12.10 writes `test-plan.md`, `test-report.json`, and `defect-report.md` for QA plan, execution, and defect reporting.
+- TASK 12.11 writes `docker-build-report.json` and `deployment-report.md` for Docker builds and deployments.
 
 ## In progress
 
@@ -141,11 +142,11 @@ None.
 
 ## Next
 
-TASK 12.10 is complete and waiting to be committed. The next task starts only after confirmation.
+TASK 12.11 is complete and waiting to be committed. The next task starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 12.10: Write named QA documents`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 12.11: Write named DevOps documents`.
 
 ## Environment recorded on 2026-12-10
 

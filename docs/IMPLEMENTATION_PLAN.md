@@ -258,6 +258,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.8 | Show live workflow status on the dashboard | Done |
 | 12.9 | Write named architecture documents | Done |
 | 12.10 | Write named QA documents | Done |
+| 12.11 | Write named DevOps documents | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

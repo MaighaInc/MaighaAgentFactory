@@ -161,7 +161,7 @@ curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/build
 ```
 
-The build tags the image as `maigha-factory-<taskId>:latest` and stores the image id and build log.
+The build tags the image as `maigha-factory-<taskId>:latest` and stores the image id and build log. It also stores `docker-build-report.json` and writes that report into the task workspace.
 
 Start the generated application container:
 
@@ -215,7 +215,7 @@ curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy/staging
 ```
 
-Staging deployment requires human approval. It uses the pushed registry image when one exists, otherwise the built image. The staging container is named `maigha-factory-staging-<taskId>` and is published on `127.0.0.1`, using `STAGING_APP_PORT` or port 3804.
+Staging deployment requires human approval. It uses the pushed registry image when one exists, otherwise the built image. The staging container is named `maigha-factory-staging-<taskId>` and is published on `127.0.0.1`, using `STAGING_APP_PORT` or port 3804. A staging deployment writes `deployment-report.md` into the task workspace. Approved workflow deployment also writes that report.
 
 Verify a staging deployment:
 
@@ -434,7 +434,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 12.10: Write named QA documents
+TASK 12.11: Write named DevOps documents
 
-Write `test-plan.md`, `test-report.json`, and `defect-report.md` for QA plan, execution, and defect reporting.
+Write `docker-build-report.json` and `deployment-report.md` for Docker builds and deployments.
 ```

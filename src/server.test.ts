@@ -1401,7 +1401,10 @@ test("POST docker build creates an image from the generated workspace", async ()
         id: string;
         agentId: string;
         status: string;
-        result: { dockerBuild?: { imageTag: string; imageId: string; logs: string } };
+        result: {
+          dockerBuild?: { imageTag: string; imageId: string; logs: string };
+          outputArtifacts: Array<{ name: string; content: string }>;
+        };
       };
 
       assert.equal(response.status, 200);
@@ -1409,6 +1412,13 @@ test("POST docker build creates an image from the generated workspace", async ()
       assert.equal(body.status, "succeeded");
       assert.equal(body.result.dockerBuild?.imageTag, imageTag);
       assert.equal((body.result.dockerBuild?.imageId.length ?? 0) > 0, true);
+      assert.equal(body.result.outputArtifacts.some((artifact) => artifact.name === "docker-build-report.json"), true);
+      const workspaceResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workspace`,
+      );
+      const workspace = (await workspaceResponse.json()) as { files: Array<{ path: string; content: string }> };
+      assert.equal(workspaceResponse.status, 200);
+      assert.equal(workspace.files.some((file) => file.path === "docker-build-report.json"), true);
 
       const storedResponse = await fetch(`${baseUrl}/agent-runs/${body.id}`);
       const stored = (await storedResponse.json()) as { agentId: string };
@@ -1783,6 +1793,15 @@ test("POST staging deployment starts the approved application on the staging por
       assert.equal(deployed.hostPort, stagingPort);
       assert.equal(deployed.running, true);
       assert.equal(deployed.workflowId, workflow.id);
+
+      const workspaceResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workspace`,
+      );
+      const workspace = (await workspaceResponse.json()) as { files: Array<{ path: string; content: string }> };
+      const deploymentReport = workspace.files.find((file) => file.path === "deployment-report.md");
+      assert.equal(workspaceResponse.status, 200);
+      assert.equal(deploymentReport?.content.startsWith("# Deployment report"), true);
+      assert.equal(deploymentReport?.content.includes(stagingName), true);
 
       const greeting = await waitForGreeting(stagingPort);
       assert.equal(greeting.includes("Hello Maigha AI Factory"), true);

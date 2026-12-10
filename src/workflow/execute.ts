@@ -11,6 +11,7 @@ import { runQaAgent } from "../agents/qa.js";
 import type { FactoryConfig } from "../config.js";
 import { createMonitoredLlmProvider } from "../llm/usage.js";
 import { buildWorkspaceImage } from "../projects/docker-build.js";
+import { deploymentReportArtifact, dockerBuildReportFromResult } from "../projects/devops-documents.js";
 import { verifyContainerHealth } from "../projects/docker-health.js";
 import { captureContainerLogs } from "../projects/docker-logs.js";
 import { containerNameFor, removeWorkspaceContainer, startWorkspaceContainer } from "../projects/docker-start.js";
@@ -302,6 +303,7 @@ export async function executeWorkflow(
         return fail("DOCKER_BUILD", "docker-build", "A generated Dockerfile is required.");
       }
       const built = await buildWorkspaceImage(workspacePath, task.id);
+      const buildReport = dockerBuildReportFromResult(built);
       projects.saveAgentRun(project.id, task.id, {
         taskId: task.id,
         agentId: "docker-build",
@@ -310,6 +312,7 @@ export async function executeWorkflow(
         outputArtifacts: [
           { name: "docker-build.json", content: JSON.stringify(built, null, 2) },
           { name: "docker-build.log", content: built.logs },
+          buildReport,
         ],
         architecture: null,
         dockerBuild: built,
@@ -317,6 +320,7 @@ export async function executeWorkflow(
         durationMs: 0,
         modelUsage: null,
       });
+      writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, [buildReport]);
       steps.push({ state: "DOCKER_BUILD", action: "devops", status: "succeeded" });
       workflow = advance(projects, workflow);
       return undefined;
@@ -401,6 +405,22 @@ export async function executeWorkflow(
     }
 
     if (workflow.state === "DEPLOYMENT") {
+      const buildRun = [...projects.listAgentRuns(task.id)]
+        .reverse()
+        .find((run) => run.agentId === "docker-build" && run.status === "succeeded" && run.result.dockerBuild);
+      const startRun = [...projects.listAgentRuns(task.id)]
+        .reverse()
+        .find((run) => run.agentId === "docker-start" && run.status === "succeeded" && run.result.dockerStart);
+      writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, [
+        deploymentReportArtifact({
+          status: "succeeded",
+          summary: "The approved workflow completed deployment.",
+          containerName: startRun?.result.dockerStart?.containerName ?? null,
+          image: buildRun?.result.dockerBuild?.imageTag ?? startRun?.result.dockerStart?.imageTag ?? null,
+          hostPort: startRun?.result.dockerStart?.hostPort ?? null,
+          running: startRun?.result.dockerStart?.running ?? null,
+        }),
+      ]);
       workflow = advance(projects, workflow);
       steps.push({ state: "COMPLETED", action: "deploy", status: "succeeded" });
     }

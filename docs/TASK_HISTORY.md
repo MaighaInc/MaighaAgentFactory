@@ -1551,4 +1551,27 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 12.10: Write named QA documents` (`3a6532b`).
+
+## TASK 12.11 — Write named DevOps documents
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Docker builds now store `docker-build-report.json` and write it into the task workspace. Approved workflow deployment and staging deployment write `deployment-report.md` into the task workspace.
+- Evidence: Project `DevOps documents check` (`255fe975-b28c-409b-9a6c-974bc1b27dc0`, task `251e4ff4-a46d-4d85-864c-0b71fb3fb12c`) built image `maigha-factory-251e4ff4-a46d-4d85-864c-0b71fb3fb12c:latest`. The build returned HTTP 200 with artifacts `docker-build.json`, `docker-build.log`, and `docker-build-report.json`. The workspace report recorded status `succeeded` and that image tag. The Artifacts page showed the report with image id `sha256:90087d2069afe9be76bc41bbf5a737cb3017a9fd6d3da6d3f498e344f2ce367c` and `Docker image build succeeded.` The Docker page showed latest status `succeeded`, recorded `2026-12-10T12:03:00.392Z`, and the same image tag and id. Workflow `a30bfb30-a429-4b83-ae71-423f3acd8183` for project `DevOps workflow documents` wrote `docker-build-report.json` and stopped at `HUMAN_APPROVAL`. After approval, execution completed and wrote `deployment-report.md` for container `maigha-factory-1e2bbc4e-999c-4b87-b627-7afa6f26069c` on host port `3802`. Staging deployment returned HTTP 200 for container `maigha-factory-staging-1e2bbc4e-999c-4b87-b627-7afa6f26069c` on host port `3804`. The Artifacts page then showed `deployment-report.md` with heading `# Deployment report`, staging success, that staging container, host port `3804`, and `Running: Yes`. A task without generated files showed `No generated artifacts yet for Empty DevOps documents task`. A missing task returned HTTP 404 with `not_found`. A task without a workspace returned HTTP 404 with `not_found`. The mobile layout showed the deployment report without horizontal overflow. Dashboard health returned status `ok`, and Settings still showed the mock provider. `npm run typecheck` passed. `npm test` passed 201 of 201 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 67 of 67, and the dashboard build passed.
+- Files changed:
+  - `src/projects/devops-documents.ts`
+  - `src/projects/devops-documents.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/workflow/execute.ts`
+  - `package.json`
+  - `README.md`
+  - `docs/AGENT_SPECIFICATIONS.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/WORKFLOW_DESIGN.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

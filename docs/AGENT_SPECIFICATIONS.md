@@ -99,7 +99,7 @@ A successful run stores the Docker files as artifacts. Workflow execution writes
 
 A successful Developer Agent result is required before Docker file generation. `POST /projects/:id/tasks/:taskId/devops` runs the agent. `GET /projects/:id/tasks/:taskId/devops` returns the stored run.
 
-Docker build, container start, Docker Compose start, health verification, and log capture are backend operations. Their stored runs use the ids `docker-build`, `docker-start`, `docker-compose-start`, `docker-health`, and `docker-logs`.
+Docker build, container start, Docker Compose start, health verification, and log capture are backend operations. Their stored runs use the ids `docker-build`, `docker-start`, `docker-compose-start`, `docker-health`, and `docker-logs`. A Docker build stores `docker-build.json`, `docker-build.log`, and `docker-build-report.json`, and writes the build report into the task workspace. Approved workflow deployment and staging deployment write `deployment-report.md` into the task workspace.
 
 ## Resources, usage, and performance
 

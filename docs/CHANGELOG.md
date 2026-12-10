@@ -78,6 +78,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed live workflow status on the Dashboard and Workflows pages.
 - Wrote named architecture documents `architecture.md`, `requirements.md`, and `acceptance-criteria.md`.
 - Wrote named QA documents `test-plan.md`, `test-report.json`, and `defect-report.md`.
+- Wrote named DevOps documents `docker-build-report.json` and `deployment-report.md`.
 
 ### Current limits
 
