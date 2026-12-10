@@ -1127,4 +1127,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 10.2: Add parallel task execution` (`4e92243`). The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
+
+## TASK 10.3 — Add agent resource management
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Tracked agent resource allocations while agents run. `GET /agents/resources` returns each registered agent with status `idle` or `busy`, active allocation count, completed allocation count, and the project and task currently using it. `GET /agents/:id/resources` returns one agent. An unknown agent returns `not_found`. Allocations are released when the agent work finishes, including when it fails. Allocations left active by a previous process are released when the store opens. An execution queue is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 170 of 170 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. `GET /agents/resources` initially returned architect, developer, qa, and devops as idle with activeCount `0` and completedCount `0`. An unknown agent returned HTTP 404 with `not_found`. After two requirements, architect completedCount was `2` and status was idle. Workflow `4a0fbca8-0520-4d1d-a059-344859967ea3` for project `dbf6ff36-ef37-493d-95b2-5967b49ff19b` and workflow `3599e64d-a511-422d-88db-4fb42205402b` for project `1d68d596-2b6a-4671-869f-5bde3932476d` were executed together. While they ran, resource snapshots showed QA busy with activeCount `2`, allocated to tasks `dbb0ddf0-4b08-48c9-ac88-17c2f1b73999` and `16f863f3-935c-49da-9482-0518d5e5478c`. Busy snapshots also included the DevOps agent. Parallel execution returned HTTP 200 in 5800 ms. Both workflows waited at `HUMAN_APPROVAL` with approval `pending`. After execution, every agent was idle with activeCount `0`. Completed counts were architect `4`, developer `2`, qa `2`, and devops `4`. After restart, those completed counts were still returned and every agent remained idle. Both workflows were still at `HUMAN_APPROVAL`. `GET /health` returned status `ok`.
+- Files changed:
+  - `package.json`
+  - `src/agents/resources.ts`
+  - `src/agents/resources.test.ts`
+  - `src/projects/store.ts`
+  - `src/workflow/execute.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.

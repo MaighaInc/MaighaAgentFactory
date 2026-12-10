@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, open a pull request for that branch, push a built application image to a Docker registry, deploy an approved application to staging, verify the staging deployment, record deployment history, list isolated workspaces for multiple projects, and execute workflows for multiple projects in parallel.
+The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, open a pull request for that branch, push a built application image to a Docker registry, deploy an approved application to staging, verify the staging deployment, record deployment history, list isolated workspaces for multiple projects, execute workflows for multiple projects in parallel, and track agent resource allocations.
 
 ## Current position
 
-Milestone 10 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, deploys an approved application to staging, verifies that the staging deployment is running and serves Hello Maigha AI Factory, records deployment history for registry pushes, staging deployments, and verification results, lists isolated workspaces for each project and across projects, and executes workflows for multiple projects in parallel.
+Milestone 10 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, deploys an approved application to staging, verifies that the staging deployment is running and serves Hello Maigha AI Factory, records deployment history for registry pushes, staging deployments, and verification results, lists isolated workspaces for each project and across projects, executes workflows for multiple projects in parallel, and tracks agent resource allocations while agents run.
 
 See:
 
@@ -228,6 +228,15 @@ curl http://127.0.0.1:3800/agents/architect
 
 The registry lists the Architect, Developer, QA, and DevOps agents with their workflow stages.
 
+Read agent resource usage:
+
+```powershell
+curl http://127.0.0.1:3800/agents/resources
+curl http://127.0.0.1:3800/agents/architect/resources
+```
+
+Each agent reports whether it is idle or busy, how many allocations are active, how many allocations have completed, and the project and task currently using it. An unknown agent returns `not_found`.
+
 Create and read workflow state for a project task:
 
 ```powershell
@@ -308,7 +317,7 @@ curl -Method POST http://127.0.0.1:3800/workflows/execute
 curl http://127.0.0.1:3800/workflows/executions
 ```
 
-`POST /workflows/execute` accepts `{ "workflowIds": ["WORKFLOW_ID", "WORKFLOW_ID"] }` and runs those workflows at the same time. Concurrent generated applications use separate host ports. A workflow that is already executing returns `execution_in_progress`. `GET /workflows/executions` returns the workflow ids that are currently running. Agent resource management is left for a later task.
+`POST /workflows/execute` accepts `{ "workflowIds": ["WORKFLOW_ID", "WORKFLOW_ID"] }` and runs those workflows at the same time. Concurrent generated applications use separate host ports. A workflow that is already executing returns `execution_in_progress`. `GET /workflows/executions` returns the workflow ids that are currently running.
 
 Check GitHub access and manage project repositories:
 
@@ -367,7 +376,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 10.2: Add parallel task execution
+TASK 10.3: Add agent resource management
 
-Execute workflows for multiple projects at the same time.
+Track agent allocations while agents run and report idle, busy, and completed resource usage.
 ```

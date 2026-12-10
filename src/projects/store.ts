@@ -285,6 +285,22 @@ interface TaskPullRequestRow {
   updated_at: string;
 }
 
+export interface AgentResourceAllocation {
+  id: string;
+  agentId: string;
+  projectId: string;
+  taskId: string;
+  startedAt: string;
+}
+
+interface AgentResourceRow {
+  id: string;
+  agent_id: string;
+  project_id: string;
+  task_id: string;
+  started_at: string;
+}
+
 export interface ProjectStore {
   createProject(input: CreateProjectInput): ProjectRecord;
   listProjects(): ProjectRecord[];
@@ -351,6 +367,10 @@ export interface ProjectStore {
   getTaskDeploymentVerification(taskId: string): TaskDeploymentVerificationRecord | undefined;
   listTaskDeploymentHistory(taskId: string): DeploymentHistoryRecord[];
   listProjectDeploymentHistory(projectId: string): DeploymentHistoryRecord[];
+  allocateAgentResource(agentId: string, projectId: string, taskId: string): AgentResourceAllocation;
+  releaseAgentResource(id: string): void;
+  listActiveAgentResources(): AgentResourceAllocation[];
+  countCompletedAgentResources(agentId: string): number;
   close(): void;
 }
 
@@ -429,6 +449,15 @@ export function openProjectStore(databasePath: string): ProjectStore {
       status TEXT NOT NULL,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS agent_resource_allocations (
+      id TEXT PRIMARY KEY,
+      agent_id TEXT NOT NULL,
+      project_id TEXT NOT NULL,
+      task_id TEXT NOT NULL,
+      started_at TEXT NOT NULL,
+      released_at TEXT
     );
 
     CREATE TABLE IF NOT EXISTS agent_runs (
@@ -549,6 +578,12 @@ export function openProjectStore(databasePath: string): ProjectStore {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+  `);
+
+  database.exec(`
+    UPDATE agent_resource_allocations
+    SET released_at = started_at
+    WHERE released_at IS NULL
   `);
 
   const insertProject = database.prepare(`
@@ -796,6 +831,33 @@ export function openProjectStore(databasePath: string): ProjectStore {
     WHERE project_id = ?
     ORDER BY created_at ASC, rowid ASC
   `);
+  const insertAgentResource = database.prepare(`
+    INSERT INTO agent_resource_allocations (id, agent_id, project_id, task_id, started_at, released_at)
+    VALUES (?, ?, ?, ?, ?, NULL)
+  `);
+  const releaseAgentResourceStatement = database.prepare(`
+    UPDATE agent_resource_allocations
+    SET released_at = ?
+    WHERE id = ? AND released_at IS NULL
+  `);
+  const selectActiveAgentResources = database.prepare(`
+    SELECT id, agent_id, project_id, task_id, started_at
+    FROM agent_resource_allocations
+    WHERE released_at IS NULL
+    ORDER BY started_at ASC, rowid ASC
+  `);
+  const countCompletedAgentResourcesStatement = database.prepare(`
+    SELECT COUNT(*) AS count
+    FROM agent_resource_allocations
+    WHERE agent_id = ? AND released_at IS NOT NULL
+  `);
+  const mapAgentResource = (row: AgentResourceRow): AgentResourceAllocation => ({
+    id: row.id,
+    agentId: row.agent_id,
+    projectId: row.project_id,
+    taskId: row.task_id,
+    startedAt: row.started_at,
+  });
 
   const mapDeploymentHistory = (row: DeploymentHistoryRow): DeploymentHistoryRecord => ({
     id: row.id,
@@ -1401,6 +1463,27 @@ export function openProjectStore(databasePath: string): ProjectStore {
     },
     listProjectDeploymentHistory(projectId: string): DeploymentHistoryRecord[] {
       return (selectProjectDeploymentHistory.all(projectId) as unknown as DeploymentHistoryRow[]).map(mapDeploymentHistory);
+    },
+    allocateAgentResource(agentId: string, projectId: string, taskId: string): AgentResourceAllocation {
+      const allocation: AgentResourceAllocation = {
+        id: crypto.randomUUID(),
+        agentId,
+        projectId,
+        taskId,
+        startedAt: new Date().toISOString(),
+      };
+      insertAgentResource.run(allocation.id, agentId, projectId, taskId, allocation.startedAt);
+      return allocation;
+    },
+    releaseAgentResource(id: string): void {
+      releaseAgentResourceStatement.run(new Date().toISOString(), id);
+    },
+    listActiveAgentResources(): AgentResourceAllocation[] {
+      return (selectActiveAgentResources.all() as unknown as AgentResourceRow[]).map(mapAgentResource);
+    },
+    countCompletedAgentResources(agentId: string): number {
+      const row = countCompletedAgentResourcesStatement.get(agentId) as unknown as { count: number } | undefined;
+      return row?.count ?? 0;
     },
     listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
       return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({

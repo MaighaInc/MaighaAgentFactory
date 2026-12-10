@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { runArchitectAgent } from "./agents/architect.js";
 import { findRegisteredAgent, listRegisteredAgents } from "./agents/registry.js";
+import { getAgentResource, listAgentResources, withAgentResource } from "./agents/resources.js";
 import { runDeveloperAgent, runDeveloperRepair } from "./agents/developer.js";
 import { runDevopsAgent } from "./agents/devops.js";
 import { executeQaTestPlan, qaExecutionRun } from "./agents/qa-execute.js";
@@ -156,6 +157,22 @@ async function handleRequest(
 
     if (method === "GET" && url.pathname === "/agents") {
       sendJson(response, 200, { agents: listRegisteredAgents() });
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/agents/resources") {
+      sendJson(response, 200, { agents: listAgentResources(projects) });
+      return;
+    }
+
+    const agentResourceMatch = /^\/agents\/([^/]+)\/resources$/.exec(url.pathname);
+    if (method === "GET" && agentResourceMatch?.[1]) {
+      const resource = getAgentResource(projects, decodeURIComponent(agentResourceMatch[1]));
+      if (!resource) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, resource);
       return;
     }
 
@@ -614,14 +631,16 @@ async function handleRequest(
         return;
       }
 
-      const result = await runArchitectAgent(createLlmProvider(config), {
-        projectId: project.id,
-        projectName: project.name,
-        projectDescription: project.description,
-        taskId: task.id,
-        taskTitle: task.title,
-        taskDescription: task.description,
-      });
+      const result = await withAgentResource(projects, "architect", project.id, task.id, () =>
+        runArchitectAgent(createLlmProvider(config), {
+          projectId: project.id,
+          projectName: project.name,
+          projectDescription: project.description,
+          taskId: task.id,
+          taskTitle: task.title,
+          taskDescription: task.description,
+        }),
+      );
       const stored = projects.saveAgentRun(project.id, task.id, result);
       sendJson(response, result.status === "succeeded" ? 201 : 502, {
         project,
@@ -674,14 +693,16 @@ async function handleRequest(
       }
 
       if (method === "POST") {
-        const result = await runArchitectAgent(createLlmProvider(config), {
-          projectId: project.id,
-          projectName: project.name,
-          projectDescription: project.description,
-          taskId: task.id,
-          taskTitle: task.title,
-          taskDescription: task.description,
-        });
+        const result = await withAgentResource(projects, "architect", project.id, task.id, () =>
+          runArchitectAgent(createLlmProvider(config), {
+            projectId: project.id,
+            projectName: project.name,
+            projectDescription: project.description,
+            taskId: task.id,
+            taskTitle: task.title,
+            taskDescription: task.description,
+          }),
+        );
         const stored = projects.saveAgentRun(project.id, task.id, result);
         sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
         return;
@@ -713,15 +734,19 @@ async function handleRequest(
       const architectureMarkdown =
         architectureRun.result.outputArtifacts.find((artifact) => artifact.name === "architecture.md")?.content ??
         architectureRun.result.architecture.architecture;
-      const result = await runDeveloperAgent(createLlmProvider(config), {
-        projectId: project.id,
-        taskId: task.id,
-        taskTitle: task.title,
-        taskDescription: task.description,
-        architectureRunId: architectureRun.id,
-        architecture: architectureRun.result.architecture,
-        architectureMarkdown,
-      });
+      const architecture = architectureRun.result.architecture;
+      const architectureRunId = architectureRun.id;
+      const result = await withAgentResource(projects, "developer", project.id, task.id, () =>
+        runDeveloperAgent(createLlmProvider(config), {
+          projectId: project.id,
+          taskId: task.id,
+          taskTitle: task.title,
+          taskDescription: task.description,
+          architectureRunId,
+          architecture,
+          architectureMarkdown,
+        }),
+      );
       const stored = projects.saveAgentRun(project.id, task.id, result);
       if (result.status !== "succeeded") {
         sendJson(response, 502, stored);
@@ -1224,15 +1249,17 @@ async function handleRequest(
           return;
         }
 
-        const result = await runDevopsAgent(createLlmProvider(config), {
-          projectId: project.id,
-          taskId: task.id,
-          taskTitle: task.title,
-          taskDescription: task.description,
-          developerRunId: developerRun.id,
-          architecture: developerRun.result.architecture,
-          files,
-        });
+        const result = await withAgentResource(projects, "devops", project.id, task.id, () =>
+          runDevopsAgent(createLlmProvider(config), {
+            projectId: project.id,
+            taskId: task.id,
+            taskTitle: task.title,
+            taskDescription: task.description,
+            developerRunId: developerRun.id,
+            architecture: developerRun.result.architecture,
+            files,
+          }),
+        );
         const stored = projects.saveAgentRun(project.id, task.id, result);
         if (result.status !== "succeeded") {
           sendJson(response, 502, stored);
@@ -1357,18 +1384,22 @@ async function handleRequest(
               return false;
             }
 
-            const result = await runDeveloperRepair(createLlmProvider(config), {
-              projectId: project.id,
-              taskId: task.id,
-              taskTitle: task.title,
-              taskDescription: task.description,
-              architectureRunId: architectureRun.id,
-              architecture,
-              architectureMarkdown,
-              failureReportRunId: reportRun.id,
-              failureReport: reportRun.result.failureReport,
-              currentFiles: workspace.files.map((file) => ({ name: file.path, content: file.content })),
-            });
+            const failureReport = reportRun.result.failureReport;
+            const failureReportRunId = reportRun.id;
+            const result = await withAgentResource(projects, "developer", project.id, task.id, () =>
+              runDeveloperRepair(createLlmProvider(config), {
+                projectId: project.id,
+                taskId: task.id,
+                taskTitle: task.title,
+                taskDescription: task.description,
+                architectureRunId: architectureRun.id,
+                architecture,
+                architectureMarkdown,
+                failureReportRunId,
+                failureReport,
+                currentFiles: workspace.files.map((file) => ({ name: file.path, content: file.content })),
+              }),
+            );
             projects.saveAgentRun(project.id, task.id, result);
             if (result.status !== "succeeded") {
               return false;
@@ -1464,18 +1495,31 @@ async function handleRequest(
         const architectureMarkdown =
           architectureRun.result.outputArtifacts.find((artifact) => artifact.name === "architecture.md")?.content ??
           architectureRun.result.architecture.architecture;
-        const result = await runDeveloperRepair(createLlmProvider(config), {
-          projectId: project.id,
-          taskId: task.id,
-          taskTitle: task.title,
-          taskDescription: task.description,
-          architectureRunId: architectureRun.id,
-          architecture: architectureRun.result.architecture,
-          architectureMarkdown,
-          failureReportRunId: reportRun.id,
-          failureReport: reportRun.result.failureReport,
-          currentFiles: workspace.files.map((file) => ({ name: file.path, content: file.content })),
-        });
+        const architecture = architectureRun.result.architecture;
+        const architectureRunId = architectureRun.id;
+        const failureReport = reportRun.result.failureReport;
+        const failureReportRunId = reportRun.id;
+        if (!failureReport) {
+          sendJson(response, 409, {
+            error: "defects_required",
+            message: "A QA failure report with defects is required.",
+          });
+          return;
+        }
+        const result = await withAgentResource(projects, "developer", project.id, task.id, () =>
+          runDeveloperRepair(createLlmProvider(config), {
+            projectId: project.id,
+            taskId: task.id,
+            taskTitle: task.title,
+            taskDescription: task.description,
+            architectureRunId,
+            architecture,
+            architectureMarkdown,
+            failureReportRunId,
+            failureReport,
+            currentFiles: workspace.files.map((file) => ({ name: file.path, content: file.content })),
+          }),
+        );
         const stored = projects.saveAgentRun(project.id, task.id, result);
         if (result.status !== "succeeded") {
           sendJson(response, 502, stored);
@@ -1638,16 +1682,21 @@ async function handleRequest(
           return;
         }
 
-        const result = await runQaAgent(createLlmProvider(config), {
-          projectId: project.id,
-          taskId: task.id,
-          taskTitle: task.title,
-          taskDescription: task.description,
-          architectureRunId: architectureRun.id,
-          developerRunId: developerRun.id,
-          architecture: architectureRun.result.architecture,
-          files,
-        });
+        const architecture = architectureRun.result.architecture;
+        const architectureRunId = architectureRun.id;
+        const developerRunId = developerRun.id;
+        const result = await withAgentResource(projects, "qa", project.id, task.id, () =>
+          runQaAgent(createLlmProvider(config), {
+            projectId: project.id,
+            taskId: task.id,
+            taskTitle: task.title,
+            taskDescription: task.description,
+            architectureRunId,
+            developerRunId,
+            architecture,
+            files,
+          }),
+        );
         const stored = projects.saveAgentRun(project.id, task.id, result);
         sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
         return;

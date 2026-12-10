@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { withAgentResource } from "../agents/resources.js";
 import { runArchitectAgent } from "../agents/architect.js";
 import { runDeveloperAgent, runDeveloperRepair } from "../agents/developer.js";
 import { runDevopsAgent } from "../agents/devops.js";
@@ -82,57 +83,70 @@ export async function executeWorkflow(
     }
 
     if (workflow.state === "ARCHITECTURE") {
-      const result = await runArchitectAgent(provider, {
-        projectId: project.id,
-        projectName: project.name,
-        projectDescription: project.description,
-        taskId: task.id,
-        taskTitle: task.title,
-        taskDescription: task.description,
+      const architectureFailure = await withAgentResource(projects, "architect", project.id, task.id, async () => {
+        const result = await runArchitectAgent(provider, {
+          projectId: project.id,
+          projectName: project.name,
+          projectDescription: project.description,
+          taskId: task.id,
+          taskTitle: task.title,
+          taskDescription: task.description,
+        });
+        projects.saveAgentRun(project.id, task.id, result);
+        if (result.status !== "succeeded" || !result.architecture) {
+          return fail("ARCHITECTURE", "architect", "Architect Agent did not produce architecture.");
+        }
+        steps.push({ state: "ARCHITECTURE", action: "architect", status: "succeeded" });
+        workflow = advance(projects, workflow);
+        return undefined;
       });
-      projects.saveAgentRun(project.id, task.id, result);
-      if (result.status !== "succeeded" || !result.architecture) {
-        return fail("ARCHITECTURE", "architect", "Architect Agent did not produce architecture.");
+      if (architectureFailure) {
+        return architectureFailure;
       }
-      steps.push({ state: "ARCHITECTURE", action: "architect", status: "succeeded" });
-      workflow = advance(projects, workflow);
     }
 
     if (workflow.state === "DEVELOPMENT") {
-      const architectureRun = [...projects.listAgentRuns(task.id)]
-        .reverse()
-        .find((run) => run.agentId === "architect" && run.status === "succeeded" && run.result.architecture);
-      if (!architectureRun?.result.architecture) {
-        return fail("DEVELOPMENT", "developer", "A successful Architect Agent run is required.");
-      }
-      const architectureMarkdown =
-        architectureRun.result.outputArtifacts.find((artifact) => artifact.name === "architecture.md")?.content ??
-        architectureRun.result.architecture.architecture;
-      const result = await runDeveloperAgent(provider, {
-        projectId: project.id,
-        taskId: task.id,
-        taskTitle: task.title,
-        taskDescription: task.description,
-        architectureRunId: architectureRun.id,
-        architecture: architectureRun.result.architecture,
-        architectureMarkdown,
+      const developmentFailure = await withAgentResource(projects, "developer", project.id, task.id, async () => {
+        const architectureRun = [...projects.listAgentRuns(task.id)]
+          .reverse()
+          .find((run) => run.agentId === "architect" && run.status === "succeeded" && run.result.architecture);
+        if (!architectureRun?.result.architecture) {
+          return fail("DEVELOPMENT", "developer", "A successful Architect Agent run is required.");
+        }
+        const architectureMarkdown =
+          architectureRun.result.outputArtifacts.find((artifact) => artifact.name === "architecture.md")?.content ??
+          architectureRun.result.architecture.architecture;
+        const result = await runDeveloperAgent(provider, {
+          projectId: project.id,
+          taskId: task.id,
+          taskTitle: task.title,
+          taskDescription: task.description,
+          architectureRunId: architectureRun.id,
+          architecture: architectureRun.result.architecture,
+          architectureMarkdown,
+        });
+        projects.saveAgentRun(project.id, task.id, result);
+        if (result.status !== "succeeded") {
+          return fail("DEVELOPMENT", "developer", "Developer Agent did not generate the application.");
+        }
+        const workspacePath = writeWorkspaceFiles(
+          config.workspaceRoot,
+          project.id,
+          task.id,
+          result.files ?? result.outputArtifacts,
+        );
+        commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
+        steps.push({ state: "DEVELOPMENT", action: "developer", status: "succeeded" });
+        workflow = advance(projects, workflow);
+        return undefined;
       });
-      projects.saveAgentRun(project.id, task.id, result);
-      if (result.status !== "succeeded") {
-        return fail("DEVELOPMENT", "developer", "Developer Agent did not generate the application.");
+      if (developmentFailure) {
+        return developmentFailure;
       }
-      const workspacePath = writeWorkspaceFiles(
-        config.workspaceRoot,
-        project.id,
-        task.id,
-        result.files ?? result.outputArtifacts,
-      );
-      commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
-      steps.push({ state: "DEVELOPMENT", action: "developer", status: "succeeded" });
-      workflow = advance(projects, workflow);
     }
 
     if (workflow.state === "TESTING") {
+      const testingFailure = await withAgentResource(projects, "qa", project.id, task.id, async () => {
       const runs = projects.listAgentRuns(task.id);
       const architectureRun = [...runs]
         .reverse()
@@ -207,18 +221,22 @@ export async function executeWorkflow(
           if (!reportRun?.result.failureReport || reportRun.result.failureReport.defectCount === 0 || !workspace) {
             return false;
           }
-          const repaired = await runDeveloperRepair(provider, {
-            projectId: project.id,
-            taskId: task.id,
-            taskTitle: task.title,
-            taskDescription: task.description,
-            architectureRunId: architectureRun.id,
-            architecture,
-            architectureMarkdown,
-            failureReportRunId: reportRun.id,
-            failureReport: reportRun.result.failureReport,
-            currentFiles: workspace.files.map((file) => ({ name: file.path, content: file.content })),
-          });
+          const failureReport = reportRun.result.failureReport;
+          const failureReportRunId = reportRun.id;
+          const repaired = await withAgentResource(projects, "developer", project.id, task.id, () =>
+            runDeveloperRepair(provider, {
+              projectId: project.id,
+              taskId: task.id,
+              taskTitle: task.title,
+              taskDescription: task.description,
+              architectureRunId: architectureRun.id,
+              architecture,
+              architectureMarkdown,
+              failureReportRunId,
+              failureReport,
+              currentFiles: workspace.files.map((file) => ({ name: file.path, content: file.content })),
+            }),
+          );
           projects.saveAgentRun(project.id, task.id, repaired);
           if (repaired.status !== "succeeded") {
             return false;
@@ -248,9 +266,15 @@ export async function executeWorkflow(
       }
       steps.push({ state: "TESTING", action: "qa", status: "succeeded" });
       workflow = advance(projects, workflow);
+      return undefined;
+      });
+      if (testingFailure) {
+        return testingFailure;
+      }
     }
 
     if (workflow.state === "DOCKER_BUILD") {
+      const dockerFailure = await withAgentResource(projects, "devops", project.id, task.id, async () => {
       const developerRun = latestRun(projects, task.id, "developer");
       const files = listWorkspaceFiles(config.workspaceRoot, project.id, task.id)?.files ?? [];
       if (!developerRun || files.length === 0) {
@@ -297,9 +321,15 @@ export async function executeWorkflow(
       });
       steps.push({ state: "DOCKER_BUILD", action: "devops", status: "succeeded" });
       workflow = advance(projects, workflow);
+      return undefined;
+      });
+      if (dockerFailure) {
+        return dockerFailure;
+      }
     }
 
     if (workflow.state === "CONTAINER_TEST") {
+      const containerFailure = await withAgentResource(projects, "devops", project.id, task.id, async () => {
       const buildRun = [...projects.listAgentRuns(task.id)]
         .reverse()
         .find((run) => run.agentId === "docker-build" && run.status === "succeeded" && run.result.dockerBuild);
@@ -356,6 +386,11 @@ export async function executeWorkflow(
       });
       steps.push({ state: "CONTAINER_TEST", action: "container-test", status: "succeeded" });
       workflow = advance(projects, workflow);
+      return undefined;
+      });
+      if (containerFailure) {
+        return containerFailure;
+      }
     }
 
     if (workflow.state === "HUMAN_APPROVAL") {

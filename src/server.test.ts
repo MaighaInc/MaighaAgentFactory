@@ -2321,6 +2321,116 @@ async function createWorkflowAtApproval(baseUrl: string): Promise<string> {
   return created.id;
 }
 
+test("GET agent resources tracks allocations while workflows run", async () => {
+  await withServer(async (baseUrl) => {
+    const idleResponse = await fetch(`${baseUrl}/agents/resources`);
+    const idle = (await idleResponse.json()) as {
+      agents: Array<{ agentId: string; status: string; activeCount: number; completedCount: number }>;
+    };
+    assert.equal(idleResponse.status, 200);
+    assert.deepEqual(
+      idle.agents.map((agent) => agent.agentId),
+      ["architect", "developer", "qa", "devops"],
+    );
+    assert.equal(idle.agents.every((agent) => agent.status === "idle" && agent.activeCount === 0), true);
+
+    const missingResponse = await fetch(`${baseUrl}/agents/missing/resources`);
+    const missing = (await missingResponse.json()) as { error: string };
+    assert.equal(missingResponse.status, 404);
+    assert.equal(missing.error, "not_found");
+
+    const createReadyWorkflow = async (name: string) => {
+      const projectResponse = await fetch(`${baseUrl}/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name,
+          description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const project = (await projectResponse.json()) as { id: string };
+      const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const submitted = (await requirementResponse.json()) as { task: { id: string } };
+      const workflowResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workflow`,
+        { method: "POST" },
+      );
+      const workflow = (await workflowResponse.json()) as { id: string };
+      return { projectId: project.id, taskId: submitted.task.id, workflowId: workflow.id };
+    };
+
+    const architectAfterRequirement = await fetch(`${baseUrl}/agents/architect/resources`);
+    const architectIdle = (await architectAfterRequirement.json()) as {
+      status: string;
+      completedCount: number;
+    };
+    assert.equal(architectAfterRequirement.status, 200);
+    assert.equal(architectIdle.status, "idle");
+
+    const first = await createReadyWorkflow("Hello Factory Resources One");
+    const second = await createReadyWorkflow("Hello Factory Resources Two");
+    const afterRequirements = await fetch(`${baseUrl}/agents/architect/resources`);
+    const architectUsed = (await afterRequirements.json()) as { status: string; completedCount: number };
+    assert.equal(architectUsed.status, "idle");
+    assert.equal(architectUsed.completedCount >= 2, true);
+
+    let sawBusy = false;
+    let sawParallelAllocation = false;
+    const executePromise = fetch(`${baseUrl}/workflows/execute`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workflowIds: [first.workflowId, second.workflowId] }),
+    });
+
+    const pollUntil = Date.now() + 20000;
+    while (Date.now() < pollUntil) {
+      const snapshotResponse = await fetch(`${baseUrl}/agents/resources`);
+      const snapshot = (await snapshotResponse.json()) as {
+        agents: Array<{
+          agentId: string;
+          status: string;
+          activeCount: number;
+          allocations: Array<{ taskId: string; projectId: string }>;
+        }>;
+      };
+      if (snapshot.agents.some((agent) => agent.status === "busy" && agent.activeCount > 0)) {
+        sawBusy = true;
+      }
+      if (snapshot.agents.some((agent) => agent.activeCount >= 2)) {
+        sawParallelAllocation = true;
+      }
+      if (sawBusy && sawParallelAllocation) {
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+
+    const executeResponse = await executePromise;
+    assert.equal(executeResponse.status, 200);
+    assert.equal(sawBusy, true);
+    assert.equal(sawParallelAllocation, true);
+
+    const afterResponse = await fetch(`${baseUrl}/agents/resources`);
+    const after = (await afterResponse.json()) as {
+      agents: Array<{ agentId: string; status: string; activeCount: number; completedCount: number }>;
+    };
+    assert.equal(afterResponse.status, 200);
+    assert.equal(after.agents.every((agent) => agent.status === "idle" && agent.activeCount === 0), true);
+    assert.equal(after.agents.every((agent) => agent.completedCount > 0), true);
+
+    await removeWorkspaceContainer(containerNameFor(first.taskId));
+    await removeWorkspaceContainer(containerNameFor(second.taskId));
+    await removeWorkspaceImage(`maigha-factory-${first.taskId.toLowerCase()}:latest`);
+    await removeWorkspaceImage(`maigha-factory-${second.taskId.toLowerCase()}:latest`);
+  });
+});
+
 test("POST workflows execute runs workflows for multiple projects in parallel", async () => {
   await withServer(async (baseUrl, workspaceRoot) => {
     const createReadyWorkflow = async (name: string) => {
