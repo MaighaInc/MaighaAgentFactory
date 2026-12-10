@@ -5,14 +5,26 @@ import {
   fetchProjects,
   type ProjectRecord,
 } from "./projects";
+import {
+  createTask,
+  fetchTasks,
+  taskStatuses,
+  updateTaskStatus,
+  type TaskRecord,
+  type TaskStatus,
+} from "./tasks";
 
 export function ProjectsPanel() {
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [selected, setSelected] = useState<ProjectRecord | null>(null);
+  const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingTask, setSavingTask] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadProjects = useCallback(async () => {
@@ -31,6 +43,10 @@ export function ProjectsPanel() {
     void loadProjects();
   }, [loadProjects]);
 
+  async function loadTasks(projectId: string): Promise<void> {
+    setTasks(await fetchTasks(projectId));
+  }
+
   async function handleCreate(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setSaving(true);
@@ -41,6 +57,7 @@ export function ProjectsPanel() {
       setDescription("");
       setProjects(await fetchProjects());
       setSelected(await fetchProject(created.id));
+      await loadTasks(created.id);
     } catch (createError: unknown) {
       setError(createError instanceof Error ? createError.message : "Project could not be created.");
     } finally {
@@ -52,8 +69,43 @@ export function ProjectsPanel() {
     setError(null);
     try {
       setSelected(await fetchProject(id));
+      await loadTasks(id);
     } catch (detailError: unknown) {
       setError(detailError instanceof Error ? detailError.message : "Project details could not be loaded.");
+    }
+  }
+
+  async function handleCreateTask(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (!selected) {
+      return;
+    }
+
+    setSavingTask(true);
+    setError(null);
+    try {
+      await createTask(selected.id, { title: taskTitle, description: taskDescription });
+      setTaskTitle("");
+      setTaskDescription("");
+      await loadTasks(selected.id);
+    } catch (createError: unknown) {
+      setError(createError instanceof Error ? createError.message : "Task could not be created.");
+    } finally {
+      setSavingTask(false);
+    }
+  }
+
+  async function handleStatusChange(taskId: string, status: TaskStatus): Promise<void> {
+    if (!selected) {
+      return;
+    }
+
+    setError(null);
+    try {
+      await updateTaskStatus(taskId, status);
+      await loadTasks(selected.id);
+    } catch (updateError: unknown) {
+      setError(updateError instanceof Error ? updateError.message : "Task status could not be updated.");
     }
   }
 
@@ -162,6 +214,83 @@ export function ProjectsPanel() {
           </dl>
         ) : (
           <p className="mt-3 text-sm text-stone-600">Select a project to view its details.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="project-tasks-heading" className="lg:col-span-2 rounded-lg border border-stone-200 bg-stone-50 p-4">
+        <h3 id="project-tasks-heading" className="text-base font-semibold">
+          Development tasks
+        </h3>
+        {selected ? (
+          <>
+            <form className="mt-3 grid gap-3" onSubmit={(event) => void handleCreateTask(event)}>
+              <label className="grid gap-1 text-sm">
+                Task title
+                <input
+                  value={taskTitle}
+                  onChange={(event) => setTaskTitle(event.target.value)}
+                  className="rounded-md border border-stone-300 bg-white px-3 py-2"
+                  name="taskTitle"
+                  required
+                />
+              </label>
+              <label className="grid gap-1 text-sm">
+                Task description
+                <textarea
+                  value={taskDescription}
+                  onChange={(event) => setTaskDescription(event.target.value)}
+                  className="min-h-20 rounded-md border border-stone-300 bg-white px-3 py-2"
+                  name="taskDescription"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={savingTask}
+                className="w-fit rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+              >
+                {savingTask ? "Creating…" : "Create task"}
+              </button>
+            </form>
+
+            {tasks.length === 0 ? (
+              <p className="mt-3 text-sm text-stone-600">No tasks yet. Create the first development task.</p>
+            ) : (
+              <ul className="mt-3 grid gap-2">
+                {tasks.map((task) => (
+                  <li key={task.id} className="rounded-md border border-stone-300 bg-white px-3 py-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-medium">{task.title}</p>
+                        <p className="text-xs text-stone-500">{task.description || "No description"}</p>
+                        <p className="mt-1 text-xs font-medium uppercase tracking-wide text-stone-600">
+                          Status: {task.status}
+                        </p>
+                      </div>
+                      <label className="grid gap-1 text-sm">
+                        Update status
+                        <select
+                          value={task.status}
+                          onChange={(event) =>
+                            void handleStatusChange(task.id, event.target.value as TaskStatus)
+                          }
+                          className="rounded-md border border-stone-300 bg-white px-3 py-2"
+                          aria-label={`Status for ${task.title}`}
+                        >
+                          {taskStatuses.map((status) => (
+                            <option key={status} value={status}>
+                              {status}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <p className="mt-3 text-sm text-stone-600">Select a project to create tasks and view task status.</p>
         )}
       </section>
     </div>

@@ -54,6 +54,6 @@ LLM access stays provider-independent. Cursor is a development tool, not a runti
 | Service | Port |
 |---|---|
 | API | 3800 |
-| Dashboard | 3801, reserved |
+| Dashboard | 3801 |
 
-The API listens on `127.0.0.1:3800`. These ports are recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`.
+The API listens on `127.0.0.1:3800`. The dashboard listens on `127.0.0.1:3801`. These ports are recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`.

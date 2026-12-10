@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { openProjectStore } from "./store.js";
+import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./task-validation.js";
 import { parseCreateProject, ProjectValidationError } from "./validation.js";
 
 test("parseCreateProject trims a valid project", () => {
@@ -42,6 +43,42 @@ test("project store persists a project across reopen", () => {
     assert.equal(loaded?.status, "draft");
     assert.equal(listed.length, 1);
     assert.equal(listed[0]?.id, created.id);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("parseCreateTask rejects a blank title", () => {
+  assert.throws(() => parseCreateTask({ title: "  " }), TaskValidationError);
+});
+
+test("parseTaskStatus rejects an unknown status", () => {
+  assert.throws(() => parseTaskStatus({ status: "queued" }), TaskValidationError);
+});
+
+test("task store persists tasks and status across reopen", () => {
+  const directory = mkdtempSync(join(tmpdir(), "maigha-tasks-"));
+  const databasePath = join(directory, "factory.sqlite");
+
+  try {
+    const first = openProjectStore(databasePath);
+    const project = first.createProject({ name: "Hello Factory", description: "" });
+    const created = first.createTask(project.id, {
+      title: "Write the greeting",
+      description: "Show Hello Maigha AI Factory",
+    });
+    assert.equal(created?.status, "pending");
+    const updated = first.updateTaskStatus(created?.id ?? "", "in_progress");
+    assert.equal(updated?.status, "in_progress");
+    first.close();
+
+    const second = openProjectStore(databasePath);
+    const listed = second.listTasks(project.id);
+    second.close();
+
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0]?.title, "Write the greeting");
+    assert.equal(listed[0]?.status, "in_progress");
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

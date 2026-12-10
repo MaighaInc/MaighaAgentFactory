@@ -3,6 +3,7 @@ import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
 import type { createLogger } from "./logger.js";
 import type { ProjectStore } from "./projects/store.js";
+import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./projects/task-validation.js";
 import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
 
 type Logger = ReturnType<typeof createLogger>;
@@ -81,6 +82,44 @@ async function handleRequest(
       return;
     }
 
+    const projectTasksMatch = /^\/projects\/([^/]+)\/tasks$/.exec(url.pathname);
+    if (projectTasksMatch?.[1]) {
+      const projectId = decodeURIComponent(projectTasksMatch[1]);
+      const project = projects.getProject(projectId);
+      if (!project) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, { tasks: projects.listTasks(projectId) });
+        return;
+      }
+
+      if (method === "POST") {
+        const input = parseCreateTask(await readJsonBody(request));
+        const task = projects.createTask(projectId, input);
+        if (!task) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        sendJson(response, 201, task);
+        return;
+      }
+    }
+
+    const taskMatch = /^\/tasks\/([^/]+)$/.exec(url.pathname);
+    if (method === "PATCH" && taskMatch?.[1]) {
+      const status = parseTaskStatus(await readJsonBody(request));
+      const task = projects.updateTaskStatus(decodeURIComponent(taskMatch[1]), status);
+      if (!task) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, task);
+      return;
+    }
+
     const projectMatch = /^\/projects\/([^/]+)$/.exec(url.pathname);
     if (method === "GET" && projectMatch?.[1]) {
       const project = projects.getProject(decodeURIComponent(projectMatch[1]));
@@ -96,6 +135,11 @@ async function handleRequest(
   } catch (error: unknown) {
     if (error instanceof ProjectValidationError) {
       sendJson(response, 400, { error: "invalid_project", message: error.message });
+      return;
+    }
+
+    if (error instanceof TaskValidationError) {
+      sendJson(response, 400, { error: "invalid_task", message: error.message });
       return;
     }
 

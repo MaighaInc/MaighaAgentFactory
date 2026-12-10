@@ -7,20 +7,21 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 2 — Project management |
-| Last completed task | 2.2 — Manage projects from the dashboard |
-| Next task | 2.3 — Create development tasks and display task status |
+| Last completed task | 2.3 — Create development tasks and display task status |
+| Next task | 3.1 — Add provider-independent LLM access and model configuration |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
-| Milestone 2 complete | No |
+| Milestone 2 complete | Yes |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801` |
 | Health endpoint | `GET /health` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
+| Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Persistence | SQLite at `data/factory.sqlite` by default |
-| Dashboard | Displays backend health and manages projects |
+| Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 2.2 dashboard project management |
+| Uncommitted work | TASK 2.3 development tasks and task status |
 
 ## Completed
 
@@ -35,6 +36,7 @@ Last updated: 2026-12-10
 - TASK 1.3 connected the dashboard to backend health.
 - TASK 2.1 added SQLite persistence and project create, list, and detail endpoints.
 - TASK 2.2 added dashboard project creation, listing, and details.
+- TASK 2.3 added development task creation, status updates, and dashboard task status display.
 
 ## In progress
 
@@ -42,9 +44,11 @@ None.
 
 ## Next
 
-TASK 2.3 will create development tasks and display task status. It starts only after confirmation.
+TASK 3.1 will add provider-independent LLM access and model configuration. It starts only after confirmation.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 2.2: Manage projects from the dashboard`.
+Milestone 3 needs an LLM API key before a real model call. No process-level key is set yet.
+
+Commit messages use the task number and describe what the commit contains, for example `TASK 2.3: Create development tasks and display task status`.
 
 ## Environment recorded on 2026-12-10
 
@@ -67,7 +71,7 @@ Commit messages use the task number and describe what the commit contains, for e
 | ENV-001 | No process-level LLM API key is set. Required before Milestone 3 can call a real model. | Open, deferred |
 | ENV-002 | API port 3800 and dashboard port 3801 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
-| ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, and reopen checks passed on Node v22.13.0. | Open, watch |
+| ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, and reopen checks passed on Node v22.13.0. | Open, watch |
 | DOC-001 | Architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog documents are not written yet. | Open |
 
 ## Outstanding defects
@@ -92,6 +96,6 @@ cd E:\MaiGit\MaighaAgentFactory
 npm run dev:dashboard
 ```
 
-Open `http://127.0.0.1:3801` and choose Projects.
+Open `http://127.0.0.1:3801`, choose Projects, create or open a project, then create a development task and change its status.
 
 Public repository: https://github.com/MaighaInc/MaighaAgentFactory

@@ -115,6 +115,80 @@ test("GET /projects/:id returns 404 for an unknown project", async () => {
   });
 });
 
+test("project tasks can be created, listed, and updated", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        title: "Write the greeting",
+        description: "Show Hello Maigha AI Factory",
+      }),
+    });
+    const created = (await createdResponse.json()) as { id: string; status: string; title: string };
+
+    assert.equal(createdResponse.status, 201);
+    assert.equal(created.title, "Write the greeting");
+    assert.equal(created.status, "pending");
+
+    const listResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`);
+    const list = (await listResponse.json()) as { tasks: Array<{ id: string; status: string }> };
+    assert.equal(listResponse.status, 200);
+    assert.equal(list.tasks.length, 1);
+    assert.equal(list.tasks[0]?.status, "pending");
+
+    const updateResponse = await fetch(`${baseUrl}/tasks/${created.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status: "done" }),
+    });
+    const updated = (await updateResponse.json()) as { status: string };
+    assert.equal(updateResponse.status, 200);
+    assert.equal(updated.status, "done");
+  });
+});
+
+test("POST /projects/:id/tasks returns 404 for an unknown project", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/projects/missing-project/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
+  });
+});
+
+test("POST /projects/:id/tasks rejects a blank title", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "  " }),
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 400);
+    assert.equal(body.error, "invalid_task");
+  });
+});
+
 test("unknown routes return 404", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/missing`);

@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health and manages software projects stored in SQLite.
+The dashboard displays backend health, manages software projects stored in SQLite, and shows development task status.
 
 ## Current position
 
-Milestone 2 is in progress. Projects can be created, listed, and opened from the dashboard. Development tasks are not available yet.
+Milestone 2 is complete. Projects can be created, listed, and opened from the dashboard. Development tasks can be created, and their status can be updated and displayed.
 
 See:
 
@@ -60,9 +60,9 @@ npm run dev:dashboard
 
 Open `http://127.0.0.1:3801`.
 
-Use Dashboard for backend health. Use Projects to create a project, review the list, and open project details.
+Use Dashboard for backend health. Use Projects to create a project, review the list, open project details, create development tasks, and update task status.
 
-The dashboard requests `/api/health` and `/api/projects`, which the Vite server proxies to the API on port 3800.
+The dashboard requests `/api/health`, `/api/projects`, and project task routes, which the Vite server proxies to the API on port 3800.
 
 Copy `.env.example` to `.env` only when local overrides are needed. Do not commit `.env`.
 
@@ -73,7 +73,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 2.2: Manage projects from the dashboard
+TASK 2.3: Create development tasks and display task status
 
-Add project creation, listing, and detail views to the dashboard.
+Add project task creation, SQLite persistence, status updates, and dashboard task status display.
 ```

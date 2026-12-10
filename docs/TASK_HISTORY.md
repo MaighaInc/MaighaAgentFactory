@@ -217,4 +217,28 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 2.2: Manage projects from the dashboard` (`76e67ce`). Verification servers were stopped afterward, and the verification database was removed.
+
+## TASK 2.3 — Create development tasks and display task status
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added development tasks for a project, SQLite persistence, status updates, and dashboard display of task status.
+- Evidence: `npm run typecheck` passed. `npm test` passed 18 of 18 tests. `npm run typecheck:dashboard` passed. `npm run test:dashboard` passed 8 of 8 tests. `npm run build` passed. `npm run build:dashboard` passed. The Projects view created `Hello Factory`, then created `Write the greeting`, which appeared with status `pending`. Changing the status selector showed `in_progress`, then `done`. After reload, reopening the project showed the task with status `done` and selector value `done`. The API listed the same task with status `done`. A blank task title returned HTTP 400 with `invalid_task`. Submitting the empty required title field did not create another task. Dashboard health still showed status `ok`. Layouts at 390 and 1280 pixels had no horizontal overflow.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/ProjectsPanel.tsx`
+  - `apps/dashboard/src/tasks.ts`
+  - `apps/dashboard/src/tasks.test.ts`
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/projects/task-validation.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+  - `docs/PROJECT_OVERVIEW.md`
+- Milestone 2 is complete.
 - Note: Not committed. Waiting for the requested commit. Verification servers were stopped afterward, and the verification database was removed.
