@@ -249,6 +249,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | Task | Name | Status |
 |---|---|---|
 | 12.1 | Show model provider configuration and execution limits | Done |
+| 12.2 | Show model usage and cost | Done |
 
 Planned work: Settings for model configuration and execution limits, model usage and cost, and agent performance metrics.
 

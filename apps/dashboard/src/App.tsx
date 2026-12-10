@@ -9,6 +9,7 @@ import { LogsPanel } from "./LogsPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { TestResultsPanel } from "./TestResultsPanel";
+import { UsagePanel } from "./UsagePanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
 
 type ViewId =
@@ -21,7 +22,8 @@ type ViewId =
   | "tests"
   | "docker"
   | "deployments"
-  | "settings";
+  | "settings"
+  | "usage";
 
 const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "dashboard", label: "Dashboard" },
@@ -33,6 +35,7 @@ const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "tests", label: "Tests" },
   { id: "docker", label: "Docker" },
   { id: "deployments", label: "Deployments" },
+  { id: "usage", label: "Usage" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -87,6 +90,7 @@ export function App() {
               </p>
               <HealthPanel />
               <CurrentTasksPanel />
+              <UsagePanel compact />
             </>
           ) : null}
           {view === "projects" ? (
@@ -159,6 +163,15 @@ export function App() {
                 Select a project task to review and decide deployment approval.
               </p>
               <DeploymentsPanel />
+            </>
+          ) : null}
+          {view === "usage" ? (
+            <>
+              <h2 className="text-lg font-semibold">Usage</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Review model token usage and estimated cost.
+              </p>
+              <UsagePanel />
             </>
           ) : null}
           {view === "settings" ? (

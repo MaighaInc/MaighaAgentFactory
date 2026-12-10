@@ -69,6 +69,7 @@ The first documented platform version. It accepts a plain-English requirement an
 ### Operator settings
 
 - Added `GET /settings` and a Settings page that shows model provider configuration and execution limits without secrets.
+- Added dashboard views for model token usage and estimated cost.
 
 ### Current limits
 

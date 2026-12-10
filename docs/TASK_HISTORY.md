@@ -1357,4 +1357,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 12.1: Show model provider` (`df62b5f`).
+
+## TASK 12.2 — Show model usage and cost
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added dashboard views for model token usage and estimated cost. The Dashboard shows factory totals. The Usage page shows factory totals, project usage, and recorded usage events.
+- Evidence: Before the check, `GET /usage` reported 0 requests and 0 tokens. A mock completion recorded 5 input tokens, 11 output tokens, and 16 total tokens. Submitting a requirement for project `Usage dashboard check` recorded architect usage of 241 tokens and estimated cost `0.00009825`. Afterward, `GET /usage` reported 2 requests, 108 input tokens, 149 output tokens, 257 total tokens, and estimated cost `0.0001056`. The Dashboard and Usage page displayed 2 requests, 257 total tokens, and estimated cost `$0.000106`. The Usage page listed `Usage dashboard check: 1 requests, 241 tokens, $0.000098`, an architect event of 241 tokens, and an unattributed event of 16 tokens. Refresh usage reloaded those values. Settings still showed the mock provider. `npm run typecheck` passed. `npm test` passed 190 of 190 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 48 of 48, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/usage.ts`
+  - `apps/dashboard/src/usage.test.ts`
+  - `apps/dashboard/src/UsagePanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
