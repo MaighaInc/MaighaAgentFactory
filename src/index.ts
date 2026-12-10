@@ -1,4 +1,5 @@
 import { loadConfig } from "./config.js";
+import { describeLlmStatus } from "./llm/create-provider.js";
 import { createLogger } from "./logger.js";
 import { openProjectStore } from "./projects/store.js";
 import { startFactoryServer } from "./server.js";
@@ -8,10 +9,14 @@ export async function startFoundation(): Promise<void> {
   const logger = createLogger(config.logLevel);
   const projects = openProjectStore(config.databasePath);
 
+  const llm = describeLlmStatus(config);
   logger.info("factory foundation ready", {
     factoryName: config.factoryName,
     nodeEnv: config.nodeEnv,
     nodeVersion: process.version,
+    llmProvider: llm.provider,
+    llmModel: llm.model,
+    llmReady: llm.ready,
   });
 
   const server = await startFactoryServer(config, logger, projects);

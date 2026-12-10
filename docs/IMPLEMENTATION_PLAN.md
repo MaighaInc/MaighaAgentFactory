@@ -50,6 +50,10 @@ Planned work: create projects, list projects, view project details, create devel
 
 Acceptance: an actual AI agent receives a task and produces usable architecture documentation.
 
+| Task | Name | Status |
+|---|---|---|
+| 3.1 | Add provider-independent LLM access and model configuration | Done |
+
 Planned work: LLM provider abstraction, model configuration, Architect Agent, requirement submission, architecture and acceptance criteria generation, stored agent outputs.
 
 ## Milestone 4 — Developer Agent

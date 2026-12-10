@@ -1,6 +1,9 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
+import { createLlmProvider, describeLlmStatus } from "./llm/create-provider.js";
+import { LlmError } from "./llm/types.js";
+import { parseCompletionRequest } from "./llm/validation.js";
 import type { createLogger } from "./logger.js";
 import type { ProjectStore } from "./projects/store.js";
 import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./projects/task-validation.js";
@@ -67,6 +70,19 @@ async function handleRequest(
   try {
     if (method === "GET" && url.pathname === "/health") {
       sendJson(response, 200, buildHealthResponse(config.factoryName));
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/llm/status") {
+      sendJson(response, 200, describeLlmStatus(config));
+      return;
+    }
+
+    if (method === "POST" && url.pathname === "/llm/complete") {
+      const completionRequest = parseCompletionRequest(await readJsonBody(request));
+      const provider = createLlmProvider(config);
+      const completion = await provider.complete(completionRequest);
+      sendJson(response, 200, completion);
       return;
     }
 
@@ -140,6 +156,12 @@ async function handleRequest(
 
     if (error instanceof TaskValidationError) {
       sendJson(response, 400, { error: "invalid_task", message: error.message });
+      return;
+    }
+
+    if (error instanceof LlmError) {
+      const statusCode = error.code === "invalid_llm" ? 400 : error.code === "llm_unavailable" ? 503 : 502;
+      sendJson(response, statusCode, { error: error.code, message: error.message });
       return;
     }
 

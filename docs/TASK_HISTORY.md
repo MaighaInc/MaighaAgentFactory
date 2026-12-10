@@ -241,4 +241,30 @@
   - `docs/TASK_HISTORY.md`
   - `docs/PROJECT_OVERVIEW.md`
 - Milestone 2 is complete.
-- Note: Not committed. Waiting for the requested commit. Verification servers were stopped afterward, and the verification database was removed.
+- Note: Committed as `TASK 2.3: Create development tasks and display task status` (`417a6f8`). Verification servers were stopped afterward, and the verification database was removed.
+
+## TASK 3.1 — Add provider-independent LLM access and model configuration
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added model configuration and a provider-independent LLM interface with a mock provider and an OpenAI-compatible HTTP provider. The API reports LLM status and can request a completion. API keys are not returned in status responses or startup logs.
+- Evidence: `npm run typecheck` passed. `npm test` passed 29 of 29 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. `GET /llm/status` returned provider `mock`, model `mock-model`, `apiKeyConfigured` false, and `ready` true. `POST /llm/complete` returned `Mock completion for: Design Hello Factory`. An invalid message role returned HTTP 400 with `invalid_llm`. With `LLM_PROVIDER=openai-compatible` and `LLM_API_KEY` set, status reported the configured model and did not include the key. With that provider and no key, status reported `ready` false, and completion returned HTTP 503 with `llm_unavailable`. `LLM_PROVIDER=unknown` rejected startup and exited 1. `GET /health` still returned status `ok`. The OpenAI-compatible provider test used a local HTTP server and confirmed the configured model and authorization header.
+- Files changed:
+  - `.env.example`
+  - `package.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/index.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/llm/types.ts`
+  - `src/llm/mock-provider.ts`
+  - `src/llm/openai-compatible-provider.ts`
+  - `src/llm/create-provider.ts`
+  - `src/llm/validation.ts`
+  - `src/llm/provider.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. Verification servers were stopped afterward, and the verification databases were removed.

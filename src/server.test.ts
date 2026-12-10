@@ -189,6 +189,59 @@ test("POST /projects/:id/tasks rejects a blank title", async () => {
   });
 });
 
+test("GET /llm/status reports the mock provider without an API key", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/llm/status`);
+    const body = (await response.json()) as {
+      provider: string;
+      model: string;
+      apiKeyConfigured: boolean;
+      ready: boolean;
+    };
+
+    assert.equal(response.status, 200);
+    assert.equal(body.provider, "mock");
+    assert.equal(body.model, "mock-model");
+    assert.equal(body.apiKeyConfigured, false);
+    assert.equal(body.ready, true);
+    assert.equal(JSON.stringify(body).includes("LLM_API_KEY"), false);
+  });
+});
+
+test("POST /llm/complete returns a mock completion", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/llm/complete`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "Design Hello Factory" }],
+      }),
+    });
+    const body = (await response.json()) as { provider: string; model: string; text: string };
+
+    assert.equal(response.status, 200);
+    assert.equal(body.provider, "mock");
+    assert.equal(body.model, "mock-model");
+    assert.equal(body.text, "Mock completion for: Design Hello Factory");
+  });
+});
+
+test("POST /llm/complete rejects an invalid message role", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/llm/complete`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        messages: [{ role: "tool", content: "Design Hello Factory" }],
+      }),
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 400);
+    assert.equal(body.error, "invalid_llm");
+  });
+});
+
 test("unknown routes return 404", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/missing`);

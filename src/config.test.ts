@@ -11,6 +11,34 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.apiHost, "127.0.0.1");
   assert.equal(config.apiPort, 3800);
   assert.equal(config.databasePath, "data/factory.sqlite");
+  assert.equal(config.llmProvider, "mock");
+  assert.equal(config.llmModel, "mock-model");
+  assert.equal(config.llmApiKey, "");
+  assert.equal(config.llmTimeoutMs, 30000);
+});
+
+test("loadConfig reads LLM provider settings", () => {
+  const config = loadConfig({
+    LLM_PROVIDER: "openai-compatible",
+    LLM_MODEL: "factory-model",
+    LLM_BASE_URL: "https://models.example.test/v1/",
+    LLM_API_KEY: "test-key",
+    LLM_TIMEOUT_MS: "15000",
+  });
+
+  assert.equal(config.llmProvider, "openai-compatible");
+  assert.equal(config.llmModel, "factory-model");
+  assert.equal(config.llmBaseUrl, "https://models.example.test/v1");
+  assert.equal(config.llmApiKey, "test-key");
+  assert.equal(config.llmTimeoutMs, 15000);
+});
+
+test("loadConfig rejects an unknown LLM provider", () => {
+  assert.throws(() => loadConfig({ LLM_PROVIDER: "unknown" }), /Invalid LLM_PROVIDER/);
+});
+
+test("loadConfig rejects an invalid LLM timeout", () => {
+  assert.throws(() => loadConfig({ LLM_TIMEOUT_MS: "10" }), /Invalid LLM_TIMEOUT_MS/);
 });
 
 test("loadConfig reads provided environment values", () => {

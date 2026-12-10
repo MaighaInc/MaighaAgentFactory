@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, and shows development task status.
+The dashboard displays backend health, manages software projects stored in SQLite, and shows development task status. The API can use a mock LLM provider or an OpenAI-compatible model endpoint.
 
 ## Current position
 
-Milestone 2 is complete. Projects can be created, listed, and opened from the dashboard. Development tasks can be created, and their status can be updated and displayed.
+Milestone 3 is in progress. LLM access is provider-independent. The default provider is `mock`. The Architect Agent is not created yet.
 
 See:
 
@@ -46,6 +46,15 @@ curl http://127.0.0.1:3800/projects
 
 Projects are stored in `data/factory.sqlite` unless `DATABASE_PATH` is set.
 
+Check the configured LLM provider and request a completion:
+
+```powershell
+curl http://127.0.0.1:3800/llm/status
+curl -Method POST http://127.0.0.1:3800/llm/complete -ContentType "application/json" -Body '{"messages":[{"role":"user","content":"Design Hello Factory"}]}'
+```
+
+`LLM_PROVIDER` defaults to `mock`. Set `LLM_PROVIDER=openai-compatible` and `LLM_API_KEY` in a local `.env` file to call an OpenAI-compatible endpoint. `LLM_MODEL`, `LLM_BASE_URL`, and `LLM_TIMEOUT_MS` select the model, endpoint, and timeout. Status responses do not include the API key.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -73,7 +82,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 2.3: Create development tasks and display task status
+TASK 3.1: Add provider-independent LLM access and model configuration
 
-Add project task creation, SQLite persistence, status updates, and dashboard task status display.
+Add model configuration, a mock LLM provider, and an OpenAI-compatible completion provider.
 ```

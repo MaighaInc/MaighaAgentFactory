@@ -1,0 +1,32 @@
+export type LlmRole = "system" | "user" | "assistant";
+
+export interface LlmMessage {
+  role: LlmRole;
+  content: string;
+}
+
+export interface LlmCompletionRequest {
+  messages: LlmMessage[];
+}
+
+export interface LlmCompletionResult {
+  provider: string;
+  model: string;
+  text: string;
+}
+
+export interface LlmProvider {
+  readonly id: string;
+  readonly model: string;
+  complete(request: LlmCompletionRequest): Promise<LlmCompletionResult>;
+}
+
+export class LlmError extends Error {
+  readonly code: "invalid_llm" | "llm_unavailable" | "llm_failed";
+
+  constructor(code: "invalid_llm" | "llm_unavailable" | "llm_failed", message: string) {
+    super(message);
+    this.name = "LlmError";
+    this.code = code;
+  }
+}

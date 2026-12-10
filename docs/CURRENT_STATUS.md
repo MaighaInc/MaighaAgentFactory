@@ -6,22 +6,25 @@ Last updated: 2026-12-10
 
 | Item | Value |
 |---|---|
-| Milestone | 2 — Project management |
-| Last completed task | 2.3 — Create development tasks and display task status |
-| Next task | 3.1 — Add provider-independent LLM access and model configuration |
+| Milestone | 3 — First AI agent |
+| Last completed task | 3.1 — Add provider-independent LLM access and model configuration |
+| Next task | 3.2 — Create the Architect Agent |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
+| Milestone 3 complete | No |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801` |
 | Health endpoint | `GET /health` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
+| LLM API | `GET /llm/status`, `POST /llm/complete` |
+| LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 2.3 development tasks and task status |
+| Uncommitted work | TASK 3.1 LLM provider access and model configuration |
 
 ## Completed
 
@@ -37,6 +40,7 @@ Last updated: 2026-12-10
 - TASK 2.1 added SQLite persistence and project create, list, and detail endpoints.
 - TASK 2.2 added dashboard project creation, listing, and details.
 - TASK 2.3 added development task creation, status updates, and dashboard task status display.
+- TASK 3.1 added provider-independent LLM access and model configuration.
 
 ## In progress
 
@@ -44,11 +48,11 @@ None.
 
 ## Next
 
-TASK 3.1 will add provider-independent LLM access and model configuration. It starts only after confirmation.
+TASK 3.2 will create the Architect Agent. It starts only after confirmation.
 
-Milestone 3 needs an LLM API key before a real model call. No process-level key is set yet.
+A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 2.3: Create development tasks and display task status`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 3.1: Add provider-independent LLM access and model configuration`.
 
 ## Environment recorded on 2026-12-10
 
@@ -68,7 +72,7 @@ Commit messages use the task number and describe what the commit contains, for e
 
 | ID | Issue | Status |
 |---|---|---|
-| ENV-001 | No process-level LLM API key is set. Required before Milestone 3 can call a real model. | Open, deferred |
+| ENV-001 | No process-level LLM API key is set. Required before a real model call. The mock provider works without a key. | Open, deferred |
 | ENV-002 | API port 3800 and dashboard port 3801 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
 | ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, and reopen checks passed on Node v22.13.0. | Open, watch |
@@ -87,6 +91,13 @@ cd E:\MaiGit\MaighaAgentFactory
 npm install
 npm run build
 npm start
+```
+
+Check LLM configuration and a mock completion:
+
+```powershell
+curl http://127.0.0.1:3800/llm/status
+curl -Method POST http://127.0.0.1:3800/llm/complete -ContentType "application/json" -Body '{"messages":[{"role":"user","content":"Design Hello Factory"}]}'
 ```
 
 In a second PowerShell window:

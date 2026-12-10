@@ -1,5 +1,7 @@
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
+export type LlmProviderName = "mock" | "openai-compatible";
+
 export interface FactoryConfig {
   nodeEnv: string;
   logLevel: LogLevel;
@@ -7,6 +9,11 @@ export interface FactoryConfig {
   apiHost: string;
   apiPort: number;
   databasePath: string;
+  llmProvider: LlmProviderName;
+  llmModel: string;
+  llmBaseUrl: string;
+  llmApiKey: string;
+  llmTimeoutMs: number;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -36,7 +43,53 @@ function readPort(value: string | undefined, fallback: number): number {
   return port;
 }
 
+function readLlmProvider(value: string | undefined): LlmProviderName {
+  if (value === undefined || value === "") {
+    return "mock";
+  }
+
+  if (value === "mock" || value === "openai-compatible") {
+    return value;
+  }
+
+  throw new Error(`Invalid LLM_PROVIDER "${value}". Use mock or openai-compatible.`);
+}
+
+function readTimeout(value: string | undefined): number {
+  if (value === undefined || value === "") {
+    return 30000;
+  }
+
+  const timeout = Number(value);
+  if (!Number.isInteger(timeout) || timeout < 1000 || timeout > 120000) {
+    throw new Error(`Invalid LLM_TIMEOUT_MS "${value}". Use an integer from 1000 to 120000.`);
+  }
+
+  return timeout;
+}
+
+function readBaseUrl(value: string | undefined): string {
+  const baseUrl = value && value !== "" ? value : "https://api.openai.com/v1";
+
+  try {
+    const parsed = new URL(baseUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("unsupported protocol");
+    }
+  } catch {
+    throw new Error(`Invalid LLM_BASE_URL "${baseUrl}". Use an http or https URL.`);
+  }
+
+  return baseUrl.replace(/\/$/, "");
+}
+
+function defaultModel(provider: LlmProviderName): string {
+  return provider === "openai-compatible" ? "gpt-4o-mini" : "mock-model";
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig {
+  const llmProvider = readLlmProvider(env.LLM_PROVIDER);
+
   return {
     nodeEnv: env.NODE_ENV && env.NODE_ENV !== "" ? env.NODE_ENV : "development",
     logLevel: readLogLevel(env.LOG_LEVEL),
@@ -48,5 +101,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
     apiPort: readPort(env.API_PORT, 3800),
     databasePath:
       env.DATABASE_PATH && env.DATABASE_PATH !== "" ? env.DATABASE_PATH : "data/factory.sqlite",
+    llmProvider,
+    llmModel: env.LLM_MODEL && env.LLM_MODEL !== "" ? env.LLM_MODEL : defaultModel(llmProvider),
+    llmBaseUrl: readBaseUrl(env.LLM_BASE_URL),
+    llmApiKey: env.LLM_API_KEY && env.LLM_API_KEY !== "" ? env.LLM_API_KEY : "",
+    llmTimeoutMs: readTimeout(env.LLM_TIMEOUT_MS),
   };
 }
