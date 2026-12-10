@@ -159,6 +159,34 @@ interface TaskBranchRow {
   updated_at: string;
 }
 
+export interface TaskPullRequestRecord {
+  projectId: string;
+  taskId: string;
+  number: number;
+  title: string;
+  htmlUrl: string;
+  state: string;
+  head: string;
+  base: string;
+  commit: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface TaskPullRequestRow {
+  project_id: string;
+  task_id: string;
+  number: number;
+  title: string;
+  html_url: string;
+  state: string;
+  head_branch: string;
+  base_branch: string;
+  commit_sha: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ProjectStore {
   createProject(input: CreateProjectInput): ProjectRecord;
   listProjects(): ProjectRecord[];
@@ -199,6 +227,12 @@ export interface ProjectStore {
     branch: Omit<TaskBranchRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
   ): TaskBranchRecord | undefined;
   getTaskBranch(taskId: string): TaskBranchRecord | undefined;
+  saveTaskPullRequest(
+    projectId: string,
+    taskId: string,
+    pullRequest: Omit<TaskPullRequestRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+  ): TaskPullRequestRecord | undefined;
+  getTaskPullRequest(taskId: string): TaskPullRequestRecord | undefined;
   close(): void;
 }
 
@@ -311,6 +345,20 @@ export function openProjectStore(databasePath: string): ProjectStore {
       to_state TEXT NOT NULL,
       detail TEXT NOT NULL,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS task_pull_requests (
+      task_id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      number INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      html_url TEXT NOT NULL,
+      state TEXT NOT NULL,
+      head_branch TEXT NOT NULL,
+      base_branch TEXT NOT NULL,
+      commit_sha TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS task_branches (
@@ -483,6 +531,41 @@ export function openProjectStore(databasePath: string): ProjectStore {
     FROM task_branches
     WHERE task_id = ?
   `);
+
+  const upsertTaskPullRequest = database.prepare(`
+    INSERT INTO task_pull_requests (
+      task_id, project_id, number, title, html_url, state, head_branch, base_branch, commit_sha, created_at, updated_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(task_id) DO UPDATE SET
+      number = excluded.number,
+      title = excluded.title,
+      html_url = excluded.html_url,
+      state = excluded.state,
+      head_branch = excluded.head_branch,
+      base_branch = excluded.base_branch,
+      commit_sha = excluded.commit_sha,
+      updated_at = excluded.updated_at
+  `);
+  const selectTaskPullRequest = database.prepare(`
+    SELECT project_id, task_id, number, title, html_url, state, head_branch, base_branch, commit_sha, created_at, updated_at
+    FROM task_pull_requests
+    WHERE task_id = ?
+  `);
+
+  const mapTaskPullRequest = (row: TaskPullRequestRow): TaskPullRequestRecord => ({
+    projectId: row.project_id,
+    taskId: row.task_id,
+    number: row.number,
+    title: row.title,
+    htmlUrl: row.html_url,
+    state: row.state,
+    head: row.head_branch,
+    base: row.base_branch,
+    commit: row.commit_sha,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
 
   const mapTaskBranch = (row: TaskBranchRow): TaskBranchRecord => ({
     projectId: row.project_id,
@@ -856,6 +939,37 @@ export function openProjectStore(databasePath: string): ProjectStore {
     getTaskBranch(taskId: string): TaskBranchRecord | undefined {
       const row = selectTaskBranch.get(taskId) as unknown as TaskBranchRow | undefined;
       return row ? mapTaskBranch(row) : undefined;
+    },
+    saveTaskPullRequest(
+      projectId: string,
+      taskId: string,
+      pullRequest: Omit<TaskPullRequestRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+    ): TaskPullRequestRecord | undefined {
+      const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
+      if (!task || task.project_id !== projectId) {
+        return undefined;
+      }
+      const existing = selectTaskPullRequest.get(taskId) as unknown as TaskPullRequestRow | undefined;
+      const now = new Date().toISOString();
+      upsertTaskPullRequest.run(
+        taskId,
+        projectId,
+        pullRequest.number,
+        pullRequest.title,
+        pullRequest.htmlUrl,
+        pullRequest.state,
+        pullRequest.head,
+        pullRequest.base,
+        pullRequest.commit,
+        existing?.created_at ?? now,
+        now,
+      );
+      const stored = selectTaskPullRequest.get(taskId) as unknown as TaskPullRequestRow | undefined;
+      return stored ? mapTaskPullRequest(stored) : undefined;
+    },
+    getTaskPullRequest(taskId: string): TaskPullRequestRecord | undefined {
+      const row = selectTaskPullRequest.get(taskId) as unknown as TaskPullRequestRow | undefined;
+      return row ? mapTaskPullRequest(row) : undefined;
     },
     listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
       return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({

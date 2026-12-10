@@ -42,36 +42,88 @@ export function publishWorkspaceBranch(
   }
 
   const commit = runGit(workspacePath, ["rev-parse", "HEAD"]);
-  const basic = Buffer.from(`x-access-token:${token}`, "utf8").toString("base64");
-  const args = token === ""
-    ? ["push", remoteUrl, `HEAD:refs/heads/${branch}`]
-    : [
-        "-c",
-        "credential.helper=",
-        "-c",
-        `http.extraHeader=AUTHORIZATION: basic ${basic}`,
-        "push",
-        remoteUrl,
-        `HEAD:refs/heads/${branch}`,
-      ];
+  pushWorkspaceRef(workspacePath, remoteUrl, branch, token, false);
+  return { branch, commit, localBranch };
+}
 
+function networkGitArgs(token: string, args: string[]): string[] {
+  if (token === "") {
+    return args;
+  }
+  const basic = Buffer.from(`x-access-token:${token}`, "utf8").toString("base64");
+  return ["-c", "credential.helper=", "-c", `http.extraHeader=AUTHORIZATION: basic ${basic}`, ...args];
+}
+
+function runNetworkGit(workspacePath: string, token: string, args: string[]): string {
   try {
-    execFileSync("git", args, {
+    return execFileSync("git", networkGitArgs(token, args), {
       cwd: workspacePath,
       encoding: "utf8",
       env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
       stdio: ["ignore", "pipe", "pipe"],
-    });
+    }).trim();
   } catch (error: unknown) {
     const stderr =
       error && typeof error === "object" && "stderr" in error && typeof error.stderr === "string"
         ? error.stderr
-        : "Git push failed.";
+        : "Git remote operation failed.";
     const sanitized = token === "" ? stderr : stderr.split(token).join("[redacted]");
-    throw new Error(sanitized.trim() === "" ? "Git push failed." : sanitized.trim());
+    throw new Error(sanitized.trim() === "" ? "Git remote operation failed." : sanitized.trim());
+  }
+}
+
+function pushWorkspaceRef(
+  workspacePath: string,
+  remoteUrl: string,
+  branch: string,
+  token: string,
+  force: boolean,
+): void {
+  const args = force
+    ? ["push", "--force", remoteUrl, `HEAD:refs/heads/${branch}`]
+    : ["push", remoteUrl, `HEAD:refs/heads/${branch}`];
+  runNetworkGit(workspacePath, token, args);
+}
+
+export function preparePullRequestBranch(
+  workspacePath: string,
+  remoteUrl: string,
+  branch: string,
+  baseBranch: string,
+  token: string,
+): { branch: string; commit: string } {
+  if (!existsSync(join(workspacePath, ".git"))) {
+    throw new Error("workspace_git_required");
+  }
+  if (!/^feature\/[A-Za-z0-9-]+$/.test(branch)) {
+    throw new Error("feature_branch_required");
+  }
+  if (!/^[A-Za-z0-9._/-]+$/.test(baseBranch) || baseBranch.startsWith("-") || baseBranch.includes("..")) {
+    throw new Error("base_branch_required");
   }
 
-  return { branch, commit, localBranch };
+  const localBranch = runGit(workspacePath, ["branch", "--show-current"]);
+  if (!localBranch.startsWith("feature/")) {
+    throw new Error("feature_branch_required");
+  }
+  const generatedCommit = runGit(workspacePath, ["rev-parse", "HEAD"]);
+
+  try {
+    runNetworkGit(workspacePath, token, ["fetch", remoteUrl, baseBranch]);
+    runGit(workspacePath, ["checkout", "-B", branch, "FETCH_HEAD"]);
+    runGit(workspacePath, ["checkout", generatedCommit, "--", "."]);
+    runGit(workspacePath, ["add", "."]);
+    const status = runGit(workspacePath, ["status", "--porcelain"]);
+    if (status !== "") {
+      runGit(workspacePath, ["commit", "-m", "Prepare generated work for pull request"]);
+    }
+    const commit = runGit(workspacePath, ["rev-parse", "HEAD"]);
+    pushWorkspaceRef(workspacePath, remoteUrl, branch, token, true);
+    return { branch, commit };
+  } finally {
+    runGit(workspacePath, ["checkout", "-f", localBranch]);
+    runGit(workspacePath, ["checkout", generatedCommit, "--", "."]);
+  }
 }
 
 export function commitWorkspaceFiles(workspacePath: string, message: string): WorkspaceGitResult {

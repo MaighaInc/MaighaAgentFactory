@@ -2384,6 +2384,32 @@ async function withGithubServer(
       send(404, { message: "Not Found" });
       return;
     }
+    if (request.method === "POST" && url.pathname === "/repos/MaighaInc/MaighaAgentFactory/pulls") {
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk: Buffer) => {
+        chunks.push(chunk);
+      });
+      request.on("end", () => {
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+          title?: string;
+          head?: string;
+          base?: string;
+        };
+        send(201, {
+          number: 7,
+          title: body.title ?? "Publish generated work",
+          html_url: "https://github.com/MaighaInc/MaighaAgentFactory/pull/7",
+          state: "open",
+          head: { ref: body.head ?? "" },
+          base: { ref: body.base ?? "main" },
+        });
+      });
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/repos/MaighaInc/MaighaAgentFactory/pulls") {
+      send(200, []);
+      return;
+    }
     if (request.method === "POST" && url.pathname === "/orgs/MaighaInc/repos") {
       const chunks: Buffer[] = [];
       request.on("data", (chunk: Buffer) => {
@@ -2637,6 +2663,143 @@ test("POST feature branch publishes generated work to the linked repository", as
       assert.equal(readResponse.status, 200);
       assert.equal(read.branch, published.branch);
       assert.equal(read.commit, published.commit);
+    }, "test-token", { GITHUB_GIT_BASE_URL: remoteRoot.replace(/\\/g, "/") });
+  } finally {
+    rmSync(remoteRoot, { recursive: true, force: true });
+  }
+});
+
+test("POST pull request opens a review for a published feature branch", async () => {
+  const remoteRoot = mkdtempSync(join(tmpdir(), "maigha-git-pr-"));
+  const remotePath = join(remoteRoot, "MaighaInc", "MaighaAgentFactory.git");
+  const seedPath = join(remoteRoot, "seed");
+  mkdirSync(join(remoteRoot, "MaighaInc"), { recursive: true });
+  mkdirSync(seedPath, { recursive: true });
+  execFileSync("git", ["init", "--bare", remotePath], { encoding: "utf8" });
+  execFileSync("git", ["init", "-b", "main"], { cwd: seedPath, encoding: "utf8" });
+  execFileSync("git", ["config", "user.name", "Maigha Agent Factory"], { cwd: seedPath, encoding: "utf8" });
+  execFileSync("git", ["config", "user.email", "factory@local"], { cwd: seedPath, encoding: "utf8" });
+  writeFileSync(join(seedPath, "README.md"), "Maigha Agent Factory\n");
+  execFileSync("git", ["add", "README.md"], { cwd: seedPath, encoding: "utf8" });
+  execFileSync("git", ["commit", "-m", "Initialize repository"], { cwd: seedPath, encoding: "utf8" });
+  execFileSync("git", ["push", remotePath, "main"], { cwd: seedPath, encoding: "utf8" });
+  const mainCommit = execFileSync("git", ["rev-parse", "main"], { cwd: remotePath, encoding: "utf8" }).trim();
+
+  try {
+    await withGithubServer(async (baseUrl) => {
+      const projectResponse = await fetch(`${baseUrl}/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Hello Factory",
+          description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const project = (await projectResponse.json()) as { id: string };
+
+      const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const submitted = (await requirementResponse.json()) as { task: { id: string } };
+
+      const missingLink = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/github/pull-request`,
+        { method: "POST" },
+      );
+      const missingLinkBody = (await missingLink.json()) as { error: string };
+      assert.equal(missingLink.status, 409);
+      assert.equal(missingLinkBody.error, "github_not_linked");
+
+      const linkResponse = await fetch(`${baseUrl}/projects/${project.id}/github`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ owner: "MaighaInc", name: "MaighaAgentFactory" }),
+      });
+      assert.equal(linkResponse.status, 201);
+
+      const missingBranch = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/github/pull-request`,
+        { method: "POST" },
+      );
+      const missingBranchBody = (await missingBranch.json()) as { error: string };
+      assert.equal(missingBranch.status, 409);
+      assert.equal(missingBranchBody.error, "branch_not_published");
+
+      const missingPull = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/github/pull-request`,
+      );
+      const missingPullBody = (await missingPull.json()) as { error: string };
+      assert.equal(missingPull.status, 404);
+      assert.equal(missingPullBody.error, "pull_request_not_found");
+
+      const developerResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+        { method: "POST" },
+      );
+      assert.equal(developerResponse.status, 200);
+
+      const publishResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/github/branch`,
+        { method: "POST" },
+      );
+      assert.equal(publishResponse.status, 200);
+
+      const openResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/github/pull-request`,
+        { method: "POST" },
+      );
+      const opened = (await openResponse.json()) as {
+        number: number;
+        title: string;
+        htmlUrl: string;
+        state: string;
+        head: string;
+        base: string;
+        commit: string;
+      };
+      assert.equal(openResponse.status, 201);
+      assert.equal(opened.number, 7);
+      assert.equal(opened.state, "open");
+      assert.equal(opened.head, `feature/${submitted.task.id}`);
+      assert.equal(opened.base, "main");
+      assert.equal(opened.htmlUrl, "https://github.com/MaighaInc/MaighaAgentFactory/pull/7");
+      assert.equal(JSON.stringify(opened).includes("test-token"), false);
+
+      const remoteCommit = execFileSync("git", ["rev-parse", opened.head], {
+        cwd: remotePath,
+        encoding: "utf8",
+      }).trim();
+      const remoteFile = execFileSync("git", ["show", `${opened.head}:server.js`], {
+        cwd: remotePath,
+        encoding: "utf8",
+      });
+      const mergeBase = execFileSync("git", ["merge-base", "main", opened.head], {
+        cwd: remotePath,
+        encoding: "utf8",
+      }).trim();
+      assert.equal(remoteCommit, opened.commit);
+      assert.equal(remoteFile.includes("Hello Maigha AI Factory"), true);
+      assert.equal(mergeBase, mainCommit);
+
+      const readResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/github/pull-request`,
+      );
+      const read = (await readResponse.json()) as { number: number; head: string };
+      assert.equal(readResponse.status, 200);
+      assert.equal(read.number, 7);
+      assert.equal(read.head, opened.head);
+
+      const againResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/github/pull-request`,
+        { method: "POST" },
+      );
+      const again = (await againResponse.json()) as { number: number };
+      assert.equal(againResponse.status, 200);
+      assert.equal(again.number, 7);
     }, "test-token", { GITHUB_GIT_BASE_URL: remoteRoot.replace(/\\/g, "/") });
   } finally {
     rmSync(remoteRoot, { recursive: true, force: true });

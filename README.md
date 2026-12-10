@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project and publish generated work on a feature branch.
+The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, and open a pull request for that branch.
 
 ## Current position
 
-Milestone 9 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, and publishes generated work to `feature/<taskId>` on the linked repository. Pull requests are left for a later task.
+Milestone 9 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, and opens a pull request from that branch into the repository default branch. Docker registry support is left for a later task.
 
 See:
 
@@ -280,7 +280,16 @@ curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/branch
 ```
 
-The local workspace stays on `feature/generated-application`. The remote branch is `feature/<taskId>`, and the stored record includes the branch name, commit, and remote URL. The token is not stored in the remote URL. Pull requests are left for a later task.
+The local workspace stays on `feature/generated-application`. The remote branch is `feature/<taskId>`, and the stored record includes the branch name, commit, and remote URL. The token is not stored in the remote URL.
+
+Open a pull request for a published feature branch:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/pull-request
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/pull-request
+```
+
+The feature branch is based on the repository default branch before the pull request is opened. The stored record includes the pull request number, title, URL, state, head, base, and commit. A second request returns the stored pull request. Docker registry support is left for a later task.
 
 ## Run the dashboard
 
@@ -309,7 +318,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 9.2: Publish generated work on a feature branch
+TASK 9.3: Open a pull request for a published feature branch
 
-Publish a generated task workspace to the linked GitHub repository on a feature branch.
+Open a pull request from a published feature branch into the linked repository default branch.
 ```

@@ -31,6 +31,7 @@ import { workflowRecoveryPlan } from "./workflow/recovery.js";
 import { approvalBlocksAdvance } from "./workflow/approval.js";
 import { executeWorkflow } from "./workflow/execute.js";
 import {
+  createGithubPullRequest,
   createGithubRepository,
   describeGithubStatus,
   getGithubRepository,
@@ -48,7 +49,12 @@ import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { commitWorkspaceFiles, featureBranchForTask, publishWorkspaceBranch } from "./projects/workspace-git.js";
+import {
+  commitWorkspaceFiles,
+  featureBranchForTask,
+  preparePullRequestBranch,
+  publishWorkspaceBranch,
+} from "./projects/workspace-git.js";
 
 type Logger = ReturnType<typeof createLogger>;
 
@@ -1492,6 +1498,107 @@ async function handleRequest(
         const code = message === "workspace_git_required" || message === "feature_branch_required" ? 409 : 502;
         sendJson(response, code, {
           error: code === 409 ? message : "github_push_failed",
+          message,
+        });
+      }
+      return;
+    }
+
+    const taskGithubPullMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/github\/pull-request$/.exec(url.pathname);
+    if (taskGithubPullMatch?.[1] && taskGithubPullMatch[2] && (method === "GET" || method === "POST")) {
+      const projectId = decodeURIComponent(taskGithubPullMatch[1]);
+      const taskId = decodeURIComponent(taskGithubPullMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      if (method === "GET") {
+        const stored = projects.getTaskPullRequest(taskId);
+        if (!stored || stored.projectId !== projectId) {
+          sendJson(response, 404, { error: "pull_request_not_found" });
+          return;
+        }
+        sendJson(response, 200, stored);
+        return;
+      }
+      const repository = projects.getProjectRepository(projectId);
+      if (!repository) {
+        sendJson(response, 409, {
+          error: "github_not_linked",
+          message: "Link a GitHub repository before opening a pull request.",
+        });
+        return;
+      }
+      const published = projects.getTaskBranch(taskId);
+      if (!published || published.projectId !== projectId) {
+        sendJson(response, 409, {
+          error: "branch_not_published",
+          message: "Publish a feature branch before opening a pull request.",
+        });
+        return;
+      }
+      const existing = projects.getTaskPullRequest(taskId);
+      if (existing && existing.projectId === projectId) {
+        sendJson(response, 200, existing);
+        return;
+      }
+      if (config.githubToken === "") {
+        sendJson(response, 503, { error: "github_unavailable", message: "A GitHub token is required." });
+        return;
+      }
+      const workspacePath = workspacePathFor(config.workspaceRoot, projectId, taskId);
+      if (!existsSync(join(workspacePath, ".git"))) {
+        sendJson(response, 409, {
+          error: "workspace_required",
+          message: "A generated workspace with committed files is required.",
+        });
+        return;
+      }
+      const remoteUrl = `${config.githubGitBaseUrl}/${repository.owner}/${repository.name}.git`;
+      try {
+        const prepared = preparePullRequestBranch(
+          workspacePath,
+          remoteUrl,
+          published.branch,
+          repository.defaultBranch,
+          config.githubToken,
+        );
+        projects.saveTaskBranch(projectId, taskId, {
+          branch: prepared.branch,
+          commit: prepared.commit,
+          remoteUrl,
+        });
+        const created = await createGithubPullRequest(config, repository.owner, repository.name, {
+          title: `Publish generated work for task ${taskId}`,
+          head: prepared.branch,
+          base: repository.defaultBranch,
+          body: `Generated application work for task ${taskId} at commit ${prepared.commit}.`,
+        });
+        const stored = projects.saveTaskPullRequest(projectId, taskId, {
+          number: created.number,
+          title: created.title,
+          htmlUrl: created.htmlUrl,
+          state: created.state,
+          head: created.head === "" ? prepared.branch : created.head,
+          base: created.base === "" ? repository.defaultBranch : created.base,
+          commit: prepared.commit,
+        });
+        sendJson(response, 201, stored);
+      } catch (error: unknown) {
+        if (error instanceof GithubError) {
+          throw error;
+        }
+        const message = error instanceof Error ? error.message : "Pull request could not be opened.";
+        const code =
+          message === "workspace_git_required" ||
+          message === "feature_branch_required" ||
+          message === "base_branch_required"
+            ? 409
+            : 502;
+        sendJson(response, code, {
+          error: code === 409 ? message : "github_pull_request_failed",
           message,
         });
       }

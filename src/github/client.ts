@@ -22,7 +22,8 @@ export class GithubError extends Error {
     | "github_unavailable"
     | "github_request_failed"
     | "github_repository_not_found"
-    | "github_repository_exists";
+    | "github_repository_exists"
+    | "github_pull_request_failed";
 
   constructor(
     code: GithubError["code"],
@@ -161,6 +162,94 @@ export async function getGithubRepository(
     throw new GithubError("github_request_failed", "GitHub repository could not be read.");
   }
   return mapRepository(result.body as GithubRepoPayload, owner);
+}
+
+export interface GithubPullRequest {
+  number: number;
+  title: string;
+  htmlUrl: string;
+  state: string;
+  head: string;
+  base: string;
+}
+
+interface GithubPullPayload {
+  number?: unknown;
+  title?: unknown;
+  html_url?: unknown;
+  state?: unknown;
+  head?: { ref?: unknown };
+  base?: { ref?: unknown };
+}
+
+function mapPullRequest(payload: GithubPullPayload): GithubPullRequest {
+  if (
+    typeof payload.number !== "number" ||
+    typeof payload.title !== "string" ||
+    typeof payload.html_url !== "string" ||
+    typeof payload.state !== "string"
+  ) {
+    throw new GithubError("github_pull_request_failed", "GitHub returned an invalid pull request.");
+  }
+  return {
+    number: payload.number,
+    title: payload.title,
+    htmlUrl: payload.html_url,
+    state: payload.state,
+    head: typeof payload.head?.ref === "string" ? payload.head.ref : "",
+    base: typeof payload.base?.ref === "string" ? payload.base.ref : "",
+  };
+}
+
+export async function findOpenGithubPullRequest(
+  config: FactoryConfig,
+  owner: string,
+  name: string,
+  head: string,
+): Promise<GithubPullRequest | undefined> {
+  const query = new URLSearchParams({
+    state: "open",
+    head: `${owner}:${head}`,
+  });
+  const result = await githubRequest(
+    config,
+    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls?${query.toString()}`,
+  );
+  if (result.status !== 200 || !Array.isArray(result.body)) {
+    throw new GithubError("github_pull_request_failed", "GitHub pull requests could not be listed.");
+  }
+  const first = result.body[0];
+  if (!first || typeof first !== "object") {
+    return undefined;
+  }
+  return mapPullRequest(first as GithubPullPayload);
+}
+
+export async function createGithubPullRequest(
+  config: FactoryConfig,
+  owner: string,
+  name: string,
+  input: { title: string; head: string; base: string; body: string },
+): Promise<GithubPullRequest> {
+  const result = await githubRequest(
+    config,
+    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+  if (result.status === 422) {
+    const existing = await findOpenGithubPullRequest(config, owner, name, input.head);
+    if (existing) {
+      return existing;
+    }
+    throw new GithubError("github_pull_request_failed", "GitHub pull request could not be created.");
+  }
+  if (result.status !== 201 || typeof result.body !== "object" || result.body === null) {
+    throw new GithubError("github_pull_request_failed", "GitHub pull request could not be created.");
+  }
+  return mapPullRequest(result.body as GithubPullPayload);
 }
 
 export async function createGithubRepository(

@@ -993,4 +993,23 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 9.2: Publish generated work on a feature branch` (`35f1907`). The verification API was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 9.3 — Open a pull request for a published feature branch
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Opened a pull request for a published feature branch. `POST /projects/:id/tasks/:taskId/github/pull-request` bases `feature/<taskId>` on the linked repository default branch, pushes that branch, opens a pull request into the default branch, and stores the number, title, URL, state, head, base, and commit. `GET /projects/:id/tasks/:taskId/github/pull-request` returns that record. A second POST returns the stored pull request. An unlinked project returns `github_not_linked`. A task whose branch has not been published returns `branch_not_published`. A task with no stored pull request returns `pull_request_not_found`. Docker registry support is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 147 of 147 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. Opening a pull request before a repository link returned HTTP 409 with `github_not_linked`. Project `d4628ba9-e173-4ccb-b688-a1a963eb9bfd` was linked to private repository `MaighaInc/maigha-factory-task-91-verify`. Opening a pull request before the branch was published returned HTTP 409 with `branch_not_published`. GET before a pull request existed returned HTTP 404 with `pull_request_not_found`. After the Developer Agent succeeded, task `88544538-a163-449c-8512-aa7eade0d1d8` was published on `feature/88544538-a163-449c-8512-aa7eade0d1d8`. Opening the pull request returned HTTP 201 with number `1`, state `open`, head `feature/88544538-a163-449c-8512-aa7eade0d1d8`, base `main`, commit `c0f08e5963169388a4aed1842162c9df9f5ef54e`, and URL `https://github.com/MaighaInc/maigha-factory-task-91-verify/pull/1`. GET returned the same stored record, and a second POST returned HTTP 200 with the same pull request. GitHub reported pull request 1 open from that head into `main` at the same commit. The pull request files included `server.js`, and `server.js` on the feature branch contains `Hello Maigha AI Factory`. The compare result was ahead by 1 and behind by 0, with merge base `e6edbc609f7da46afafe1ac8d6b6ad9c6904e12b` matching `main`. `server.js` was not present on `main`. The repository remained private with default branch `main`. After restart, the stored pull request was still returned and did not include a token. `GET /health` returned status `ok`. `GET /github/status` returned tokenConfigured `true` and ready `true`, with no token field. Pull request 1 was closed after verification. The private verification repository and its feature branches remain because the GitHub login cannot delete repositories.
+- Files changed:
+  - `src/github/client.ts`
+  - `src/github/client.test.ts`
+  - `src/projects/store.ts`
+  - `src/projects/workspace-git.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API was stopped afterward, and the verification database and workspace were removed.

@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 9 — GitHub and deployment |
-| Last completed task | 9.2 — Publish generated work on a feature branch |
-| Next task | 9.3 — Open a pull request for a published feature branch |
+| Last completed task | 9.3 — Open a pull request for a published feature branch |
+| Next task | 9.4 — Add Docker registry support |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -30,14 +30,14 @@ Last updated: 2026-12-10
 | Developer API | `POST /projects/:id/tasks/:taskId/developer`, `GET /projects/:id/tasks/:taskId/workspace`, `POST /projects/:id/tasks/:taskId/run` |
 | QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa`, `POST /projects/:id/tasks/:taskId/qa/execute`, `GET /projects/:id/tasks/:taskId/qa/execute`, `POST /projects/:id/tasks/:taskId/qa/report`, `GET /projects/:id/tasks/:taskId/qa/report`, `POST /projects/:id/tasks/:taskId/qa/defects`, `GET /projects/:id/tasks/:taskId/qa/defects`, `POST /projects/:id/tasks/:taskId/qa/repair`, `GET /projects/:id/tasks/:taskId/qa/repair` |
 | DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs` |
-| GitHub API | `GET /github/status`, `GET /github/repositories`, `POST /projects/:id/github`, `GET /projects/:id/github`, `POST /projects/:id/github/create`, `POST /projects/:id/tasks/:taskId/github/branch`, `GET /projects/:id/tasks/:taskId/github/branch` |
+| GitHub API | `GET /github/status`, `GET /github/repositories`, `POST /projects/:id/github`, `GET /projects/:id/github`, `POST /projects/:id/github/create`, `POST /projects/:id/tasks/:taskId/github/branch`, `GET /projects/:id/tasks/:taskId/github/branch`, `POST /projects/:id/tasks/:taskId/github/pull-request`, `GET /projects/:id/tasks/:taskId/github/pull-request` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
-| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, and published feature branch records are stored in the same database |
+| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, and pull request records are stored in the same database |
 | Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 9.2 feature branch publishing |
+| Uncommitted work | TASK 9.3 pull request creation |
 
 ## Completed
 
@@ -94,6 +94,7 @@ Last updated: 2026-12-10
 - Milestone 8 acceptance passed: the complete agent workflow can be operated from the dashboard.
 - TASK 9.1 integrates GitHub repositories by reporting status, listing repositories, linking an existing repository to a project, and creating a repository for a project.
 - TASK 9.2 publishes generated work to the linked GitHub repository on `feature/<taskId>` and stores the branch, commit, and remote URL.
+- TASK 9.3 opens a pull request from a published feature branch into the linked repository default branch and stores the pull request number, URL, state, head, base, and commit.
 
 ## In progress
 
@@ -101,11 +102,11 @@ None.
 
 ## Next
 
-TASK 9.3 will open a pull request for a published feature branch. It starts only after confirmation.
+TASK 9.4 will add Docker registry support. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 9.2: Publish generated work on a feature branch`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 9.3: Open a pull request for a published feature branch`.
 
 ## Environment recorded on 2026-12-10
 
@@ -126,7 +127,7 @@ Commit messages use the task number and describe what the commit contains, for e
 | ID | Issue | Status |
 |---|---|---|
 | ENV-001 | No process-level LLM API key is set. Required before a real model call. The mock provider works without a key. | Open, deferred |
-| ENV-005 | The GitHub login can create repositories but cannot delete them because the token lacks the `delete_repo` scope. Private repository `MaighaInc/maigha-factory-task-91-verify` remains from TASK 9.1 verification and holds the TASK 9.2 feature branch `feature/1bcb90b9-c0a1-450c-9b75-3d542ea3ac6a`. | Open |
+| ENV-005 | The GitHub login can create repositories but cannot delete them because the token lacks the `delete_repo` scope. Private repository `MaighaInc/maigha-factory-task-91-verify` remains from TASK 9.1 verification. It holds the TASK 9.2 feature branch `feature/1bcb90b9-c0a1-450c-9b75-3d542ea3ac6a`, the TASK 9.3 feature branch `feature/88544538-a163-449c-8512-aa7eade0d1d8`, and closed pull request 1. | Open |
 | ENV-002 | API port 3800, dashboard port 3801, and generated application port 3802 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
 | ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, architect output, and reopen checks passed on Node v22.13.0. | Open, watch |
@@ -176,6 +177,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/branch
 ```
 
 The project must already be linked to a repository, and the task must have a generated workspace. The remote branch is `feature/<taskId>`.
+
+Open a pull request for a published feature branch:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/pull-request
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/pull-request
+```
+
+The feature branch must already be published. The pull request targets the linked repository default branch.
 
 In a second PowerShell window:
 
