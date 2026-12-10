@@ -7,6 +7,7 @@ import { ContainerHealthPanel } from "./ContainerHealthPanel";
 import { ContainerLogsPanel } from "./ContainerLogsPanel";
 import { DockerImagesPanel } from "./DockerImagesPanel";
 import { HealthPanel } from "./HealthPanel";
+import { LiveWorkflowStatusPanel } from "./LiveWorkflowStatusPanel";
 import { LogsPanel } from "./LogsPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { SettingsPanel } from "./SettingsPanel";
@@ -88,9 +89,10 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Dashboard</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Current backend health and unfinished development tasks.
+                Current backend health, live workflow status, and unfinished development tasks.
               </p>
               <HealthPanel />
+              <LiveWorkflowStatusPanel />
               <CurrentTasksPanel />
               <UsagePanel compact />
             </>
@@ -117,7 +119,7 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Workflows</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to view workflow progress and execute the workflow.
+                Select a project task to view live workflow status, workflow progress, and execute the workflow.
               </p>
               <WorkflowsPanel />
             </>

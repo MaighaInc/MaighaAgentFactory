@@ -9,6 +9,14 @@ import {
   type WorkflowExecutionResult,
 } from "./workflowExecution";
 import {
+  LIVE_WORKFLOW_POLL_MS,
+  fetchLiveWorkflowStatus,
+  formatLiveExecutionState,
+  liveWorkflowSummary,
+  workflowIsRunning,
+  type LiveWorkflowStatus,
+} from "./liveWorkflowStatus";
+import {
   createTaskWorkflow,
   fetchTaskWorkflow,
   workflowProgress,
@@ -23,6 +31,8 @@ export function WorkflowsPanel() {
   const [selectedTask, setSelectedTask] = useState<TaskRecord | null>(null);
   const [workflow, setWorkflow] = useState<WorkflowRecord | null>(null);
   const [execution, setExecution] = useState<WorkflowExecutionResult | null>(null);
+  const [liveStatus, setLiveStatus] = useState<LiveWorkflowStatus | null>(null);
+  const [liveCheckedAt, setLiveCheckedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,12 +53,42 @@ export function WorkflowsPanel() {
     void loadProjects();
   }, [loadProjects]);
 
+  const refreshLiveStatus = useCallback(async () => {
+    if (!selectedProject || !selectedTask) {
+      return;
+    }
+    try {
+      const [nextWorkflow, nextLiveStatus] = await Promise.all([
+        fetchTaskWorkflow(selectedProject.id, selectedTask.id),
+        fetchLiveWorkflowStatus(),
+      ]);
+      setWorkflow(nextWorkflow);
+      setLiveStatus(nextLiveStatus);
+      setLiveCheckedAt(new Date().toISOString());
+    } catch (loadError: unknown) {
+      setError(loadError instanceof Error ? loadError.message : "Live workflow status could not be loaded.");
+    }
+  }, [selectedProject, selectedTask]);
+
+  useEffect(() => {
+    if (!selectedProject || !selectedTask) {
+      return;
+    }
+    void refreshLiveStatus();
+    const timer = window.setInterval(() => {
+      void refreshLiveStatus();
+    }, LIVE_WORKFLOW_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [refreshLiveStatus, selectedProject, selectedTask]);
+
   async function handleSelectProject(project: ProjectRecord): Promise<void> {
     setError(null);
     setSelectedProject(project);
     setSelectedTask(null);
     setWorkflow(null);
     setExecution(null);
+    setLiveStatus(null);
+    setLiveCheckedAt(null);
     try {
       setTasks(await fetchTasks(project.id));
     } catch (loadError: unknown) {
@@ -278,6 +318,52 @@ export function WorkflowsPanel() {
                 </ol>
               </div>
             ) : null}
+            <div className="grid gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <h4 className="text-sm font-semibold">Live workflow status</h4>
+                <button
+                  type="button"
+                  onClick={() => void refreshLiveStatus()}
+                  className="w-fit rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium"
+                >
+                  Refresh live status
+                </button>
+              </div>
+              <p className="text-sm text-stone-600">The selected workflow updates automatically.</p>
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-stone-500">Live status</dt>
+                  <dd className="text-sm font-medium">
+                    {formatLiveExecutionState(
+                      workflowIsRunning(workflow.id, liveStatus?.concurrency.workflowIds ?? []),
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-stone-500">Last updated</dt>
+                  <dd className="text-sm font-medium">{workflow.updatedAt}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-stone-500">Last checked</dt>
+                  <dd className="text-sm font-medium">{liveCheckedAt ?? "Not checked"}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-stone-500">Running workflows</dt>
+                  <dd className="text-sm font-medium">{liveStatus?.concurrency.running ?? 0}</dd>
+                </div>
+              </dl>
+              {liveStatus ? <p className="text-sm text-stone-600">{liveWorkflowSummary(liveStatus)}</p> : null}
+              {liveStatus && liveStatus.runningWorkflows.length > 0 ? (
+                <ul className="grid gap-2">
+                  {liveStatus.runningWorkflows.map((runningWorkflow) => (
+                    <li key={runningWorkflow.id} className="rounded-md border border-stone-300 bg-white px-3 py-2">
+                      <p className="break-all text-sm font-medium">{runningWorkflow.id}</p>
+                      <p className="text-xs text-stone-500">State: {runningWorkflow.state}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
             <dl className="grid gap-3 sm:grid-cols-2">
               <div>
                 <dt className="text-xs uppercase tracking-wide text-stone-500">Current state</dt>

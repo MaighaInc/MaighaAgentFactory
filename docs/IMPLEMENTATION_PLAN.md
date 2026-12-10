@@ -255,6 +255,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.5 | Start a generated application with Docker Compose | Done |
 | 12.6 | Show container health for a generated application | Done |
 | 12.7 | Show container logs for a generated application | Done |
+| 12.8 | Show live workflow status on the dashboard | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

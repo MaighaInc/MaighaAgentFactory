@@ -75,6 +75,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Started a generated application with Docker Compose on a local host port.
 - Showed stored container health checks on the Docker page.
 - Showed stored container logs on the Docker page.
+- Showed live workflow status on the Dashboard and Workflows pages.
 
 ### Current limits
 

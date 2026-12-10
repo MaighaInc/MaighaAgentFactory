@@ -1484,4 +1484,25 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 12.7: Show container logs for a generated application` (`5106118`).
+
+## TASK 12.8 — Show live workflow status on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added live workflow status to the Dashboard and Workflows pages. The Dashboard lists running workflows and updates automatically. The Workflows page shows whether the selected workflow is running or idle, its current state, last update, last check, and running workflows.
+- Evidence: Project `Live workflow status check` created workflow `7adc8a6a-28a9-421d-90da-3ce3cede960c` in `TASK_CREATED`. The Workflows page showed live status `Idle`, current state `TASK_CREATED`, and no running workflows. During execution the same page showed live status `Running`, current state `DOCKER_BUILD`, progress `50%`, and running workflow `7adc8a6a-28a9-421d-90da-3ce3cede960c` in `DOCKER_BUILD`. After execution stopped at `HUMAN_APPROVAL`, the page showed live status `Idle`, current state `HUMAN_APPROVAL`, progress `75%`, approval `pending`, and no running workflows. Refresh live status reloaded that result. Project `Live workflow running check` created workflow `4ab75414-12b3-413d-90a2-89c9f6b8ccb6`. During that execution the Dashboard showed `1 workflow is running.`, running workflows `1`, available slots `1`, and that workflow in `DOCKER_BUILD`. After completion the Dashboard showed `No workflows are running.` Last checked advanced from `2026-12-10T11:41:34.611Z` to `2026-12-10T11:41:39.613Z` without a manual refresh. The mobile layout showed the live status without horizontal overflow. Dashboard health returned status `ok`, the Docker page still loaded image, health, and log sections, and Settings still showed the mock provider. `npm run typecheck` passed. `npm test` passed 195 of 195 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 67 of 67, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/liveWorkflowStatus.ts`
+  - `apps/dashboard/src/liveWorkflowStatus.test.ts`
+  - `apps/dashboard/src/LiveWorkflowStatusPanel.tsx`
+  - `apps/dashboard/src/WorkflowsPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
