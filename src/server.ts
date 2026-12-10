@@ -16,6 +16,7 @@ import {
 import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./projects/task-validation.js";
 import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
 import { listWorkspaceFiles, writeWorkspaceFiles } from "./projects/workspace.js";
+import { commitWorkspaceFiles } from "./projects/workspace-git.js";
 
 type Logger = ReturnType<typeof createLogger>;
 
@@ -245,7 +246,8 @@ async function handleRequest(
         task.id,
         result.files ?? result.outputArtifacts,
       );
-      sendJson(response, 200, { ...stored, workspacePath });
+      const git = commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
+      sendJson(response, 200, { ...stored, workspacePath, git });
       return;
     }
 

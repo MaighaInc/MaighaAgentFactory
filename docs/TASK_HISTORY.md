@@ -363,4 +363,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 4.2: Save generated code into an isolated project workspace` (`f3fff34`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 4.3 — Integrate Git for generated project workspaces
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Initialized a Git repository inside each generated workspace, committed the generated source on `feature/generated-application`, and returned the branch and commit. The factory repository history was left unchanged.
+- Evidence: `npm run typecheck` passed. `npm test` passed 46 of 46 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. Generating the Hello World application created `.git` in the task workspace. The workspace branch was `feature/generated-application`, and commit `edf753da5548d294564cdac730969ffb5ba80aa1` matched the API response. The commit message was `Generate application source for task 6c65638c-298f-467f-820b-0f1c30c8d28e`. Tracked files were `README.md`, `package.json`, and `server.js`. The workspace status was clean. The factory repository HEAD stayed `f3fff3491f23ef71d25b4939de418b7c2a445a93`. `GET /health` still returned status `ok`.
+- Files changed:
+  - `src/projects/workspace.ts`
+  - `src/projects/workspace-git.ts`
+  - `src/projects/workspace.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

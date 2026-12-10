@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 4 — Developer Agent |
-| Last completed task | 4.2 — Save generated code into an isolated project workspace |
-| Next task | 4.3 — Integrate Git for generated project workspaces |
+| Last completed task | 4.3 — Integrate Git for generated project workspaces |
+| Next task | 4.4 — Run the generated Hello World application |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -23,12 +23,12 @@ Last updated: 2026-12-10
 | Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
 | Developer API | `POST /projects/:id/tasks/:taskId/developer`, `GET /projects/:id/tasks/:taskId/workspace` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
-| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` unless `WORKSPACE_ROOT` is set |
+| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application` |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 4.2 isolated workspace file saving |
+| Uncommitted work | TASK 4.3 Git integration for generated workspaces |
 
 ## Completed
 
@@ -50,6 +50,7 @@ Last updated: 2026-12-10
 - TASK 3.4 accepts a project requirement, creates a task, and stores generated architecture.
 - TASK 4.1 created the Developer Agent, which reads stored architecture and generates source files and package configuration.
 - TASK 4.2 saves generated code into an isolated workspace for each project task.
+- TASK 4.3 initializes Git in each generated workspace and commits the generated source on a feature branch.
 
 ## In progress
 
@@ -57,11 +58,11 @@ None.
 
 ## Next
 
-TASK 4.3 will integrate Git for generated project workspaces. It starts only after confirmation.
+TASK 4.4 will run the generated Hello World application. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 4.2: Save generated code into an isolated project workspace`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 4.3: Integrate Git for generated project workspaces`.
 
 ## Environment recorded on 2026-12-10
 
@@ -102,14 +103,13 @@ npm run build
 npm start
 ```
 
-Submit a requirement, run the Developer Agent, then read the saved workspace:
+Submit a requirement, run the Developer Agent, then inspect the generated workspace repository:
 
 ```powershell
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/developer
-curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workspace
+git -C data/workspaces/PROJECT_ID/TASK_ID log -1 --oneline
+git -C data/workspaces/PROJECT_ID/TASK_ID branch --show-current
 ```
-
-Generated files are written under `data/workspaces/PROJECT_ID/TASK_ID`.
 
 In a second PowerShell window:
 

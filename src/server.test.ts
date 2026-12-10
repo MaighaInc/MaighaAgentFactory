@@ -459,8 +459,13 @@ test("POST developer generates files from stored architecture", async () => {
     assert.equal(storedResponse.status, 200);
     assert.equal(stored.agentId, "developer");
 
-    const developed = body as typeof body & { workspacePath?: string };
+    const developed = body as typeof body & {
+      workspacePath?: string;
+      git?: { branch: string; commit: string };
+    };
     assert.equal(developed.workspacePath?.startsWith(workspaceRoot), true);
+    assert.equal(developed.git?.branch, "feature/generated-application");
+    assert.equal(developed.git?.commit.length, 40);
     assert.equal(
       readFileSync(join(developed.workspacePath ?? "", "server.js"), "utf8").includes("Hello Maigha AI Factory"),
       true,

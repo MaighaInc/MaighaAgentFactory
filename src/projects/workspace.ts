@@ -59,6 +59,9 @@ function collectFiles(directory: string, workspacePath: string): WorkspaceFile[]
   for (const entry of entries) {
     const fullPath = resolve(directory, entry.name);
     if (entry.isDirectory()) {
+      if (entry.name === ".git") {
+        continue;
+      }
       files.push(...collectFiles(fullPath, workspacePath));
       continue;
     }

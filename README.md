@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 4 is in progress. The Developer Agent generates source files and saves them into an isolated workspace for each project task.
+Milestone 4 is in progress. The Developer Agent generates source files, saves them into an isolated workspace, and commits them on `feature/generated-application`.
 
 See:
 
@@ -80,7 +80,7 @@ Run the Developer Agent after architecture exists for the task:
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/developer
 ```
 
-The response includes generated files such as `package.json` and `server.js`. Those files are stored with the agent run and written to `data/workspaces/PROJECT_ID/TASK_ID`, or to `WORKSPACE_ROOT` when that value is set.
+The response includes generated files such as `package.json` and `server.js`. Those files are stored with the agent run and written to `data/workspaces/PROJECT_ID/TASK_ID`, or to `WORKSPACE_ROOT` when that value is set. The workspace is a Git repository, and the generated source is committed on `feature/generated-application`.
 
 ```powershell
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workspace
@@ -113,7 +113,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 4.2: Save generated code into an isolated project workspace
+TASK 4.3: Integrate Git for generated project workspaces
 
-Write Developer Agent files into a separate workspace for each project task.
+Initialize Git in each generated workspace and commit the source on a feature branch.
 ```
