@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 12 — Remaining operator surfaces |
-| Last completed task | 12.20 — Show linked GitHub repository status on the dashboard |
-| Next task | 12.21 — Show published feature branch and pull request status on the dashboard |
+| Last completed task | 12.21 — Show published feature branch and pull request status on the dashboard |
+| Next task | 12.22 — Show isolated project workspaces on the dashboard |
 | Milestone 11 complete | Yes |
 | Milestone 12 complete | Yes |
 | Milestone 0 complete | Yes |
@@ -40,11 +40,11 @@ Last updated: 2026-12-10
 | Deployment API | `POST /projects/:id/tasks/:taskId/deploy/staging`, `GET /projects/:id/tasks/:taskId/deploy/staging`, `POST /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/history`, `GET /projects/:id/deploy/history` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, pull request records, Docker registry push records, staging deployment records, deployment verification records, deployment history, agent resource allocations, queued workflow executions, and model usage events are stored in the same database |
-| Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows live workflow status, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, shows container health, shows container logs, shows Docker Compose start results, provides deployment approval controls, shows registry push status, shows staging deployment status, shows staging verification results, shows deployment history, shows GitHub connection status and the repository linked to a project, operates workflow execution, shows model provider configuration and execution limits, shows model usage and cost, shows agent performance metrics, and runs manual factory requests |
+| Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows live workflow status, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, shows container health, shows container logs, shows Docker Compose start results, provides deployment approval controls, shows registry push status, shows staging deployment status, shows staging verification results, shows deployment history, shows GitHub connection status and the repository linked to a project, shows published feature branch and pull request status, operates workflow execution, shows model provider configuration and execution limits, shows model usage and cost, shows agent performance metrics, and runs manual factory requests |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 12.20 linked GitHub repository status |
+| Uncommitted work | TASK 12.21 published feature branch and pull request status |
 
 ## Completed
 
@@ -144,6 +144,7 @@ Last updated: 2026-12-10
 - TASK 12.18 shows staging verification results on the Deployments page and can verify the selected staging deployment.
 - TASK 12.19 shows registry push status on the Deployments page and can push the selected built image.
 - TASK 12.20 shows GitHub connection status and the repository linked to a project, and can link or create a repository for an unlinked project.
+- TASK 12.21 shows published feature branch and pull request status on the GitHub page, and can publish a feature branch and open a pull request.
 
 ## In progress
 
@@ -151,11 +152,11 @@ None.
 
 ## Next
 
-TASK 12.20 is complete and waiting to be committed. The next task starts only after confirmation.
+TASK 12.21 is complete and waiting to be committed. The next task starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 12.20: Show linked GitHub repository status on the dashboard`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 12.21: Show published feature branch and pull request status on the dashboard`.
 
 ## Environment recorded on 2026-12-10
 
@@ -176,7 +177,7 @@ Commit messages use the task number and describe what the commit contains, for e
 | ID | Issue | Status |
 |---|---|---|
 | ENV-001 | No process-level LLM API key is set. Required before a real model call. The mock provider works without a key. | Open, deferred |
-| ENV-005 | The GitHub login can create repositories but cannot delete them because the token lacks the `delete_repo` scope. Private repository `MaighaInc/maigha-factory-task-91-verify` remains from TASK 9.1 verification. It holds the TASK 9.2 feature branch `feature/1bcb90b9-c0a1-450c-9b75-3d542ea3ac6a`, the TASK 9.3 feature branch `feature/88544538-a163-449c-8512-aa7eade0d1d8`, the TASK 9.7 feature branch `feature/7cda376c-e606-4105-82b3-60b25fcac321`, closed pull request 1, and closed pull request 2. | Open |
+| ENV-005 | The GitHub login can create repositories but cannot delete them because the token lacks the `delete_repo` scope. Private repository `MaighaInc/maigha-factory-task-91-verify` remains from TASK 9.1 verification. It holds the TASK 9.2 feature branch `feature/1bcb90b9-c0a1-450c-9b75-3d542ea3ac6a`, the TASK 9.3 feature branch `feature/88544538-a163-449c-8512-aa7eade0d1d8`, the TASK 9.7 feature branch `feature/7cda376c-e606-4105-82b3-60b25fcac321`, the TASK 12.21 feature branch `feature/6537b40e-da58-42b9-835f-a126b7a5281a`, closed pull request 1, closed pull request 2, and closed pull request 3. | Open |
 | ENV-002 | API port 3800, dashboard port 3801, generated application port 3802, local Docker registry port 3803, and staging application port 3804 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
 | ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, architect output, and reopen checks passed on Node v22.13.0. | Open, watch |
@@ -356,6 +357,6 @@ cd E:\MaiGit\MaighaAgentFactory
 npm run dev:dashboard
 ```
 
-Open `http://127.0.0.1:3801` and review live workflow status and current tasks on Dashboard. Choose Projects, create or open a project, then create a development task and change its status. Choose Agents, select a project and task, and review each agent's latest run status and performance metrics. Choose Workflows, select the project and task, create or execute the workflow, and review live status, the current state, stage progress, and execution steps. Choose Logs, select a project and task, and review stored agent logs. Choose Artifacts, select a project and task, and review generated artifacts and their content. Choose Tests, select a project and task, and review QA test results. Choose Docker, select a project and task, and review Docker image information, container health, and container logs. Choose Deployments, select a project and task, and review or decide deployment approval, then review registry push status, staging deployment status, staging verification results, and deployment history. Choose GitHub to review connection status and the repository linked to a project. Choose Usage to review model token usage and estimated cost. Choose Settings to review model provider configuration and execution limits.
+Open `http://127.0.0.1:3801` and review live workflow status and current tasks on Dashboard. Choose Projects, create or open a project, then create a development task and change its status. Choose Agents, select a project and task, and review each agent's latest run status and performance metrics. Choose Workflows, select the project and task, create or execute the workflow, and review live status, the current state, stage progress, and execution steps. Choose Logs, select a project and task, and review stored agent logs. Choose Artifacts, select a project and task, and review generated artifacts and their content. Choose Tests, select a project and task, and review QA test results. Choose Docker, select a project and task, and review Docker image information, container health, and container logs. Choose Deployments, select a project and task, and review or decide deployment approval, then review registry push status, staging deployment status, staging verification results, and deployment history. Choose GitHub to review connection status, the repository linked to a project, and published feature branch and pull request status. Choose Usage to review model token usage and estimated cost. Choose Settings to review model provider configuration and execution limits.
 
 Public repository: https://github.com/MaighaInc/MaighaAgentFactory

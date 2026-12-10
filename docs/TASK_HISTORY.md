@@ -1760,4 +1760,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `f8f1117`.
+
+## TASK 12.21 — Show published feature branch and pull request status on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The GitHub page now shows published feature branch status for a selected project task, including branch, commit, remote URL, and recorded times, and shows pull request status, including number, title, URL, state, head, base, commit, and recorded times. The page can publish the selected feature branch, open a pull request, and refresh the stored status. A task with no published branch or pull request shows empty status messages. Opening a pull request before a branch is published shows that a published feature branch is required. Publishing without a generated workspace shows that a generated workspace is required. Publishing without a linked repository shows that a linked GitHub repository is required.
+- Evidence: Project `GitHub publication check` (`a9fff39d-ed51-407e-b247-09c7c517440f`, task `6537b40e-da58-42b9-835f-a126b7a5281a`) was linked to private repository `MaighaInc/maigha-factory-task-91-verify` and had a generated workspace. The GitHub page showed `No feature branch is published for Build a Hello World web application displaying Hello Maigha AI Factory..` and `No pull request is open for Build a Hello World web application displaying Hello Maigha AI Factory..`. Opening a pull request first showed `Publish a feature branch before opening a pull request.`. Publish feature branch recorded branch `feature/6537b40e-da58-42b9-835f-a126b7a5281a`, commit `7f324df9700668fff6280db92ed0c57d52294ce4`, remote URL `https://github.com/MaighaInc/maigha-factory-task-91-verify.git`, and times `2026-12-10T16:46:35.648Z`. Open pull request recorded number `3`, title `Publish generated work for task 6537b40e-da58-42b9-835f-a126b7a5281a`, URL `https://github.com/MaighaInc/maigha-factory-task-91-verify/pull/3`, state `open`, head `feature/6537b40e-da58-42b9-835f-a126b7a5281a`, base `main`, commit `c04be40c903842db8a359b267cee689030d475f9`, and times `2026-12-10T16:46:42.166Z`. The published branch commit updated to `c04be40c903842db8a359b267cee689030d475f9` at `2026-12-10T16:46:40.892Z`. Refresh GitHub publication kept that status. `GET` branch and `GET` pull request returned HTTP 200 with the same records. GitHub reported the feature branch commit and open pull request 3. Task `No published branch yet` showed `No feature branch is published for No published branch yet.` and `No pull request is open for No published branch yet.`. Publishing that task showed `A generated workspace with committed files is required.` and kept the empty status. Publishing the unlinked project task showed `Link a GitHub repository before publishing a feature branch.`. The linked repository for `GitHub publication check` showed `MaighaInc/maigha-factory-task-91-verify`. The page did not display the token. Settings showed provider `mock`, model `mock-model`, and GitHub token `Configured`. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. Projects listed `GitHub publication check` and `GitHub publication empty`. The mobile layout at 390×844 showed Dashboard, Projects, Deployments, GitHub with the published branch and pull request, Settings, Manual, and Usage without horizontal overflow. Pull request 3 was closed after verification. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 100 of 100, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/githubPublication.ts`
+  - `apps/dashboard/src/githubPublication.test.ts`
+  - `apps/dashboard/src/GithubPublicationPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

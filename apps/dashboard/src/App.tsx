@@ -10,6 +10,7 @@ import { ContainerHealthPanel } from "./ContainerHealthPanel";
 import { ComposeStartPanel } from "./ComposeStartPanel";
 import { ContainerLogsPanel } from "./ContainerLogsPanel";
 import { DockerImagesPanel } from "./DockerImagesPanel";
+import { GithubPublicationPanel } from "./GithubPublicationPanel";
 import { GithubRepositoryPanel } from "./GithubRepositoryPanel";
 import { ManualRequestsPanel } from "./ManualRequestsPanel";
 import { HealthPanel } from "./HealthPanel";
@@ -191,9 +192,10 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">GitHub</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Review GitHub connection status and the repository linked to a project.
+                Review GitHub connection status, the repository linked to a project, and published feature branch and pull request status.
               </p>
               <GithubRepositoryPanel />
+              <GithubPublicationPanel />
             </>
           ) : null}
           {view === "usage" ? (
