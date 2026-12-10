@@ -235,6 +235,7 @@ Acceptance: the architecture and supporting documents describe the implemented p
 | 11.3 | Write the agent specifications document | Done |
 | 11.4 | Write the workflow design document | Done |
 | 11.5 | Write the security model document | Done |
+| 11.6 | Write the troubleshooting document | Done |
 
 Planned work: architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog.
 

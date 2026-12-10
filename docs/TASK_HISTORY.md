@@ -1306,4 +1306,18 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 11.5: Write the security model document` (`72c69ff`).
+
+## TASK 11.6 — Write the troubleshooting document
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Documented troubleshooting in `docs/TROUBLESHOOTING.md`. The document describes startup, ports, configuration values, model calls, common API errors, Docker, GitHub, persistence, and logs. The README links to the troubleshooting document.
+- Evidence: `docs/TROUBLESHOOTING.md` exists and names ports 3800, 3801, 3802, 3803, and 3804, which match the assigned local ports. It records valid ranges for `MAX_CONCURRENT_WORKFLOWS`, `WORKFLOW_TIMEOUT_MS`, and `LLM_PROVIDER`, which match `src/config.ts`. The documented API errors checked against `src/server.ts` include `not_found`, `approval_required`, `concurrency_limit_reached`, `execution_in_progress`, `github_unavailable`, `image_required`, `dockerfile_required`, `architecture_required`, `staging_deployment_required`, `registry_unavailable`, and `internal_error`. The README includes the troubleshooting link. `npm run typecheck` passed. `npm test` passed 189 of 189 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed.
+- Files changed:
+  - `docs/TROUBLESHOOTING.md`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

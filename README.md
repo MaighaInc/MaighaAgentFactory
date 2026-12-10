@@ -15,6 +15,7 @@ See:
 - [docs/AGENT_SPECIFICATIONS.md](docs/AGENT_SPECIFICATIONS.md) — registered agents, inputs, outputs, and limits
 - [docs/WORKFLOW_DESIGN.md](docs/WORKFLOW_DESIGN.md) — workflow states, execution, approval, and recovery
 - [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) — isolation, secrets, approval, and deployment limits
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — startup, configuration, API errors, Docker, and GitHub checks
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — milestone roadmap and task sequence
 - [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) — what is done, what is next, and open issues
 - [docs/TASK_HISTORY.md](docs/TASK_HISTORY.md) — completed task log
@@ -423,7 +424,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 11.5: Write the security model document
+TASK 11.6: Write the troubleshooting document
 
-Document isolation, secrets, approval, and deployment limits.
+Document startup, configuration, API errors, Docker, and GitHub checks.
 ```

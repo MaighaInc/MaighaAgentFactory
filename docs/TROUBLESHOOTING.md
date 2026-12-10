@@ -1,0 +1,140 @@
+# Troubleshooting
+
+Use this guide when the factory does not start, a request is rejected, or a generated application does not run.
+
+## Startup
+
+Install dependencies and build before starting the API:
+
+```powershell
+cd E:\MaiGit\MaighaAgentFactory
+npm install
+npm run build
+npm start
+```
+
+The API listens on `http://127.0.0.1:3800` by default. Confirm it is running:
+
+```powershell
+curl http://127.0.0.1:3800/health
+```
+
+A healthy response has status `ok`.
+
+Start the dashboard in a second window:
+
+```powershell
+cd E:\MaiGit\MaighaAgentFactory
+npm run dev:dashboard
+```
+
+Open `http://127.0.0.1:3801`. The dashboard needs the API to be running, because Vite proxies `/api` to port 3800.
+
+If startup fails, read the structured error line printed by the process. Invalid configuration stops startup before the API listens.
+
+## Ports
+
+| Service | Default | Setting |
+|---|---|---|
+| API | 3800 | `API_PORT` |
+| Dashboard | 3801 | Fixed for the dashboard server |
+| Generated application | 3802 | `GENERATED_APP_PORT` |
+| Local registry verification | 3803 | Used when a local registry is verified |
+| Staging deployment | 3804 | `STAGING_APP_PORT` |
+
+If a port is already in use, stop the process that holds it, or set a free API, generated application, or staging port. The dashboard port is fixed at 3801.
+
+When port 3802 is busy, a generated application container receives a separate host port.
+
+## Configuration
+
+Copy `.env.example` to `.env` only when local overrides are needed. Do not commit `.env`.
+
+| Setting | Valid value |
+|---|---|
+| `LOG_LEVEL` | `debug`, `info`, `warn`, or `error` |
+| `API_PORT`, `GENERATED_APP_PORT`, `STAGING_APP_PORT` | Integer from 1 to 65535 |
+| `WORKFLOW_TIMEOUT_MS` | Integer from 1 to 3600000 |
+| `MAX_CONCURRENT_WORKFLOWS` | Integer from 1 to 32 |
+| `LLM_PROVIDER` | `mock` or `openai-compatible` |
+| `LLM_TIMEOUT_MS` | Integer from 1000 to 120000 |
+| `LLM_INPUT_COST_PER_MILLION` | Number greater than or equal to 0 |
+| `LLM_OUTPUT_COST_PER_MILLION` | Number greater than or equal to 0 |
+| `LLM_BASE_URL` | HTTP or HTTPS URL |
+| `GITHUB_OWNER` | GitHub account or organization name |
+| `DOCKER_REGISTRY` | Registry host, optional port, and optional path |
+
+An invalid value throws during configuration load. Correct the value and start the API again.
+
+## Model calls
+
+`LLM_PROVIDER` defaults to `mock`. The mock provider works without an API key.
+
+To call an OpenAI-compatible endpoint, set `LLM_PROVIDER=openai-compatible` and `LLM_API_KEY` in the local environment. `GET /llm/status` reports whether a key is configured. A missing key returns `llm_unavailable`.
+
+A failed model request returns `llm_failed`. Check `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_TIMEOUT_MS`.
+
+## Common API errors
+
+| Error | Meaning | What to do |
+|---|---|---|
+| `not_found` | The project, task, workflow, agent, or stored record does not exist | Check the id and create the missing record first |
+| `invalid_project` | Project input is not valid | Send a project name |
+| `invalid_task` | Task input is not valid | Send a task title, or a valid task status |
+| `invalid_requirement` | Requirement input is not valid | Send a non-empty requirement |
+| `architecture_required` | A later stage needs stored architecture | Run the Architect Agent or submit a requirement first |
+| `development_required` | A later stage needs generated application files | Run the Developer Agent first |
+| `test_plan_required` | QA execution needs a stored test plan | Run the QA Agent first |
+| `test_results_required` | A failure report needs stored test results | Execute the QA test plan first |
+| `failure_report_required` | Repair needs a stored failure report | Create the QA failure report first |
+| `defects_required` | Repair needs returned defects | Use a failure report that contains defects |
+| `dockerfile_required` | Docker build needs a generated Dockerfile | Run the DevOps Agent first |
+| `image_required` | A later Docker step needs a successful image build | Build the image first |
+| `container_required` | Health or logs need a started container | Start the generated application container first |
+| `approval_required` | Deployment or advance needs human approval | Approve the workflow at `HUMAN_APPROVAL` |
+| `approval_not_pending` | Approval was requested outside `HUMAN_APPROVAL` | Wait until the workflow reaches `HUMAN_APPROVAL` |
+| `workflow_timed_out` | The current stage exceeded `WORKFLOW_TIMEOUT_MS` | Recover the workflow, then continue |
+| `retry_limit_reached` | Three retries were already used | Recover the workflow after human review |
+| `dependency_not_met` | Advance skipped or reversed a state | Advance only to the next state |
+| `execution_in_progress` | The workflow is already running | Wait for the current execution to finish |
+| `concurrency_limit_reached` | Starting the work would exceed `MAX_CONCURRENT_WORKFLOWS` | Wait for a running workflow to finish, then retry or process the queue |
+| `invalid_workflow_execution` | Parallel execution input is not valid | Send a non-empty list of unique workflow ids |
+| `invalid_workflow_queue` | Queue input is not valid | Send one workflow id or a non-empty list of unique workflow ids |
+| `queue_item_active` | The workflow is already queued or running | Wait for the queued item to finish before queueing it again |
+| `queue_processing` | The queue is already processing | Wait for the current queue process to finish |
+| `recovery_not_available` | The workflow cannot be recovered | Completed workflows are not recovered |
+| `internal_error` | The API hit an unexpected failure | Read the API log and retry after correcting the cause |
+
+## Docker
+
+Docker Desktop must be running before image build, container start, health checks, logs, registry push, or staging deployment.
+
+A generated application container is named from the task id. If a previous verification container is still running, stop and remove it before starting the same task again.
+
+Staging deployment requires approval. An unapproved request returns `approval_required`. Staging verification requires an existing staging deployment. A missing deployment returns `staging_deployment_required` or `staging_deployment_not_found`.
+
+A registry push requires `DOCKER_REGISTRY` and a successful image build. A missing registry returns `registry_unavailable`. A missing push record returns `registry_push_not_found`.
+
+## GitHub
+
+Set `GITHUB_TOKEN` or `GH_TOKEN` before GitHub operations. A missing token returns `github_unavailable`.
+
+Link or create a repository before publishing a branch. A project without a link returns `github_not_linked`. Publishing requires a generated workspace. A missing workspace returns `workspace_required`.
+
+A pull request requires a published feature branch. A missing branch returns `branch_not_published`. A missing stored pull request returns `pull_request_not_found`.
+
+Linking a project that already has a repository returns `github_already_linked`.
+
+The current GitHub login can create repositories and cannot delete them, because the token lacks the `delete_repo` scope.
+
+## Persistence
+
+Factory state is stored in `data/factory.sqlite` unless `DATABASE_PATH` is set. Generated files are stored under `data/workspaces` unless `WORKSPACE_ROOT` is set.
+
+Node.js reports that `node:sqlite` is experimental. The current create, list, and reopen checks passed on Node v22.13.0.
+
+If stored state looks stale after a crash, restart the API. Agent allocations left active by a previous process are released when the store opens. Queue items left running return to queued when the store opens.
+
+## Logs
+
+The API writes structured JSON logs with time, level, message, and request method and path. Set `LOG_LEVEL=debug` when more detail is needed. The default level is `info`.
