@@ -115,6 +115,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed whether a selected workflow has a recorded approval decision on the Workflows page, including the current state and approval status.
 - Showed whether a selected workflow can advance on the Workflows page, including the current state, next state, and reason.
 - Showed whether a selected workflow is blocked from advancing on the Workflows page, including the current state, next state, and reason.
+- Showed the current state of a selected workflow on the Workflows page, including the step, approval status, and update time.
 
 ### Current limits
 

@@ -2300,4 +2300,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `02a33d1`.
+
+## TASK 12.48 — Show the current state of a selected workflow on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows the current state of a selected project task workflow, including the step, approval status, update time, project, task, and workflow id. A task without a workflow reports that a workflow must be created first. The current state can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view the current state of the workflow.` before a task was selected. `Workflow current state check created` (`e5ddb1f2-b4f1-4ee8-bb45-587bc5f6a074`, task `27c5427f-b445-4e3e-9e08-4e04e03f9ce6`, workflow `bb5a79dc-79de-4f54-b969-8fc4a54fbdca`) showed state `TASK_CREATED`, step 1 of 9, approval Not requested, and updated `2026-12-10T23:36:16.101Z`. Refresh kept that status. `Workflow current state check advanced` (`1a7c139d-7747-46cd-bd3a-583e8064a559`, task `834ebafa-8e73-4ded-a322-50b9106b2b84`, workflow `2f03e3c2-53e0-4d65-81db-ba538a4af37e`) showed state `ARCHITECTURE`, step 2 of 9, and approval Not requested. `Workflow current state check pending` (`1866f206-285e-49f7-bc13-bd7861938225`, task `1624aed5-89b7-4452-8c72-a4823880ffd8`, workflow `fcd9f48d-9665-4a4c-8b33-ec8ad14568a3`) showed state `HUMAN_APPROVAL`, step 7 of 9, and approval Pending. `Workflow current state check approved` (`96f351b2-3c06-4ee1-94f4-85e4bfac52ee`, task `677da0d9-89e9-4a8d-8f4f-8b930f9e930e`, workflow `fc3296d6-365d-4934-b300-569c6b9afbc1`) showed state `HUMAN_APPROVAL`, step 7 of 9, and approval Approved. `Workflow current state check deployment` (`9dd29366-fc27-421d-8824-d54dcdde307d`, task `405be10e-6bfb-4501-9632-4f89b514ea4d`, workflow `1bfff3ee-ca62-48bd-b3c6-7eede54c2610`) showed state `DEPLOYMENT`, step 8 of 9, and approval Approved. `Workflow current state check finished` (`fb2326ef-5e23-4783-9e24-a15a22591ec3`, task `048307c4-71e5-4f02-9120-bd54e7fd96a6`, workflow `4f0439ea-0838-4c56-aff9-f5bba9f85c48`) showed state `COMPLETED`, step 9 of 9, and approval Approved. `Workflow current state check rejected` (`8626f740-a576-4355-a48f-9fd966e0a621`, task `0c12d3fe-2dfa-4a7e-b1dc-77f1acba1031`, workflow `75c757dc-2f3e-45a1-8265-5038cfeac860`) showed state `HUMAN_APPROVAL`, step 7 of 9, and approval Rejected. `Workflow current state check missing` showed `Create a workflow before viewing the current state.`. `Workflow current state check refresh` (`f6f2d2a7-ff77-4fe4-afd2-f3418935149d`, task `1a0a4f54-098d-4786-880b-15d6a9a4471b`, workflow `645ff471-ecf2-418c-97ae-a88c638023ac`) showed state `TASK_CREATED`, step 1 of 9, and approval Not requested, then `ARCHITECTURE`, step 2 of 9, and updated `2026-12-10T23:37:03.482Z` after advance and refresh. `GET /workflows/fcd9f48d-9665-4a4c-8b33-ec8ad14568a3` returned state `HUMAN_APPROVAL`, approvalStatus `pending`, and updatedAt `2026-12-10T23:36:22.789Z`. `GET /workflows/bb5a79dc-79de-4f54-b969-8fc4a54fbdca` returned state `TASK_CREATED` and approvalStatus `none`. `GET /workflows/4f0439ea-0838-4c56-aff9-f5bba9f85c48` returned state `COMPLETED` and approvalStatus `approved`. `GET /workflows/75c757dc-2f3e-45a1-8265-5038cfeac860` returned state `HUMAN_APPROVAL` and approvalStatus `rejected`. `GET /workflows/645ff471-ecf2-418c-97ae-a88c638023ac` returned state `ARCHITECTURE` after advance. Agents showed idle resource counts: Architect completed 163, Developer 122, QA 107, and DevOps 229. Projects listed isolated workspaces, and `GET /projects/1866f206-285e-49f7-bc13-bd7861938225/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with the current state without horizontal overflow. Related pages Dashboard, Projects, Agents, Workflows, Logs, Artifacts, Tests, Docker, Deployments, GitHub, Usage, Settings, and Manual loaded. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 239 of 239, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowCurrentState.ts`
+  - `apps/dashboard/src/workflowCurrentState.test.ts`
+  - `apps/dashboard/src/WorkflowCurrentStatePanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
