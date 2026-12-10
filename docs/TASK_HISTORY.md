@@ -1720,4 +1720,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `6d4cd2f`.
+
+## TASK 12.19 — Show registry push status on the Deployments page
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Deployments page now shows registry push status for a selected project task, including registry, source image, registry image, image id, digest, and recorded times. The page can push the selected built image and refresh the stored status. A task with no registry push shows an empty status message. A push without a successful image build shows that a successful Docker image build is required.
+- Evidence: Project `Registry push check` (`9dd19af9-7699-4bf9-8451-728856308521`, task `40405455-bf92-4349-9bf1-a25ca322bdbc`, workflow `6a0781de-174c-4def-913f-916fbf2ac659`) had a built image and no registry push. The Deployments page showed `No registry push yet for Build a Hello World web application displaying Hello Maigha AI Factory.`. Push image recorded registry `127.0.0.1:3803`, source image `maigha-factory-40405455-bf92-4349-9bf1-a25ca322bdbc:latest`, registry image `127.0.0.1:3803/maigha-factory-40405455-bf92-4349-9bf1-a25ca322bdbc:latest`, image id `sha256:38767eb05ab50a08ebbd7bff68f5eb8850ab28b76738960bcae36ea39c8c232f`, digest `127.0.0.1:3803/maigha-factory-40405455-bf92-4349-9bf1-a25ca322bdbc@sha256:38767eb05ab50a08ebbd7bff68f5eb8850ab28b76738960bcae36ea39c8c232f`, and times `2026-12-10T16:32:33.197Z`. Refresh registry push kept that status. `GET` registry push returned HTTP 200 with the same record, and Docker reported the registry image id. Task `No registry push yet` showed `No registry push yet for No registry push yet.` Pushing that task showed `A successful Docker image build is required.` and kept the empty status. After approval, Deploy to staging recorded container `maigha-factory-staging-40405455-bf92-4349-9bf1-a25ca322bdbc` on port `3804` from the registry image, running Yes. Verify staging deployment showed Healthy, HTTP 200, and greeting found Yes. Approval showed current state `HUMAN_APPROVAL`, approval `approved`, and Continue deployment. History showed Deployment verification succeeded at `2026-12-10T16:32:54.645Z`, Staging deployment succeeded at `2026-12-10T16:32:50.568Z`, and Registry push succeeded at `2026-12-10T16:32:33.205Z`. A missing task registry push request returned HTTP 404 with `not_found`. Settings showed provider `mock`, model `mock-model`, and registry `127.0.0.1:3803`. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. Projects listed `Registry push check` and `Registry push empty`. The mobile layout at 390×844 showed Dashboard, Projects, Deployments with registry push status, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 88 of 88, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/registryPush.ts`
+  - `apps/dashboard/src/registryPush.test.ts`
+  - `apps/dashboard/src/RegistryPushPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

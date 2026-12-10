@@ -15,6 +15,7 @@ import { HealthPanel } from "./HealthPanel";
 import { LiveWorkflowStatusPanel } from "./LiveWorkflowStatusPanel";
 import { LogsPanel } from "./LogsPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
+import { RegistryPushPanel } from "./RegistryPushPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { TestResultsPanel } from "./TestResultsPanel";
 import { UsagePanel } from "./UsagePanel";
@@ -174,9 +175,10 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Deployments</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to review and decide deployment approval, review staging deployment status, review staging verification results, and review deployment history.
+                Select a project task to review and decide deployment approval, review registry push status, review staging deployment status, review staging verification results, and review deployment history.
               </p>
               <DeploymentsPanel />
+              <RegistryPushPanel />
               <StagingDeploymentPanel />
               <StagingVerificationPanel />
               <DeploymentHistoryPanel />

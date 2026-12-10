@@ -268,6 +268,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.16 | Show deployment history on the Deployments page | Done |
 | 12.17 | Show staging deployment status on the Deployments page | Done |
 | 12.18 | Show staging verification results on the Deployments page | Done |
+| 12.19 | Show registry push status on the Deployments page | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

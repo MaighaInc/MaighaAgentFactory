@@ -86,6 +86,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed deployment history for a selected project and task on the Deployments page.
 - Showed staging deployment status on the Deployments page and allowed deploying the selected approved application to staging.
 - Showed staging verification results on the Deployments page and allowed verifying the selected staging deployment.
+- Showed registry push status on the Deployments page and allowed pushing the selected built image.
 
 ### Current limits
 
