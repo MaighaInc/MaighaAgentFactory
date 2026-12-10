@@ -1,0 +1,74 @@
+# Changelog
+
+All notable platform changes are recorded here. The current package version is `0.1.0`.
+
+## 0.1.0 — 2026-12-10
+
+The first documented platform version. It accepts a plain-English requirement and can take that work through architecture, development, testing, Docker build, container verification, human approval, and approval-controlled staging deployment.
+
+### Foundation
+
+- Created the TypeScript project with strict mode, configuration loading, and structured JSON logs.
+- Added the Node.js API on `127.0.0.1:3800` with `GET /health`.
+- Added the React and Vite dashboard on `127.0.0.1:3801`, including backend health.
+
+### Project management
+
+- Persisted software projects and development tasks in SQLite.
+- Managed projects, project details, development tasks, and task status from the dashboard.
+
+### Agents
+
+- Added provider-independent model access with a default `mock` provider and an `openai-compatible` provider.
+- Added the Architect Agent, which produces architecture documentation and acceptance criteria and stores the result.
+- Accepted a project requirement, created a task, and generated stored architecture.
+- Added the Developer Agent, which generates source files and package configuration.
+- Saved generated code in an isolated workspace for each project task and committed it on `feature/generated-application`.
+- Ran the generated Hello World application and checked that it displays Hello Maigha AI Factory.
+- Added the QA Agent, test plan execution, failure reports, defect return to the Developer Agent, and controlled repair cycles limited to three automated attempts.
+- Added the DevOps Agent, which generates a Dockerfile and `.dockerignore`.
+- Saved generated Docker files in the project workspace, built the application image, started the container, verified container health, and captured container logs.
+
+### Orchestration
+
+- Registered the Architect, Developer, QA, and DevOps agents as workflow participants.
+- Stored workflow state starting at `TASK_CREATED` and allowed advance only to the next state.
+- Limited workflow retries to three attempts, then required human intervention.
+- Marked a stage timed out after `WORKFLOW_TIMEOUT_MS` and blocked advance and retry.
+- Recorded workflow execution history and recovered unfinished workflows from stored state.
+- Held deployment at `HUMAN_APPROVAL` until a human approved the workflow.
+- Executed a complete software development workflow through the orchestration engine, waiting for human approval before deployment.
+
+### Dashboard integration
+
+- Showed workflow progress, agent status, current tasks, agent logs, generated artifacts, QA test results, Docker image information, and deployment approval controls.
+- Operated workflow execution from the dashboard, including continuation after approval.
+
+### GitHub and deployment
+
+- Reported GitHub status, listed repositories, linked an existing repository, and created a private repository for a project.
+- Published generated work to `feature/<taskId>` and opened a pull request into the linked repository default branch.
+- Pushed a built application image to the configured Docker registry.
+- Deployed an approved application to staging on `127.0.0.1:3804`, verified that the deployment serves Hello Maigha AI Factory, and recorded deployment history.
+
+### Multiple projects
+
+- Listed isolated workspaces for each project and across projects.
+- Executed workflows for multiple projects in parallel.
+- Tracked agent resource allocations while agents run.
+- Queued workflow executions and processed them in submission order.
+- Limited concurrent workflow execution with `MAX_CONCURRENT_WORKFLOWS`, default 2.
+- Recorded model token usage and estimated cost.
+- Reported agent performance metrics for runs, duration, token usage, and estimated cost.
+
+### Documentation
+
+- Documented architecture, technology decisions, agent specifications, workflow design, the security model, and troubleshooting.
+- Recorded this changelog for the implemented platform.
+
+### Current limits
+
+- LangGraph.js is a preferred orchestration library and is not introduced in this version.
+- Containers are started through the Docker CLI. Docker Compose remains the preferred deployment shape.
+- A real model call needs `LLM_API_KEY`. The mock provider works without a key.
+- Agents do not deploy directly to production.

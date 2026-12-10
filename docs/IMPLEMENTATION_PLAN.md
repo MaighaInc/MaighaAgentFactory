@@ -236,6 +236,9 @@ Acceptance: the architecture and supporting documents describe the implemented p
 | 11.4 | Write the workflow design document | Done |
 | 11.5 | Write the security model document | Done |
 | 11.6 | Write the troubleshooting document | Done |
+| 11.7 | Write the changelog | Done |
+
+Milestone 11 acceptance passed: the architecture and supporting documents describe the implemented platform.
 
 Planned work: architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog.
 

@@ -1320,4 +1320,18 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 11.6: Write the troubleshooting document` (`854cc1b`).
+
+## TASK 11.7 — Write the changelog
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Recorded the implemented platform changes in `docs/CHANGELOG.md` for version `0.1.0`. The changelog covers foundation, project management, agents, orchestration, dashboard integration, GitHub and deployment, multiple projects, documentation, and current limits. The README links to the changelog.
+- Evidence: `docs/CHANGELOG.md` exists and names version `0.1.0`, which matches `package.json`. It records Hello Maigha AI Factory, `feature/generated-application`, `MAX_CONCURRENT_WORKFLOWS`, the mock provider, ports 3800, 3801, and 3804, and the Architect, Developer, QA, and DevOps agents. It records that LangGraph.js is not introduced and that containers are started through the Docker CLI, which matches `docs/TECHNOLOGY_DECISIONS.md`. The architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog documents exist. The architecture and workflow design documents list `TASK_CREATED`, `ARCHITECTURE`, `DEVELOPMENT`, `TESTING`, `DOCKER_BUILD`, `CONTAINER_TEST`, `HUMAN_APPROVAL`, `DEPLOYMENT`, and `COMPLETED`. The README links to those documents. `npm run typecheck` passed. `npm test` passed 189 of 189 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. Milestone 11 acceptance passed: the architecture and supporting documents describe the implemented platform.
+- Files changed:
+  - `docs/CHANGELOG.md`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
