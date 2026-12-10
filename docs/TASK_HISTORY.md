@@ -2120,4 +2120,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `7bb4a39`.
+
+## TASK 12.39 — Show whether a selected workflow is completed on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows whether a selected project task workflow is completed, including the current state, whether the workflow has reached `COMPLETED`, the approval status, whether human intervention is required, and whether the stage timed out. A workflow in `DEPLOYMENT` is not completed. A task without a workflow reports that a workflow must be created first. The completed status can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view whether the workflow is completed.` before a task was selected. `Workflow completed check created` (`f5d71540-a4e6-459f-be4c-b376e780fb8d`, task `7aadf8a5-0e99-495b-acac-f3a6f583189a`, workflow `3f86bc69-69c4-4e4d-9d01-8a3fc3275d3b`) showed state `TASK_CREATED`, Not completed, Is completed No, approval Not requested, human intervention No, and timed out No. Refresh kept that status. `Workflow completed check advanced` (`385799b7-6f89-4574-ab6c-85fd0aafd2c9`, task `df0d71df-5ba7-4cb1-952c-8f10a8d25ef1`, workflow `afb28a8c-5ed1-465e-a6ed-22db2002baa7`) showed state `ARCHITECTURE`, Not completed, and Is completed No. `Workflow completed check pending` (`c1adcb4e-e4da-4c36-9d0c-e8f43e6e8d5e`, task `ef2fab61-9092-4628-9b00-1df88e35514f`, workflow `c7ea8942-44be-49c7-9af6-897d81f4b184`) showed state `HUMAN_APPROVAL`, Not completed, Is completed No, and approval Pending. `Workflow completed check deployment` (`d6046429-6e25-4854-a09d-68898ae1f86f`, task `25e8184b-8ae0-4516-b79a-03df8896e9f1`, workflow `abedb5e8-56be-44c6-81b6-8c9411fa2074`) showed state `DEPLOYMENT`, Not completed, Is completed No, and approval Approved. `Workflow completed check finished` (`3ee29cfc-17ff-414f-9266-344c50976cfd`, task `c81fb18f-1926-428d-939b-64774a071963`, workflow `21ae4c91-1dc8-4ad3-9820-235cd7bd7713`) showed state `COMPLETED`, Completed, Is completed Yes, approval Approved, human intervention No, and timed out No. `Workflow completed check rejected` (`0bb6916c-9eb0-4e09-bf6a-f94b83db4147`, task `e0a58a45-f9c7-45d5-8ea4-9420d14b02d5`, workflow `3beb3c02-8ca6-47c5-b8e7-dbcdfffc5c17`) showed state `HUMAN_APPROVAL`, Not completed, Is completed No, approval Rejected, and human intervention Yes. `Workflow completed check missing` showed `Create a workflow before viewing whether it is completed.`. `Workflow completed check refresh` (`08f41135-e165-4e17-b352-e77274145bdf`, task `8729e23e-d020-4936-a6af-47d8ad880ff3`, workflow `3094f2c8-a630-4c3b-9e3d-9b41df9beff9`) showed state `TASK_CREATED`, Not completed, and Is completed No, then state `COMPLETED`, Completed, Is completed Yes, and approval Approved after the workflow finished and the status was refreshed. `GET /workflows/3f86bc69-69c4-4e4d-9d01-8a3fc3275d3b` returned state `TASK_CREATED`. `GET /workflows/abedb5e8-56be-44c6-81b6-8c9411fa2074` returned state `DEPLOYMENT` and approvalStatus `approved`. `GET /workflows/21ae4c91-1dc8-4ad3-9820-235cd7bd7713` returned state `COMPLETED` and approvalStatus `approved`. `GET /workflows/3beb3c02-8ca6-47c5-b8e7-dbcdfffc5c17` returned state `HUMAN_APPROVAL`, approvalStatus `rejected`, and humanInterventionRequired true. `GET /workflows/3094f2c8-a630-4c3b-9e3d-9b41df9beff9` returned state `COMPLETED` and approvalStatus `approved`. Agents showed idle resource counts: Architect completed 110, Developer 69, QA 54, and DevOps 123. Projects listed isolated workspaces, and `GET /projects/3ee29cfc-17ff-414f-9266-344c50976cfd/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with the completed status, and the page had no horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 198 of 198, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowCompleted.ts`
+  - `apps/dashboard/src/workflowCompleted.test.ts`
+  - `apps/dashboard/src/WorkflowCompletedPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
