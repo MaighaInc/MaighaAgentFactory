@@ -12,6 +12,7 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.apiPort, 3800);
   assert.equal(config.databasePath, "data/factory.sqlite");
   assert.equal(config.workspaceRoot, "data/workspaces");
+  assert.equal(config.generatedAppPort, 3802);
   assert.equal(config.llmProvider, "mock");
   assert.equal(config.llmModel, "mock-model");
   assert.equal(config.llmApiKey, "");

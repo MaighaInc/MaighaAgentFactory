@@ -7,28 +7,28 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 4 — Developer Agent |
-| Last completed task | 4.3 — Integrate Git for generated project workspaces |
-| Next task | 4.4 — Run the generated Hello World application |
+| Last completed task | 4.4 — Run the generated Hello World application |
+| Next task | 5.1 — Create the QA Agent |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
 | Milestone 3 complete | Yes |
-| Milestone 4 complete | No |
-| Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801` |
+| Milestone 4 complete | Yes |
+| Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802` |
 | Health endpoint | `GET /health` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
 | LLM API | `GET /llm/status`, `POST /llm/complete` |
 | Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
-| Developer API | `POST /projects/:id/tasks/:taskId/developer`, `GET /projects/:id/tasks/:taskId/workspace` |
+| Developer API | `POST /projects/:id/tasks/:taskId/developer`, `GET /projects/:id/tasks/:taskId/workspace`, `POST /projects/:id/tasks/:taskId/run` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application` |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 4.3 Git integration for generated workspaces |
+| Uncommitted work | TASK 4.4 generated Hello World application run |
 
 ## Completed
 
@@ -51,6 +51,7 @@ Last updated: 2026-12-10
 - TASK 4.1 created the Developer Agent, which reads stored architecture and generates source files and package configuration.
 - TASK 4.2 saves generated code into an isolated workspace for each project task.
 - TASK 4.3 initializes Git in each generated workspace and commits the generated source on a feature branch.
+- TASK 4.4 runs the generated Hello World application and checks that it displays Hello Maigha AI Factory.
 
 ## In progress
 
@@ -58,11 +59,11 @@ None.
 
 ## Next
 
-TASK 4.4 will run the generated Hello World application. It starts only after confirmation.
+TASK 5.1 will create the QA Agent. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 4.3: Integrate Git for generated project workspaces`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 4.4: Run the generated Hello World application`.
 
 ## Environment recorded on 2026-12-10
 
@@ -83,7 +84,7 @@ Commit messages use the task number and describe what the commit contains, for e
 | ID | Issue | Status |
 |---|---|---|
 | ENV-001 | No process-level LLM API key is set. Required before a real model call. The mock provider works without a key. | Open, deferred |
-| ENV-002 | API port 3800 and dashboard port 3801 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
+| ENV-002 | API port 3800, dashboard port 3801, and generated application port 3802 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
 | ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, architect output, and reopen checks passed on Node v22.13.0. | Open, watch |
 | DOC-001 | Architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog documents are not written yet. | Open |
@@ -103,13 +104,14 @@ npm run build
 npm start
 ```
 
-Submit a requirement, run the Developer Agent, then inspect the generated workspace repository:
+Submit a requirement, generate the application, then run it:
 
 ```powershell
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/developer
-git -C data/workspaces/PROJECT_ID/TASK_ID log -1 --oneline
-git -C data/workspaces/PROJECT_ID/TASK_ID branch --show-current
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/run
 ```
+
+The generated application listens on `127.0.0.1:3802` during the run and is stopped afterward.
 
 In a second PowerShell window:
 

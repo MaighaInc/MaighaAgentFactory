@@ -3,11 +3,29 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import type { AddressInfo } from "node:net";
+import { createServer as createNetServer, type AddressInfo } from "node:net";
 import { loadConfig } from "./config.js";
 import { createLogger } from "./logger.js";
 import { openProjectStore, type ProjectStore } from "./projects/store.js";
 import { startFactoryServer } from "./server.js";
+
+async function freePort(): Promise<number> {
+  const server = createNetServer();
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", () => resolve());
+  });
+  const address = server.address() as AddressInfo;
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve();
+    });
+  });
+  return address.port;
+}
 
 async function withServer(
   run: (baseUrl: string, workspaceRoot: string) => Promise<void>,
@@ -20,6 +38,7 @@ async function withServer(
     API_HOST: "127.0.0.1",
     API_PORT: "3800",
     WORKSPACE_ROOT: workspaceRoot,
+    GENERATED_APP_PORT: String(await freePort()),
   });
   const logger = createLogger(config.logLevel);
   const projects: ProjectStore = openProjectStore(":memory:");
@@ -481,6 +500,73 @@ test("POST developer generates files from stored architecture", async () => {
     assert.equal(workspaceResponse.status, 200);
     assert.equal(workspace.files.some((file) => file.path === "package.json"), true);
     assert.equal(workspace.files.some((file) => file.content.includes("Hello Maigha AI Factory")), true);
+  });
+});
+
+test("POST run starts the generated Hello World application", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const developerResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+      { method: "POST" },
+    );
+    assert.equal(developerResponse.status, 200);
+
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/run`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as {
+      statusCode: number;
+      body: string;
+      greetingFound: boolean;
+      stopped: boolean;
+    };
+
+    assert.equal(response.status, 200);
+    assert.equal(body.statusCode, 200);
+    assert.equal(body.greetingFound, true);
+    assert.equal(body.body.includes("Hello Maigha AI Factory"), true);
+    assert.equal(body.stopped, true);
+  });
+});
+
+test("POST run returns 404 when the workspace is missing", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/run`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
   });
 });
 

@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 4 is in progress. The Developer Agent generates source files, saves them into an isolated workspace, and commits them on `feature/generated-application`.
+Milestone 4 is complete. The Developer Agent generates a Hello World application, saves it into an isolated workspace, commits it on `feature/generated-application`, and can run it to confirm it displays Hello Maigha AI Factory.
 
 See:
 
@@ -84,7 +84,10 @@ The response includes generated files such as `package.json` and `server.js`. Th
 
 ```powershell
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workspace
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/run
 ```
+
+The run starts the generated application on `127.0.0.1:3802`, or on `GENERATED_APP_PORT` when that value is set, checks the response, and stops the process.
 
 ## Run the dashboard
 
@@ -113,7 +116,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 4.3: Integrate Git for generated project workspaces
+TASK 4.4: Run the generated Hello World application
 
-Initialize Git in each generated workspace and commit the source on a feature branch.
+Start the generated application, confirm it displays Hello Maigha AI Factory, and stop it.
 ```

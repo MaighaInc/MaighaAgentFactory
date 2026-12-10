@@ -381,4 +381,26 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 4.3: Integrate Git for generated project workspaces` (`7397f34`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 4.4 — Run the generated Hello World application
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a run endpoint that starts the generated application from its workspace, checks the HTTP response, and stops the process. Generated applications listen on port 3802 by default.
+- Evidence: `npm run typecheck` passed. `npm test` passed 48 of 48 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. After generating the Hello World application, `POST` run returned HTTP 200 on port 3802 with status 200 and body `<!doctype html><html><body><h1>Hello Maigha AI Factory</h1></body></html>`. The greeting was found, and the process was stopped. Port 3802 was free afterward. A missing task run returned HTTP 404. `GET /health` still returned status `ok`.
+- Files changed:
+  - `.env.example`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/llm/mock-provider.ts`
+  - `src/projects/run-workspace.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+  - `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`
+- Milestone 4 is complete.
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

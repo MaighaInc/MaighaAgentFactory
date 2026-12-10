@@ -15,7 +15,9 @@ import {
 } from "./projects/requirement-validation.js";
 import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./projects/task-validation.js";
 import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
-import { listWorkspaceFiles, writeWorkspaceFiles } from "./projects/workspace.js";
+import { runWorkspaceApplication } from "./projects/run-workspace.js";
+import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
+import { existsSync } from "node:fs";
 import { commitWorkspaceFiles } from "./projects/workspace-git.js";
 
 type Logger = ReturnType<typeof createLogger>;
@@ -268,6 +270,33 @@ async function handleRequest(
         return;
       }
       sendJson(response, 200, workspace);
+      return;
+    }
+
+    const runMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/run$/.exec(url.pathname);
+    if (method === "POST" && runMatch?.[1] && runMatch[2]) {
+      const projectId = decodeURIComponent(runMatch[1]);
+      const taskId = decodeURIComponent(runMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      const workspacePath = workspacePathFor(config.workspaceRoot, project.id, task.id);
+      if (!existsSync(workspacePath)) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      try {
+        const result = await runWorkspaceApplication(workspacePath, config.generatedAppPort);
+        sendJson(response, result.greetingFound && result.statusCode === 200 ? 200 : 502, result);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Generated application failed to run.";
+        sendJson(response, 502, { error: "run_failed", message });
+      }
       return;
     }
 
