@@ -971,4 +971,26 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 9.1: Integrate GitHub repositories` (`c08024d`). The verification API was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 9.2 — Publish generated work on a feature branch
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Published generated task work to the linked GitHub repository on `feature/<taskId>`. The local workspace remains on `feature/generated-application`. `POST /projects/:id/tasks/:taskId/github/branch` pushes the current HEAD and stores the branch, commit, and remote URL. `GET /projects/:id/tasks/:taskId/github/branch` returns that record. The token is not stored in the remote URL. An unlinked project returns `github_not_linked`. A task without a generated workspace returns `workspace_required`. A task that has not been published returns `branch_not_published`. Pull requests are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 145 of 145 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. Publishing before a repository link returned HTTP 409 with `github_not_linked`. Project `32948576-18f3-44b4-b715-2e6c341c9e50` was linked to private repository `MaighaInc/maigha-factory-task-91-verify`. Publishing before the workspace existed returned HTTP 409 with `workspace_required`. After the Developer Agent succeeded, GET before publish returned HTTP 404 with `branch_not_published`. The first HTTPS push used bearer authentication and returned HTTP 502 with `github_push_failed` because GitHub rejected the credentials. Push authentication was changed to HTTPS basic credentials with `x-access-token`, and the API was restarted. Publishing task `1bcb90b9-c0a1-450c-9b75-3d542ea3ac6a` then returned HTTP 200 with branch `feature/1bcb90b9-c0a1-450c-9b75-3d542ea3ac6a`, commit `0ffe942bad1b721f97b97e7711962a7be141c119`, and remote URL `https://github.com/MaighaInc/maigha-factory-task-91-verify.git`. GET returned the same stored record. GitHub reported that branch at the same commit, and `server.js` on that branch contains `Hello Maigha AI Factory`. The repository remained private with default branch `main`. After restart, the stored branch record was still returned and did not include a token. `GET /health` returned status `ok`. `GET /github/status` returned tokenConfigured `true` and ready `true`, with no token field. The private verification repository and its published branch remain because the GitHub login cannot delete repositories.
+- Files changed:
+  - `.env.example`
+  - `package.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/projects/store.ts`
+  - `src/projects/workspace-git.ts`
+  - `src/projects/workspace-branch.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API was stopped afterward, and the verification database and workspace were removed.

@@ -21,6 +21,7 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.githubToken, "");
   assert.equal(config.githubOwner, "MaighaInc");
   assert.equal(config.githubApiUrl, "https://api.github.com");
+  assert.equal(config.githubGitBaseUrl, "https://github.com");
 });
 
 test("loadConfig reads GitHub settings", () => {

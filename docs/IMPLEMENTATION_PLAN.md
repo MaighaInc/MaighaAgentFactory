@@ -195,6 +195,7 @@ Acceptance: the platform can deliver a complete, tested application through an a
 | Task | Name | Status |
 |---|---|---|
 | 9.1 | Integrate GitHub repositories | Done |
+| 9.2 | Publish generated work on a feature branch | Done |
 
 Planned work: GitHub repository integration, feature branches, pull requests, Docker registry support, staging deployment, deployment verification, deployment history.
 

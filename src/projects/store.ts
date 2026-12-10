@@ -139,6 +139,26 @@ interface ProjectRepositoryRow {
   updated_at: string;
 }
 
+export interface TaskBranchRecord {
+  projectId: string;
+  taskId: string;
+  branch: string;
+  commit: string;
+  remoteUrl: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface TaskBranchRow {
+  project_id: string;
+  task_id: string;
+  branch: string;
+  commit_sha: string;
+  remote_url: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ProjectStore {
   createProject(input: CreateProjectInput): ProjectRecord;
   listProjects(): ProjectRecord[];
@@ -173,6 +193,12 @@ export interface ProjectStore {
     repository: Omit<ProjectRepositoryRecord, "projectId" | "createdAt" | "updatedAt">,
   ): ProjectRepositoryRecord | undefined;
   getProjectRepository(projectId: string): ProjectRepositoryRecord | undefined;
+  saveTaskBranch(
+    projectId: string,
+    taskId: string,
+    branch: Omit<TaskBranchRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+  ): TaskBranchRecord | undefined;
+  getTaskBranch(taskId: string): TaskBranchRecord | undefined;
   close(): void;
 }
 
@@ -285,6 +311,16 @@ export function openProjectStore(databasePath: string): ProjectStore {
       to_state TEXT NOT NULL,
       detail TEXT NOT NULL,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS task_branches (
+      task_id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      branch TEXT NOT NULL,
+      commit_sha TEXT NOT NULL,
+      remote_url TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS project_repositories (
@@ -432,6 +468,31 @@ export function openProjectStore(databasePath: string): ProjectStore {
     FROM project_repositories
     WHERE project_id = ?
   `);
+
+  const upsertTaskBranch = database.prepare(`
+    INSERT INTO task_branches (task_id, project_id, branch, commit_sha, remote_url, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(task_id) DO UPDATE SET
+      branch = excluded.branch,
+      commit_sha = excluded.commit_sha,
+      remote_url = excluded.remote_url,
+      updated_at = excluded.updated_at
+  `);
+  const selectTaskBranch = database.prepare(`
+    SELECT project_id, task_id, branch, commit_sha, remote_url, created_at, updated_at
+    FROM task_branches
+    WHERE task_id = ?
+  `);
+
+  const mapTaskBranch = (row: TaskBranchRow): TaskBranchRecord => ({
+    projectId: row.project_id,
+    taskId: row.task_id,
+    branch: row.branch,
+    commit: row.commit_sha,
+    remoteUrl: row.remote_url,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
 
   const mapProjectRepository = (row: ProjectRepositoryRow): ProjectRepositoryRecord => ({
     projectId: row.project_id,
@@ -768,6 +829,33 @@ export function openProjectStore(databasePath: string): ProjectStore {
     getProjectRepository(projectId: string): ProjectRepositoryRecord | undefined {
       const row = selectProjectRepository.get(projectId) as unknown as ProjectRepositoryRow | undefined;
       return row ? mapProjectRepository(row) : undefined;
+    },
+    saveTaskBranch(
+      projectId: string,
+      taskId: string,
+      branch: Omit<TaskBranchRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+    ): TaskBranchRecord | undefined {
+      const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
+      if (!task || task.project_id !== projectId) {
+        return undefined;
+      }
+      const existing = selectTaskBranch.get(taskId) as unknown as TaskBranchRow | undefined;
+      const now = new Date().toISOString();
+      upsertTaskBranch.run(
+        taskId,
+        projectId,
+        branch.branch,
+        branch.commit,
+        branch.remoteUrl,
+        existing?.created_at ?? now,
+        now,
+      );
+      const stored = selectTaskBranch.get(taskId) as unknown as TaskBranchRow | undefined;
+      return stored ? mapTaskBranch(stored) : undefined;
+    },
+    getTaskBranch(taskId: string): TaskBranchRecord | undefined {
+      const row = selectTaskBranch.get(taskId) as unknown as TaskBranchRow | undefined;
+      return row ? mapTaskBranch(row) : undefined;
     },
     listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
       return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({

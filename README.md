@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project.
+The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project and publish generated work on a feature branch.
 
 ## Current position
 
-Milestone 9 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, and creates a private repository for a project. Feature branches and pull requests are left for a later task.
+Milestone 9 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, and publishes generated work to `feature/<taskId>` on the linked repository. Pull requests are left for a later task.
 
 See:
 
@@ -271,7 +271,16 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/github
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/github/create -ContentType "application/json" -Body '{"name":"hello-factory","private":true}'
 ```
 
-`GITHUB_TOKEN` or `GH_TOKEN` authenticates GitHub requests. `GITHUB_OWNER` defaults to `MaighaInc`, and `GITHUB_API_URL` defaults to `https://api.github.com`. Status responses do not include the token. A created repository is private unless `private` is set to false. Feature branch publishing is left for a later task.
+`GITHUB_TOKEN` or `GH_TOKEN` authenticates GitHub requests. `GITHUB_OWNER` defaults to `MaighaInc`, `GITHUB_API_URL` defaults to `https://api.github.com`, and `GITHUB_GIT_BASE_URL` defaults to `https://github.com`. Status responses do not include the token. A created repository is private unless `private` is set to false.
+
+Publish generated work to a feature branch on the linked repository:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/branch
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/branch
+```
+
+The local workspace stays on `feature/generated-application`. The remote branch is `feature/<taskId>`, and the stored record includes the branch name, commit, and remote URL. The token is not stored in the remote URL. Pull requests are left for a later task.
 
 ## Run the dashboard
 
@@ -300,7 +309,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 9.1: Integrate GitHub repositories
+TASK 9.2: Publish generated work on a feature branch
 
-Link an existing GitHub repository to a project and create a repository for a project.
+Publish a generated task workspace to the linked GitHub repository on a feature branch.
 ```

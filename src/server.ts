@@ -48,7 +48,7 @@ import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { commitWorkspaceFiles } from "./projects/workspace-git.js";
+import { commitWorkspaceFiles, featureBranchForTask, publishWorkspaceBranch } from "./projects/workspace-git.js";
 
 type Logger = ReturnType<typeof createLogger>;
 
@@ -1431,6 +1431,70 @@ async function handleRequest(
 
     if (method === "GET" && url.pathname === "/github/repositories") {
       sendJson(response, 200, { repositories: await listGithubRepositories(config) });
+      return;
+    }
+
+    const taskGithubBranchMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/github\/branch$/.exec(url.pathname);
+    if (taskGithubBranchMatch?.[1] && taskGithubBranchMatch[2] && (method === "GET" || method === "POST")) {
+      const projectId = decodeURIComponent(taskGithubBranchMatch[1]);
+      const taskId = decodeURIComponent(taskGithubBranchMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      if (method === "GET") {
+        const published = projects.getTaskBranch(taskId);
+        if (!published || published.projectId !== projectId) {
+          sendJson(response, 404, { error: "branch_not_published" });
+          return;
+        }
+        sendJson(response, 200, published);
+        return;
+      }
+      const repository = projects.getProjectRepository(projectId);
+      if (!repository) {
+        sendJson(response, 409, {
+          error: "github_not_linked",
+          message: "Link a GitHub repository before publishing a feature branch.",
+        });
+        return;
+      }
+      if (config.githubToken === "" && config.githubGitBaseUrl.startsWith("https://")) {
+        sendJson(response, 503, { error: "github_unavailable", message: "A GitHub token is required." });
+        return;
+      }
+      const workspacePath = workspacePathFor(config.workspaceRoot, projectId, taskId);
+      if (!existsSync(join(workspacePath, ".git"))) {
+        sendJson(response, 409, {
+          error: "workspace_required",
+          message: "A generated workspace with committed files is required.",
+        });
+        return;
+      }
+      const remoteUrl = `${config.githubGitBaseUrl}/${repository.owner}/${repository.name}.git`;
+      try {
+        const published = publishWorkspaceBranch(
+          workspacePath,
+          remoteUrl,
+          featureBranchForTask(taskId),
+          config.githubToken,
+        );
+        const stored = projects.saveTaskBranch(projectId, taskId, {
+          branch: published.branch,
+          commit: published.commit,
+          remoteUrl,
+        });
+        sendJson(response, 200, stored);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Feature branch could not be published.";
+        const code = message === "workspace_git_required" || message === "feature_branch_required" ? 409 : 502;
+        sendJson(response, code, {
+          error: code === 409 ? message : "github_push_failed",
+          message,
+        });
+      }
       return;
     }
 

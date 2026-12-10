@@ -20,6 +20,7 @@ export interface FactoryConfig {
   githubToken: string;
   githubOwner: string;
   githubApiUrl: string;
+  githubGitBaseUrl: string;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -117,6 +118,13 @@ function readGithubApiUrl(value: string | undefined): string {
   return apiUrl.replace(/\/$/, "");
 }
 
+function readGithubGitBaseUrl(value: string | undefined): string {
+  if (value === undefined || value === "") {
+    return "https://github.com";
+  }
+  return value.replace(/\/$/, "");
+}
+
 function readGithubOwner(value: string | undefined): string {
   if (value === undefined || value === "") {
     return "MaighaInc";
@@ -162,5 +170,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
           : "",
     githubOwner: readGithubOwner(env.GITHUB_OWNER),
     githubApiUrl: readGithubApiUrl(env.GITHUB_API_URL),
+    githubGitBaseUrl: readGithubGitBaseUrl(env.GITHUB_GIT_BASE_URL),
   };
 }
