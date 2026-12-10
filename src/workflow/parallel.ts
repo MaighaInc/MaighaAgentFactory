@@ -4,14 +4,42 @@ export function listRunningWorkflows(): string[] {
   return [...runningWorkflows];
 }
 
-export function beginWorkflowExecution(workflowIds: string[]): boolean {
+export function workflowExecutionBlock(
+  workflowIds: string[],
+  maxConcurrent: number,
+): "already_running" | "limit_reached" | null {
   if (workflowIds.some((workflowId) => runningWorkflows.has(workflowId))) {
+    return "already_running";
+  }
+  if (runningWorkflows.size + workflowIds.length > maxConcurrent) {
+    return "limit_reached";
+  }
+  return null;
+}
+
+export function beginWorkflowExecution(workflowIds: string[], maxConcurrent = Number.POSITIVE_INFINITY): boolean {
+  if (workflowExecutionBlock(workflowIds, maxConcurrent) !== null) {
     return false;
   }
   for (const workflowId of workflowIds) {
     runningWorkflows.add(workflowId);
   }
   return true;
+}
+
+export function concurrencyStatus(maxConcurrent: number): {
+  maxConcurrent: number;
+  running: number;
+  available: number;
+  workflowIds: string[];
+} {
+  const workflowIds = listRunningWorkflows();
+  return {
+    maxConcurrent,
+    running: workflowIds.length,
+    available: Math.max(0, maxConcurrent - workflowIds.length),
+    workflowIds,
+  };
 }
 
 export function endWorkflowExecution(workflowIds: string[]): void {

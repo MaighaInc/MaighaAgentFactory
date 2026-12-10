@@ -37,9 +37,11 @@ import { approvalBlocksAdvance } from "./workflow/approval.js";
 import { executeWorkflow } from "./workflow/execute.js";
 import {
   beginWorkflowExecution,
+  concurrencyStatus,
   endWorkflowExecution,
   listRunningWorkflows,
   parseWorkflowIds,
+  workflowExecutionBlock,
 } from "./workflow/parallel.js";
 import { parseQueueProcessAll, parseQueueWorkflowIds, processWorkflowQueue } from "./workflow/queue.js";
 import {
@@ -529,6 +531,14 @@ async function handleRequest(
         });
         return;
       }
+      if (processed.blocked === "limit_reached") {
+        sendJson(response, 409, {
+          error: "concurrency_limit_reached",
+          message: "The concurrent workflow limit is reached.",
+          processed: processed.processed,
+        });
+        return;
+      }
       if (processed.blocked === "execution_in_progress") {
         sendJson(response, 409, {
           error: "execution_in_progress",
@@ -553,6 +563,11 @@ async function handleRequest(
         return;
       }
       sendJson(response, 200, item);
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/workflows/concurrency") {
+      sendJson(response, 200, concurrencyStatus(config.maxConcurrentWorkflows));
       return;
     }
 
@@ -590,7 +605,15 @@ async function handleRequest(
         ready.push(current);
       }
 
-      if (!beginWorkflowExecution(workflowIds)) {
+      const parallelBlock = workflowExecutionBlock(workflowIds, config.maxConcurrentWorkflows);
+      if (parallelBlock === "limit_reached") {
+        sendJson(response, 409, {
+          error: "concurrency_limit_reached",
+          message: "The concurrent workflow limit is reached.",
+        });
+        return;
+      }
+      if (parallelBlock === "already_running" || !beginWorkflowExecution(workflowIds, config.maxConcurrentWorkflows)) {
         sendJson(response, 409, {
           error: "execution_in_progress",
           message: "A workflow is already executing.",
@@ -628,7 +651,16 @@ async function handleRequest(
         });
         return;
       }
-      if (!beginWorkflowExecution([current.id])) {
+      const singleBlock = workflowExecutionBlock([current.id], config.maxConcurrentWorkflows);
+      if (singleBlock === "limit_reached") {
+        sendJson(response, 409, {
+          error: "concurrency_limit_reached",
+          message: "The concurrent workflow limit is reached.",
+          workflow: current,
+        });
+        return;
+      }
+      if (singleBlock === "already_running" || !beginWorkflowExecution([current.id], config.maxConcurrentWorkflows)) {
         sendJson(response, 409, {
           error: "execution_in_progress",
           message: "The workflow is already executing.",

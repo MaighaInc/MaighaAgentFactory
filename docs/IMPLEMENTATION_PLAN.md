@@ -216,6 +216,7 @@ Acceptance: Maigha Agent Factory can manage multiple software development projec
 | 10.2 | Add parallel task execution | Done |
 | 10.3 | Add agent resource management | Done |
 | 10.4 | Add an execution queue | Done |
+| 10.5 | Add concurrency controls | Done |
 
 Planned work: multiple project workspaces, parallel task execution, agent resource management, execution queue, concurrency controls, cost and token monitoring, agent performance metrics.
 

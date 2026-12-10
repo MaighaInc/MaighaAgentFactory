@@ -1,7 +1,7 @@
 import type { FactoryConfig } from "../config.js";
 import type { ProjectStore, WorkflowQueueRecord } from "../projects/store.js";
 import { executeWorkflow } from "./execute.js";
-import { beginWorkflowExecution, endWorkflowExecution } from "./parallel.js";
+import { beginWorkflowExecution, endWorkflowExecution, workflowExecutionBlock } from "./parallel.js";
 
 let processing = false;
 
@@ -33,7 +33,7 @@ export async function processWorkflowQueue(
   config: FactoryConfig,
   all: boolean,
 ): Promise<
-  | { blocked: "processing" | "execution_in_progress"; processed: WorkflowQueueRecord[] }
+  | { blocked: "processing" | "execution_in_progress" | "limit_reached"; processed: WorkflowQueueRecord[] }
   | { blocked: null; processed: WorkflowQueueRecord[] }
 > {
   if (processing || projects.hasRunningWorkflowQueueItem()) {
@@ -49,8 +49,12 @@ export async function processWorkflowQueue(
         return { blocked: null, processed };
       }
 
+      const block = workflowExecutionBlock([next.workflowId], config.maxConcurrentWorkflows);
+      if (block === "limit_reached") {
+        return { blocked: "limit_reached", processed };
+      }
       const running = projects.markWorkflowQueueRunning(next.id) ?? next;
-      if (!beginWorkflowExecution([running.workflowId])) {
+      if (!beginWorkflowExecution([running.workflowId], config.maxConcurrentWorkflows)) {
         projects.markWorkflowQueueQueued(running.id);
         return { blocked: "execution_in_progress", processed };
       }

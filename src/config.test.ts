@@ -26,6 +26,16 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.dockerRegistryUsername, "");
   assert.equal(config.dockerRegistryPassword, "");
   assert.equal(config.stagingAppPort, 3804);
+  assert.equal(config.maxConcurrentWorkflows, 2);
+});
+
+test("loadConfig reads the concurrent workflow limit", () => {
+  const config = loadConfig({ MAX_CONCURRENT_WORKFLOWS: "1" });
+  assert.equal(config.maxConcurrentWorkflows, 1);
+});
+
+test("loadConfig rejects an invalid concurrent workflow limit", () => {
+  assert.throws(() => loadConfig({ MAX_CONCURRENT_WORKFLOWS: "0" }), /MAX_CONCURRENT_WORKFLOWS/);
 });
 
 test("loadConfig reads Docker registry settings", () => {

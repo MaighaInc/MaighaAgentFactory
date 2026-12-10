@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 10 — Multiple projects and parallel agents |
-| Last completed task | 10.4 — Add an execution queue |
-| Next task | 10.5 — Add concurrency controls |
+| Last completed task | 10.5 — Add concurrency controls |
+| Next task | 10.6 — Add cost and token monitoring |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -23,7 +23,7 @@ Last updated: 2026-12-10
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802`. Local Docker registry verification uses `127.0.0.1:3803`. Staging deployments use `127.0.0.1:3804` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id`, `GET /agents/resources`, `GET /agents/:id/resources` |
-| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover`, `GET /workflows/:id/approval`, `POST /workflows/:id/approve`, `POST /workflows/:id/reject`, `POST /workflows/:id/execute`, `POST /workflows/execute`, `GET /workflows/executions`, `POST /workflows/queue`, `GET /workflows/queue`, `GET /workflows/queue/:id`, `POST /workflows/queue/process` |
+| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover`, `GET /workflows/:id/approval`, `POST /workflows/:id/approve`, `POST /workflows/:id/reject`, `POST /workflows/:id/execute`, `POST /workflows/execute`, `GET /workflows/executions`, `POST /workflows/queue`, `GET /workflows/queue`, `GET /workflows/queue/:id`, `POST /workflows/queue/process`, `GET /workflows/concurrency` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id`, `GET /projects/:id/workspaces`, `GET /workspaces` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
@@ -40,7 +40,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 10.4 execution queue |
+| Uncommitted work | TASK 10.5 concurrency controls |
 
 ## Completed
 
@@ -107,6 +107,7 @@ Last updated: 2026-12-10
 - TASK 10.2 executes workflows for multiple projects in parallel.
 - TASK 10.3 tracks agent resource allocations while agents run and reports idle, busy, and completed usage.
 - TASK 10.4 queues workflow executions and processes them in submission order.
+- TASK 10.5 limits concurrent workflow execution and rejects work that exceeds the configured limit.
 
 ## In progress
 
@@ -114,11 +115,11 @@ None.
 
 ## Next
 
-TASK 10.5 will add concurrency controls. It starts only after confirmation.
+TASK 10.6 will add cost and token monitoring. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 10.4: Add an execution queue`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 10.5: Add concurrency controls`.
 
 ## Environment recorded on 2026-12-10
 
@@ -271,6 +272,14 @@ curl -Method POST http://127.0.0.1:3800/workflows/queue/process
 ```
 
 Queued workflows stay queued until the queue is processed. Processing runs the next queued workflow, or the remaining queued workflows when `all` is true.
+
+Read concurrent workflow capacity:
+
+```powershell
+curl http://127.0.0.1:3800/workflows/concurrency
+```
+
+`MAX_CONCURRENT_WORKFLOWS` defaults to 2. Starting work that would exceed the limit returns `concurrency_limit_reached`. Queue processing that cannot start because the limit is reached leaves the item queued.
 
 In a second PowerShell window:
 

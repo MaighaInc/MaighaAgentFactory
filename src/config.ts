@@ -25,6 +25,7 @@ export interface FactoryConfig {
   dockerRegistryUsername: string;
   dockerRegistryPassword: string;
   stagingAppPort: number;
+  maxConcurrentWorkflows: number;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -39,6 +40,19 @@ function readLogLevel(value: string | undefined): LogLevel {
   }
 
   throw new Error(`Invalid LOG_LEVEL "${value}". Use debug, info, warn, or error.`);
+}
+
+function readConcurrency(value: string | undefined): number {
+  if (value === undefined || value === "") {
+    return 2;
+  }
+
+  const limit = Number(value);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 32) {
+    throw new Error(`Invalid MAX_CONCURRENT_WORKFLOWS "${value}". Use an integer from 1 to 32.`);
+  }
+
+  return limit;
 }
 
 function readPort(value: string | undefined, fallback: number): number {
@@ -191,5 +205,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
     dockerRegistryPassword:
       env.DOCKER_REGISTRY_PASSWORD && env.DOCKER_REGISTRY_PASSWORD !== "" ? env.DOCKER_REGISTRY_PASSWORD : "",
     stagingAppPort: readPort(env.STAGING_APP_PORT, 3804),
+    maxConcurrentWorkflows: readConcurrency(env.MAX_CONCURRENT_WORKFLOWS),
   };
 }

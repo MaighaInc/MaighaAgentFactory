@@ -1166,4 +1166,25 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 10.4: Add an execution queue` (`ed1506f`). The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
+
+## TASK 10.5 — Add concurrency controls
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Limited concurrent workflow execution. `MAX_CONCURRENT_WORKFLOWS` defaults to 2 and accepts an integer from 1 to 32. An invalid value is rejected when configuration loads. `GET /workflows/concurrency` returns `maxConcurrent`, `running`, `available`, and `workflowIds`. Starting work that would exceed the limit returns `concurrency_limit_reached`. A workflow that is already running still returns `execution_in_progress`. Queue processing that cannot start because the limit is reached leaves the item queued and returns `concurrency_limit_reached`. Cost and token monitoring is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 178 of 178 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. With `MAX_CONCURRENT_WORKFLOWS=1`, `GET /workflows/concurrency` returned maxConcurrent 1, running 0, and available 1. A parallel request for workflows `84c9a732-e538-4f2e-a51e-508004d81a84` and `ec809d3e-3ece-4d65-a788-b8e82ee45bf4` returned HTTP 409 with `concurrency_limit_reached`. While workflow `f966275a-2314-4c8d-be1b-ec620ead7dbd` was running, concurrency reported running 1, available 0, and that workflow id. Executing the same running workflow again returned HTTP 409 with `execution_in_progress`. Executing the second workflow returned HTTP 409 with `concurrency_limit_reached`. Queue item `ace59c83-17f9-437b-b52f-0cee6edaf011` was created as queued, and processing it while the first workflow was running returned HTTP 409 with `concurrency_limit_reached` and left the item queued. The second workflow stayed at `TASK_CREATED`. The first workflow finished with HTTP 200, status `waiting_for_approval`, and state `HUMAN_APPROVAL`. Concurrency then returned running 0 and available 1. Processing the queue completed the queued item with resultStatus `waiting_for_approval`, and the second workflow reached `HUMAN_APPROVAL` with approval `pending`. Concurrency returned running 0 afterward. `GET /health` returned status `ok`.
+- Files changed:
+  - `.env.example`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/workflow/parallel.ts`
+  - `src/workflow/parallel.test.ts`
+  - `src/workflow/queue.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.

@@ -2321,6 +2321,113 @@ async function createWorkflowAtApproval(baseUrl: string): Promise<string> {
   return created.id;
 }
 
+test("workflow execution respects the concurrent workflow limit", async () => {
+  await withServer(
+    async (baseUrl) => {
+      const createReadyWorkflow = async (name: string) => {
+        const projectResponse = await fetch(`${baseUrl}/projects`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name,
+            description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+          }),
+        });
+        const project = (await projectResponse.json()) as { id: string };
+        const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+          }),
+        });
+        const submitted = (await requirementResponse.json()) as { task: { id: string } };
+        const workflowResponse = await fetch(
+          `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workflow`,
+          { method: "POST" },
+        );
+        const workflow = (await workflowResponse.json()) as { id: string };
+        return { taskId: submitted.task.id, workflowId: workflow.id };
+      };
+
+      const idleResponse = await fetch(`${baseUrl}/workflows/concurrency`);
+      const idle = (await idleResponse.json()) as { maxConcurrent: number; running: number; available: number };
+      assert.equal(idleResponse.status, 200);
+      assert.equal(idle.maxConcurrent, 1);
+      assert.equal(idle.running, 0);
+      assert.equal(idle.available, 1);
+
+      const first = await createReadyWorkflow("Hello Factory Concurrency One");
+      const second = await createReadyWorkflow("Hello Factory Concurrency Two");
+      const third = await createReadyWorkflow("Hello Factory Concurrency Three");
+
+      const limitedResponse = await fetch(`${baseUrl}/workflows/execute`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ workflowIds: [second.workflowId, third.workflowId] }),
+      });
+      const limited = (await limitedResponse.json()) as { error: string };
+      assert.equal(limitedResponse.status, 409);
+      assert.equal(limited.error, "concurrency_limit_reached");
+
+      const firstPromise = fetch(`${baseUrl}/workflows/${first.workflowId}/execute`, { method: "POST" });
+      let sawRunning = false;
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const statusResponse = await fetch(`${baseUrl}/workflows/concurrency`);
+        const status = (await statusResponse.json()) as { running: number; available: number; workflowIds: string[] };
+        if (status.running === 1 && status.available === 0 && status.workflowIds.includes(first.workflowId)) {
+          sawRunning = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      assert.equal(sawRunning, true);
+
+      const blockedResponse = await fetch(`${baseUrl}/workflows/${second.workflowId}/execute`, { method: "POST" });
+      const blocked = (await blockedResponse.json()) as { error: string };
+      assert.equal(blockedResponse.status, 409);
+      assert.equal(blocked.error, "concurrency_limit_reached");
+
+      const queueResponse = await fetch(`${baseUrl}/workflows/queue`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ workflowId: second.workflowId }),
+      });
+      assert.equal(queueResponse.status, 201);
+      const queueBlockedResponse = await fetch(`${baseUrl}/workflows/queue/process`, { method: "POST" });
+      const queueBlocked = (await queueBlockedResponse.json()) as { error: string };
+      assert.equal(queueBlockedResponse.status, 409);
+      assert.equal(queueBlocked.error, "concurrency_limit_reached");
+      const queuedResponse = await fetch(`${baseUrl}/workflows/queue`);
+      const queued = (await queuedResponse.json()) as { items: Array<{ workflowId: string; status: string }> };
+      assert.equal(queued.items.find((item) => item.workflowId === second.workflowId)?.status, "queued");
+
+      const firstResponse = await firstPromise;
+      assert.equal(firstResponse.status, 200);
+
+      const afterResponse = await fetch(`${baseUrl}/workflows/concurrency`);
+      const after = (await afterResponse.json()) as { running: number; available: number };
+      assert.equal(after.running, 0);
+      assert.equal(after.available, 1);
+
+      const processedResponse = await fetch(`${baseUrl}/workflows/queue/process`, { method: "POST" });
+      const processed = (await processedResponse.json()) as {
+        processed: Array<{ workflowId: string; status: string }>;
+      };
+      assert.equal(processedResponse.status, 200);
+      assert.equal(processed.processed[0]?.workflowId, second.workflowId);
+      assert.equal(processed.processed[0]?.status, "completed");
+
+      await removeWorkspaceContainer(containerNameFor(first.taskId));
+      await removeWorkspaceContainer(containerNameFor(second.taskId));
+      await removeWorkspaceImage(`maigha-factory-${first.taskId.toLowerCase()}:latest`);
+      await removeWorkspaceImage(`maigha-factory-${second.taskId.toLowerCase()}:latest`);
+    },
+    "300000",
+    { MAX_CONCURRENT_WORKFLOWS: "1" },
+  );
+});
+
 test("POST workflow queue runs queued workflows in submission order", async () => {
   await withServer(async (baseUrl) => {
     const createReadyWorkflow = async (name: string) => {
