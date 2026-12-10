@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health from the factory API.
+The dashboard displays backend health from the factory API. Projects can be created and stored through the API.
 
 ## Current position
 
-Milestone 1 is complete. The dashboard shows backend health when both the API and dashboard are running.
+Milestone 2 is in progress. Projects persist in SQLite. Dashboard project management has not started.
 
 See:
 
@@ -37,6 +37,15 @@ The API listens on `http://127.0.0.1:3800`.
 curl http://127.0.0.1:3800/health
 ```
 
+Create a project:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects -ContentType "application/json" -Body '{"name":"Hello Factory","description":"Build a Hello World web application."}'
+curl http://127.0.0.1:3800/projects
+```
+
+Projects are stored in `data/factory.sqlite` unless `DATABASE_PATH` is set.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -62,7 +71,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 1.3: Connect the dashboard to backend health
+TASK 2.1: Create and persist software projects
 
-Display API health on the dashboard, including refresh, unavailable, and recovery states.
+Add SQLite project storage and API endpoints to create, list, and view projects.
 ```

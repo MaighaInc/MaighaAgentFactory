@@ -176,4 +176,27 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Milestone 1 is complete.
-- Note: Not committed. Waiting for the requested commit. Verification servers were stopped afterward.
+- Note: Committed as `TASK 1.3: Connect the dashboard to backend health` (`b8c692b`). Verification servers were stopped afterward.
+
+## TASK 2.1 — Create and persist software projects
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added SQLite project persistence and REST endpoints to create, list, and view projects. The dashboard does not manage projects yet.
+- Evidence: `npm test` passed 12 of 12 tests. `POST /projects` returned HTTP 201 for `Hello Factory`. An empty name returned HTTP 400. `GET /projects` listed the created project. `GET /projects/:id` returned the project, and an unknown id returned HTTP 404. After the API restarted, the same project was still listed and retrievable. `GET /health` still returned status `ok`.
+- Files changed:
+  - `.env.example`
+  - `package.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/index.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/projects/validation.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database was removed.

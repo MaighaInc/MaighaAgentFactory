@@ -6,6 +6,7 @@ export interface FactoryConfig {
   factoryName: string;
   apiHost: string;
   apiPort: number;
+  databasePath: string;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -45,5 +46,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
         : "Maigha AI Agent Factory",
     apiHost: env.API_HOST && env.API_HOST !== "" ? env.API_HOST : "127.0.0.1",
     apiPort: readPort(env.API_PORT, 3800),
+    databasePath:
+      env.DATABASE_PATH && env.DATABASE_PATH !== "" ? env.DATABASE_PATH : "data/factory.sqlite",
   };
 }

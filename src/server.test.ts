@@ -3,6 +3,7 @@ import test from "node:test";
 import type { AddressInfo } from "node:net";
 import { loadConfig } from "./config.js";
 import { createLogger } from "./logger.js";
+import { openProjectStore, type ProjectStore } from "./projects/store.js";
 import { startFactoryServer } from "./server.js";
 
 async function withServer(
@@ -16,7 +17,8 @@ async function withServer(
     API_PORT: "3800",
   });
   const logger = createLogger(config.logLevel);
-  const server = await startFactoryServer(config, logger, 0);
+  const projects: ProjectStore = openProjectStore(":memory:");
+  const server = await startFactoryServer(config, logger, projects, 0);
 
   try {
     const address = server.address() as AddressInfo;
@@ -31,6 +33,7 @@ async function withServer(
         resolve();
       });
     });
+    projects.close();
   }
 }
 
@@ -50,6 +53,65 @@ test("GET /health returns ok status", async () => {
     assert.equal(body.service, "maigha-agent-factory");
     assert.equal(body.factoryName, "Factory Test");
     assert.equal(Number.isNaN(Date.parse(body.time)), false);
+  });
+});
+
+test("POST /projects creates a project and GET /projects lists it", async () => {
+  await withServer(async (baseUrl) => {
+    const createdResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application.",
+      }),
+    });
+    const created = (await createdResponse.json()) as {
+      id: string;
+      name: string;
+      description: string;
+      status: string;
+    };
+
+    assert.equal(createdResponse.status, 201);
+    assert.equal(created.name, "Hello Factory");
+    assert.equal(created.status, "draft");
+
+    const listResponse = await fetch(`${baseUrl}/projects`);
+    const list = (await listResponse.json()) as { projects: Array<{ id: string }> };
+    assert.equal(listResponse.status, 200);
+    assert.equal(list.projects.length, 1);
+    assert.equal(list.projects[0]?.id, created.id);
+
+    const detailResponse = await fetch(`${baseUrl}/projects/${created.id}`);
+    const detail = (await detailResponse.json()) as { id: string; description: string };
+    assert.equal(detailResponse.status, 200);
+    assert.equal(detail.id, created.id);
+    assert.equal(detail.description, "Build a Hello World web application.");
+  });
+});
+
+test("POST /projects rejects a missing name", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ description: "No name" }),
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 400);
+    assert.equal(body.error, "invalid_project");
+  });
+});
+
+test("GET /projects/:id returns 404 for an unknown project", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/projects/missing-project`);
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
   });
 });
 

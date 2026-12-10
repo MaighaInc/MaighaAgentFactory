@@ -1,10 +1,12 @@
 import { loadConfig } from "./config.js";
 import { createLogger } from "./logger.js";
+import { openProjectStore } from "./projects/store.js";
 import { startFactoryServer } from "./server.js";
 
 export async function startFoundation(): Promise<void> {
   const config = loadConfig();
   const logger = createLogger(config.logLevel);
+  const projects = openProjectStore(config.databasePath);
 
   logger.info("factory foundation ready", {
     factoryName: config.factoryName,
@@ -12,7 +14,10 @@ export async function startFoundation(): Promise<void> {
     nodeVersion: process.version,
   });
 
-  await startFactoryServer(config, logger);
+  const server = await startFactoryServer(config, logger, projects);
+  server.on("close", () => {
+    projects.close();
+  });
 }
 
 startFoundation().catch((error: unknown) => {

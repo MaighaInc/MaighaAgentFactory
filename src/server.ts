@@ -1,44 +1,117 @@
-import { createServer, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
 import type { createLogger } from "./logger.js";
+import type { ProjectStore } from "./projects/store.js";
+import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
 
 type Logger = ReturnType<typeof createLogger>;
 
-function sendJson(
-  response: import("node:http").ServerResponse,
-  statusCode: number,
-  body: unknown,
-): void {
+const maxBodyBytes = 32_768;
+
+function sendJson(response: ServerResponse, statusCode: number, body: unknown): void {
   response.writeHead(statusCode, { "content-type": "application/json; charset=utf-8" });
   response.end(JSON.stringify(body));
 }
 
-export function createFactoryServer(config: FactoryConfig, logger: Logger): Server {
+async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+
+  for await (const chunk of request) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+    if (size > maxBodyBytes) {
+      throw new ProjectValidationError("Request body is too large.");
+    }
+    chunks.push(buffer);
+  }
+
+  if (chunks.length === 0) {
+    throw new ProjectValidationError("Request body is required.");
+  }
+
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+  } catch {
+    throw new ProjectValidationError("Request body must be valid JSON.");
+  }
+}
+
+export function createFactoryServer(
+  config: FactoryConfig,
+  logger: Logger,
+  projects: ProjectStore,
+): Server {
   return createServer((request, response) => {
-    const method = request.method ?? "GET";
-    const url = new URL(request.url ?? "/", `http://${config.apiHost}`);
+    void handleRequest(request, response, config, logger, projects);
+  });
+}
 
-    logger.info("request received", {
-      method,
-      path: url.pathname,
-    });
+async function handleRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  config: FactoryConfig,
+  logger: Logger,
+  projects: ProjectStore,
+): Promise<void> {
+  const method = request.method ?? "GET";
+  const url = new URL(request.url ?? "/", `http://${config.apiHost}`);
 
+  logger.info("request received", {
+    method,
+    path: url.pathname,
+  });
+
+  try {
     if (method === "GET" && url.pathname === "/health") {
       sendJson(response, 200, buildHealthResponse(config.factoryName));
       return;
     }
 
+    if (method === "GET" && url.pathname === "/projects") {
+      sendJson(response, 200, { projects: projects.listProjects() });
+      return;
+    }
+
+    if (method === "POST" && url.pathname === "/projects") {
+      const input = parseCreateProject(await readJsonBody(request));
+      const project = projects.createProject(input);
+      sendJson(response, 201, project);
+      return;
+    }
+
+    const projectMatch = /^\/projects\/([^/]+)$/.exec(url.pathname);
+    if (method === "GET" && projectMatch?.[1]) {
+      const project = projects.getProject(decodeURIComponent(projectMatch[1]));
+      if (!project) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, project);
+      return;
+    }
+
     sendJson(response, 404, { error: "not_found" });
-  });
+  } catch (error: unknown) {
+    if (error instanceof ProjectValidationError) {
+      sendJson(response, 400, { error: "invalid_project", message: error.message });
+      return;
+    }
+
+    const message = error instanceof Error ? error.message : "Unknown request error";
+    logger.error("request failed", { method, path: url.pathname, message });
+    sendJson(response, 500, { error: "internal_error" });
+  }
 }
 
 export function startFactoryServer(
   config: FactoryConfig,
   logger: Logger,
+  projects: ProjectStore,
   port: number = config.apiPort,
 ): Promise<Server> {
-  const server = createFactoryServer(config, logger);
+  const server = createFactoryServer(config, logger, projects);
 
   return new Promise((resolve, reject) => {
     server.once("error", reject);

@@ -6,18 +6,21 @@ Last updated: 2026-12-10
 
 | Item | Value |
 |---|---|
-| Milestone | 1 — Basic dashboard and API |
-| Last completed task | 1.3 — Connect the dashboard to backend health |
-| Next task | 2.1 — Create and persist software projects |
+| Milestone | 2 — Project management |
+| Last completed task | 2.1 — Create and persist software projects |
+| Next task | 2.2 — Manage projects from the dashboard |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
+| Milestone 2 complete | No |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801` |
 | Health endpoint | `GET /health` |
-| Dashboard | Displays backend health, refresh, unavailable state, and recovery |
+| Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
+| Persistence | SQLite at `data/factory.sqlite` by default |
+| Dashboard | Displays backend health. Project management is not on the dashboard yet. |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 1.3 dashboard health connection |
+| Uncommitted work | TASK 2.1 project persistence API |
 
 ## Completed
 
@@ -30,6 +33,7 @@ Last updated: 2026-12-10
 - TASK 1.1 added the Node.js API server and `GET /health`.
 - TASK 1.2 added the React dashboard shell with basic navigation.
 - TASK 1.3 connected the dashboard to backend health.
+- TASK 2.1 added SQLite persistence and project create, list, and detail endpoints.
 
 ## In progress
 
@@ -37,9 +41,9 @@ None.
 
 ## Next
 
-TASK 2.1 will create and persist software projects. It starts only after confirmation.
+TASK 2.2 will manage projects from the dashboard. It starts only after confirmation.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 1.3: Connect the dashboard to backend health`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 2.1: Create and persist software projects`.
 
 ## Environment recorded on 2026-12-10
 
@@ -62,6 +66,7 @@ Commit messages use the task number and describe what the commit contains, for e
 | ENV-001 | No process-level LLM API key is set. Required before Milestone 3 can call a real model. | Open, deferred |
 | ENV-002 | API port 3800 and dashboard port 3801 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
+| ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, and reopen checks passed on Node v22.13.0. | Open, watch |
 | DOC-001 | Architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog documents are not written yet. | Open |
 
 ## Outstanding defects
@@ -70,22 +75,19 @@ None.
 
 ## How to review this project
 
-Start the API:
-
 ```powershell
 cd E:\MaiGit\MaighaAgentFactory
 npm install
+npm test
 npm run build
 npm start
 ```
 
-In a second PowerShell window:
+Then:
 
 ```powershell
-cd E:\MaiGit\MaighaAgentFactory
-npm run dev:dashboard
+curl -Method POST http://127.0.0.1:3800/projects -ContentType "application/json" -Body '{"name":"Hello Factory","description":"Build a Hello World web application."}'
+curl http://127.0.0.1:3800/projects
 ```
-
-Then open `http://127.0.0.1:3801`.
 
 Public repository: https://github.com/MaighaInc/MaighaAgentFactory
