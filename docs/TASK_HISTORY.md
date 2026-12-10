@@ -1880,4 +1880,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `120cf30`.
+
+## TASK 12.27 — Show workflow execution history on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows workflow execution history for a selected project task, including recorded events in recorded order and details for a selected event. A task without a workflow reports that a workflow must be created first. History can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view workflow execution history.` before a task was selected. `Workflow history check events` (`2dcd280b-5330-48e7-9446-f64451fff9df`, task `90580193-cf6f-47ca-b770-69d9c4d3d850`, workflow `e151b31b-22e4-42b2-8ad6-818458c49ee6`) listed Created, Advanced from `TASK_CREATED` to `ARCHITECTURE`, Retried three times, Retry limit reached, and Recovered, in that order. Selecting Recovered showed event Recovered, recorded `2026-12-10T17:57:01.562Z`, from `ARCHITECTURE`, to `ARCHITECTURE`, and detail `Workflow recovered after human intervention.`. Refresh kept the same recorded order. `Workflow history check approved` (`e8e79e04-b328-4edb-9d0c-ce0fa2248a81`, task `47837c3c-0f74-488e-837c-eb25a1ceb51c`, workflow `23294454-c6ac-4e18-adea-f81f066ebf18`) listed Created, the advance events through `HUMAN_APPROVAL`, Approval requested, Approved, and the advance events to `COMPLETED`. Selecting Approved showed detail `Workflow approved for deployment.`. `Workflow history check rejected` (`ef3e079a-49ad-4069-a96f-310448d430b7`, task `2a806959-8dd5-4880-98a3-8a73a38d8a1d`, workflow `0f02348b-6f7d-43aa-ab6a-e3ba0edb9b96`) listed Approval requested and Rejected. Selecting Rejected showed detail `Workflow rejected. Deployment remains blocked.`. `Workflow history check missing` showed `Create a workflow before viewing execution history.`. `GET /workflows/e151b31b-22e4-42b2-8ad6-818458c49ee6/history` returned the same seven events in recorded order. `GET /workflows/missing-workflow/history` returned HTTP 404. Agents showed idle resource counts: Architect completed 67, Developer 43, QA 28, and DevOps 71. Projects listed isolated workspaces, and `GET /projects/2dcd280b-5330-48e7-9446-f64451fff9df/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, workflow timeout 300000 ms, and maximum workflow retries 3. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with workflow execution history, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 139 of 139, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowHistory.ts`
+  - `apps/dashboard/src/workflowHistory.test.ts`
+  - `apps/dashboard/src/WorkflowHistoryPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
