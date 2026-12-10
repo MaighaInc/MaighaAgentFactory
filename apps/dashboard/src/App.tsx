@@ -22,6 +22,7 @@ import { RegistryPushPanel } from "./RegistryPushPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { TestResultsPanel } from "./TestResultsPanel";
 import { UsagePanel } from "./UsagePanel";
+import { WorkflowApprovalPanel } from "./WorkflowApprovalPanel";
 import { WorkflowConcurrencyPanel } from "./WorkflowConcurrencyPanel";
 import { WorkflowDependenciesPanel } from "./WorkflowDependenciesPanel";
 import { WorkflowHistoryPanel } from "./WorkflowHistoryPanel";
@@ -141,7 +142,7 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Workflows</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to view live workflow status, workflow progress, execute the workflow, review queued workflow executions, review concurrent workflow capacity, review workflow recovery status, review workflow execution history, review workflow timeout status, and review workflow dependency status.
+                Select a project task to view live workflow status, workflow progress, execute the workflow, review queued workflow executions, review concurrent workflow capacity, review workflow recovery status, review workflow execution history, review workflow timeout status, review workflow dependency status, and review workflow approval status.
               </p>
               <WorkflowsPanel />
               <WorkflowConcurrencyPanel />
@@ -150,6 +151,7 @@ export function App() {
               <WorkflowHistoryPanel />
               <WorkflowTimeoutPanel />
               <WorkflowDependenciesPanel />
+              <WorkflowApprovalPanel />
             </>
           ) : null}
           {view === "logs" ? (

@@ -1940,4 +1940,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `8189d2a`.
+
+## TASK 12.30 — Show workflow approval status on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows workflow approval status for a selected project task, including the current state, the approval decision, and whether approval is required. A task without a workflow reports that a workflow must be created first. Approval status can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view workflow approval status.` before a task was selected. `Workflow approval check created` (`f9ce1cb5-06b6-4c9a-96ea-68c8a9433920`, task `3047576d-1344-4a58-833b-8ad093af19b7`, workflow `78ce0c07-83a1-455e-9845-4083b819f5ea`) showed state `TASK_CREATED`, approval Not requested, and approval required No. After that workflow executed to `HUMAN_APPROVAL`, refresh showed approval Pending and approval required Yes. `Workflow approval check pending` (`f0fc35f8-b6b6-474d-920d-6a666594b3fd`, task `f4cfda0c-c2d2-447b-ab2c-16ac0f3e9a3d`, workflow `0cf3d59d-bf79-4386-8af9-f58296324551`) showed state `HUMAN_APPROVAL`, approval Pending, and approval required Yes. `Workflow approval check approved` (`cdf21bdf-9109-4d7c-822e-93ba4f1ef27a`, task `5a41611f-6189-404d-a86d-834446c86d31`, workflow `e37f8787-6595-400b-9c24-cb25ba71da54`) showed state `HUMAN_APPROVAL`, approval Approved, and approval required No. `Workflow approval check rejected` (`92a9ffa2-3d3e-469d-a098-7cae245cd747`, task `3b6b54fa-4485-486f-8592-ef6d213ef04b`, workflow `3f6387c7-48a1-4738-8082-3929869cf4ae`) showed state `HUMAN_APPROVAL`, approval Rejected, and approval required Yes. `Workflow approval check completed` (`d880899f-4f93-4e49-893a-14d92eb39494`, task `2bf704f3-8ad4-49df-a41d-43625a8282cb`, workflow `9b4bdc9b-12e2-4054-8a18-16e0ecd44ef4`) showed state `COMPLETED`, approval Approved, and approval required No. `Workflow approval check missing` showed `Create a workflow before viewing approval status.`. `GET /workflows/3f6387c7-48a1-4738-8082-3929869cf4ae/approval` returned approvalStatus `rejected` and approvalRequired true. `GET /workflows/missing-workflow/approval` returned HTTP 404. Agents showed idle resource counts: Architect completed 90, Developer 51, QA 36, and DevOps 87. Projects listed isolated workspaces, and `GET /projects/f9ce1cb5-06b6-4c9a-96ea-68c8a9433920/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with workflow approval status, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 154 of 154, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowApproval.ts`
+  - `apps/dashboard/src/workflowApproval.test.ts`
+  - `apps/dashboard/src/WorkflowApprovalPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
