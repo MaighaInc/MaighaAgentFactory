@@ -96,6 +96,7 @@ export interface ProjectStore {
   createWorkflow(projectId: string, taskId: string): { workflow: WorkflowRecord; created: boolean } | undefined;
   getWorkflowForTask(taskId: string): WorkflowRecord | undefined;
   getWorkflow(id: string): WorkflowRecord | undefined;
+  updateWorkflowState(id: string, state: WorkflowState): WorkflowRecord | undefined;
   close(): void;
 }
 
@@ -254,6 +255,11 @@ export function openProjectStore(databasePath: string): ProjectStore {
     FROM workflows
     WHERE id = ?
   `);
+  const updateWorkflow = database.prepare(`
+    UPDATE workflows
+    SET state = ?, updated_at = ?
+    WHERE id = ?
+  `);
 
   return {
     createProject(input: CreateProjectInput): ProjectRecord {
@@ -400,6 +406,16 @@ export function openProjectStore(databasePath: string): ProjectStore {
     getWorkflow(id: string): WorkflowRecord | undefined {
       const row = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return row ? mapWorkflow(row) : undefined;
+    },
+    updateWorkflowState(id: string, state: WorkflowState): WorkflowRecord | undefined {
+      const existing = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
+      if (!existing) {
+        return undefined;
+      }
+
+      updateWorkflow.run(state, new Date().toISOString(), id);
+      const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
+      return updated ? mapWorkflow(updated) : undefined;
     },
     close(): void {
       database.close();

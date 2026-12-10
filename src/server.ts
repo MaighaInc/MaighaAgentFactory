@@ -25,6 +25,7 @@ import { buildWorkspaceImage } from "./projects/docker-build.js";
 import { startWorkspaceContainer } from "./projects/docker-start.js";
 import { verifyContainerHealth } from "./projects/docker-health.js";
 import { captureContainerLogs } from "./projects/docker-logs.js";
+import { dependencyFor, parseAdvanceTarget } from "./workflow/dependencies.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
@@ -141,6 +142,48 @@ async function handleRequest(
         sendJson(response, 200, workflow);
         return;
       }
+    }
+
+    const workflowDependenciesMatch = /^\/workflows\/([^/]+)\/dependencies$/.exec(url.pathname);
+    if (method === "GET" && workflowDependenciesMatch?.[1]) {
+      const workflow = projects.getWorkflow(decodeURIComponent(workflowDependenciesMatch[1]));
+      if (!workflow) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, {
+        workflowId: workflow.id,
+        ...dependencyFor(workflow.state),
+      });
+      return;
+    }
+
+    const workflowAdvanceMatch = /^\/workflows\/([^/]+)\/advance$/.exec(url.pathname);
+    if (method === "POST" && workflowAdvanceMatch?.[1]) {
+      const workflow = projects.getWorkflow(decodeURIComponent(workflowAdvanceMatch[1]));
+      if (!workflow) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      const rawBody = await readJsonBody(request).catch(() => undefined);
+      const target = parseAdvanceTarget(workflow.state, rawBody ?? {});
+      if (target === "invalid") {
+        sendJson(response, 400, { error: "invalid_state", message: "Workflow state is not valid." });
+        return;
+      }
+      if (target === "blocked") {
+        sendJson(response, 409, {
+          error: "dependency_not_met",
+          message: "The workflow can advance only to the next state.",
+          ...dependencyFor(workflow.state),
+        });
+        return;
+      }
+
+      const updated = projects.updateWorkflowState(workflow.id, target);
+      sendJson(response, 200, updated);
+      return;
     }
 
     const workflowByIdMatch = /^\/workflows\/([^/]+)$/.exec(url.pathname);

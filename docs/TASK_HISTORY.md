@@ -648,4 +648,23 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 7.2: Add workflow state management` (`3ac6af7`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 7.3 — Add workflow dependencies
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added workflow dependencies so each state depends on the previous state. `GET /workflows/:id/dependencies` reports the current state, the state it depends on, and the next allowed state. `POST /workflows/:id/advance` moves only to the next state. A skipped state returns `dependency_not_met` and leaves the current state unchanged. Workflow retries are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 103 of 103 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. A new workflow `7c57b69c-1745-4452-be90-f218f625052f` started in `TASK_CREATED`. Its dependencies reported dependsOn null and nextState `ARCHITECTURE`. Advancing to `TESTING` returned HTTP 409 with `dependency_not_met`, and the stored state remained `TASK_CREATED`. Advancing to `ARCHITECTURE` returned HTTP 200. Dependencies then reported dependsOn `TASK_CREATED` and nextState `DEVELOPMENT`. Advancing with no target state returned HTTP 200 and state `DEVELOPMENT`. `GET /workflows/:id` returned state `DEVELOPMENT`. A missing workflow returned HTTP 404 for both dependencies and advance. `GET /health` still returned status `ok`.
+- Files changed:
+  - `package.json`
+  - `src/projects/store.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/workflow/dependencies.ts`
+  - `src/workflow/dependencies.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

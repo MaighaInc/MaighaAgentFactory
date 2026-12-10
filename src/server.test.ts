@@ -1600,6 +1600,65 @@ test("POST docker start requires a successful image build", async () => {
   });
 });
 
+test("POST workflow advance follows the next-state dependency", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as { id: string; state: string };
+
+    const dependenciesResponse = await fetch(`${baseUrl}/workflows/${created.id}/dependencies`);
+    const dependencies = (await dependenciesResponse.json()) as {
+      state: string;
+      dependsOn: string | null;
+      nextState: string | null;
+    };
+    assert.equal(dependenciesResponse.status, 200);
+    assert.equal(dependencies.state, "TASK_CREATED");
+    assert.equal(dependencies.dependsOn, null);
+    assert.equal(dependencies.nextState, "ARCHITECTURE");
+
+    const skippedResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ state: "TESTING" }),
+    });
+    const skipped = (await skippedResponse.json()) as { error: string };
+    assert.equal(skippedResponse.status, 409);
+    assert.equal(skipped.error, "dependency_not_met");
+
+    const advancedResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ state: "ARCHITECTURE" }),
+    });
+    const advanced = (await advancedResponse.json()) as { id: string; state: string };
+    assert.equal(advancedResponse.status, 200);
+    assert.equal(advanced.state, "ARCHITECTURE");
+
+    const nextResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
+    const next = (await nextResponse.json()) as { state: string };
+    assert.equal(nextResponse.status, 200);
+    assert.equal(next.state, "DEVELOPMENT");
+
+    const loadedResponse = await fetch(`${baseUrl}/workflows/${created.id}`);
+    const loaded = (await loadedResponse.json()) as { state: string };
+    assert.equal(loaded.state, "DEVELOPMENT");
+  });
+});
+
 test("POST workflow creates TASK_CREATED state for a project task", async () => {
   await withServer(async (baseUrl) => {
     const projectResponse = await fetch(`${baseUrl}/projects`, {

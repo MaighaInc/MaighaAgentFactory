@@ -117,6 +117,7 @@ Acceptance: a complete software development workflow can execute through the orc
 |---|---|---|
 | 7.1 | Integrate the Architect, Developer, QA, and DevOps agents | Done |
 | 7.2 | Add workflow state management | Done |
+| 7.3 | Add workflow dependencies | Done |
 
 Planned work: integrate all four agents, workflow state management, dependencies, retries, timeouts, execution history, workflow recovery, human approval gates.
 

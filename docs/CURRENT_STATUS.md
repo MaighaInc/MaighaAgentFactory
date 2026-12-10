@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 7 — Full agent orchestration |
-| Last completed task | 7.2 — Add workflow state management |
-| Next task | 7.3 — Add workflow dependencies |
+| Last completed task | 7.3 — Add workflow dependencies |
+| Next task | 7.4 — Add workflow retries |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -20,7 +20,7 @@ Last updated: 2026-12-10
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id` |
-| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id` |
+| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
@@ -35,7 +35,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 7.2 workflow state management |
+| Uncommitted work | TASK 7.3 workflow dependencies |
 
 ## Completed
 
@@ -72,6 +72,7 @@ Last updated: 2026-12-10
 - TASK 6.6 captures Docker logs from the generated application container and records the image tag with them.
 - TASK 7.1 registers the Architect, Developer, QA, and DevOps agents as workflow participants.
 - TASK 7.2 creates and stores workflow state for a project task, starting at `TASK_CREATED`.
+- TASK 7.3 allows a workflow to advance only to the next state, so each stage depends on the previous one.
 
 ## In progress
 
@@ -79,11 +80,11 @@ None.
 
 ## Next
 
-TASK 7.3 will add workflow dependencies. It starts only after confirmation.
+TASK 7.4 will add workflow retries. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 7.2: Add workflow state management`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 7.3: Add workflow dependencies`.
 
 ## Environment recorded on 2026-12-10
 
@@ -124,15 +125,15 @@ npm run build
 npm start
 ```
 
-Create and read workflow state for a project task:
+Advance a workflow only to the next state:
 
 ```powershell
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workflow
-curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workflow
-curl http://127.0.0.1:3800/workflows/WORKFLOW_ID
+curl http://127.0.0.1:3800/workflows/WORKFLOW_ID/dependencies
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/advance
 ```
 
-A new workflow starts in `TASK_CREATED` and remains available after restart.
+Each stage depends on the previous state. A skipped state returns `dependency_not_met`.
 
 In a second PowerShell window:
 
