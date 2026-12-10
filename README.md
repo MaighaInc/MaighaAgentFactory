@@ -6,7 +6,7 @@ This repository is the product home for that platform. The TypeScript foundation
 
 ## Current position
 
-Milestone 0 — Environment and project foundation.
+Milestone 0 is complete. The TypeScript foundation starts successfully. Milestone 1 has not started.
 
 See:
 
@@ -32,7 +32,7 @@ npm run dev
 npm start
 ```
 
-`npm run dev` and `npm start` print a structured log line that the factory foundation is ready, then exit.
+`npm run dev` and `npm start` print a structured log line that the factory foundation is ready, then exit with code 0.
 
 Copy `.env.example` to `.env` only when local overrides are needed. Do not commit `.env`.
 

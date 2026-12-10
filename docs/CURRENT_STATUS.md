@@ -7,14 +7,14 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 0 — Environment and project foundation |
-| Last completed task | 0.4 — Scaffold the TypeScript project foundation |
-| Next task | 0.5 — Verify that the initial application starts |
-| Milestone 0 complete | No |
-| Application runnable | Foundation entry point runs and exits |
+| Last completed task | 0.5 — Verify that the initial application starts |
+| Next task | 1.1 — Create the Node.js backend health endpoint |
+| Milestone 0 complete | Yes |
+| Application runnable | Yes. The foundation starts and exits successfully |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 0.4 foundation files, plus the commit-message convention notes |
+| Uncommitted work | TASK 0.5 verification records |
 
 ## Completed
 
@@ -25,6 +25,7 @@ Last updated: 2026-12-10
 - TASK 0.3 initialized an independent Git repository on branch `main` and added `.gitignore`.
 - The repository was published as public at `https://github.com/MaighaInc/MaighaAgentFactory`.
 - TASK 0.4 added the TypeScript foundation, configuration loader, structured logger, and configuration tests.
+- TASK 0.5 verified that the foundation installs, typechecks, builds, tests, and starts.
 
 ## In progress
 
@@ -32,9 +33,9 @@ None.
 
 ## Next
 
-TASK 0.5 will verify that the initial application starts. It starts only after confirmation.
+TASK 1.1 will create the Node.js backend health endpoint. It starts only after confirmation.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 0.4: Scaffold the TypeScript project foundation`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 0.5: Verify that the initial application starts`.
 
 ## Environment recorded on 2026-12-10
 
@@ -74,5 +75,7 @@ npm test
 npm run dev
 npm start
 ```
+
+A successful start prints a JSON log line containing `factory foundation ready` and exits with code 0.
 
 Public repository: https://github.com/MaighaInc/MaighaAgentFactory

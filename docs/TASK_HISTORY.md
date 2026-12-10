@@ -85,4 +85,27 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit.
+- Note: Committed as `TASK 0.4: Scaffold the TypeScript project foundation` (`c75b608`).
+
+## TASK 0.5 — Verify that the initial application starts
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Verified the committed foundation from a clean working tree. The application installs, typechecks, builds, tests, and starts from both the TypeScript entry point and the compiled output.
+- Evidence:
+  - Working tree was clean at `c75b608`, matching `origin/main`.
+  - `npm install` reported the lockfile was already up to date.
+  - `npm run typecheck` passed.
+  - `npm run build` passed.
+  - `npm test` passed 3 of 3 tests.
+  - `npm run dev` printed `factory foundation ready` and exited 0.
+  - `npm start` printed `factory foundation ready` and exited 0.
+  - Windows PowerShell produced the same successful start results.
+  - `LOG_LEVEL=debug npm start` exited 0.
+  - `LOG_LEVEL=verbose npm start` rejected the invalid value and exited 1.
+- Files changed:
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Milestone 0 is complete.
