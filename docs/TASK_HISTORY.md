@@ -1464,4 +1464,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 12.6: Show container health for a generated application` (`1e269eb`).
+
+## TASK 12.7 — Show container logs for a generated application
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added container logs to the Docker page. The page shows the latest stored log capture for a selected project task, including status, container, image tag, startup result, captured logs, and earlier captures.
+- Evidence: `POST` Docker logs for project `Container logs check` returned HTTP 200 with status `succeeded`, container `maigha-factory-785d2c72-93dc-4e66-bde0-8bcada79710f`, image tag `maigha-factory-785d2c72-93dc-4e66-bde0-8bcada79710f:latest`, startup found, and logs `Hello Maigha AI Factory listening on 3802`. The Docker page showed latest status `succeeded`, recorded `2026-12-10T11:35:27.826Z`, that container, that image tag, startup found `Yes`, and the captured log line. Refresh logs reloaded the same result. A task without a log capture showed that no container logs were recorded yet. Container health still showed `Healthy` for the same generated application. The mobile layout showed the log result without horizontal overflow. Dashboard health returned status `ok`, and Settings still showed the mock provider. `npm run typecheck` passed. `npm test` passed 195 of 195 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 60 of 60, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/containerLogs.ts`
+  - `apps/dashboard/src/containerLogs.test.ts`
+  - `apps/dashboard/src/ContainerLogsPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

@@ -4,6 +4,7 @@ import { ArtifactsPanel } from "./ArtifactsPanel";
 import { CurrentTasksPanel } from "./CurrentTasksPanel";
 import { DeploymentsPanel } from "./DeploymentsPanel";
 import { ContainerHealthPanel } from "./ContainerHealthPanel";
+import { ContainerLogsPanel } from "./ContainerLogsPanel";
 import { DockerImagesPanel } from "./DockerImagesPanel";
 import { HealthPanel } from "./HealthPanel";
 import { LogsPanel } from "./LogsPanel";
@@ -152,10 +153,11 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Docker</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to view Docker image information and container health.
+                Select a project task to view Docker image information, container health, and container logs.
               </p>
               <DockerImagesPanel />
               <ContainerHealthPanel />
+              <ContainerLogsPanel />
             </>
           ) : null}
           {view === "deployments" ? (
