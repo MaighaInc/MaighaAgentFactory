@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 3 is in progress. LLM access is provider-independent. The default provider is `mock`. The Architect Agent can receive a project task, return architecture documentation, and store that output in SQLite.
+Milestone 3 is complete. A project requirement can be submitted, and the Architect Agent stores architecture documentation and acceptance criteria. The default LLM provider is `mock`.
 
 See:
 
@@ -55,6 +55,12 @@ curl -Method POST http://127.0.0.1:3800/llm/complete -ContentType "application/j
 
 `LLM_PROVIDER` defaults to `mock`. Set `LLM_PROVIDER=openai-compatible` and `LLM_API_KEY` in a local `.env` file to call an OpenAI-compatible endpoint. `LLM_MODEL`, `LLM_BASE_URL`, and `LLM_TIMEOUT_MS` select the model, endpoint, and timeout. Status responses do not include the API key.
 
+Submit a requirement for a project. This creates a task, runs the Architect Agent, and stores the architecture:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/requirements -ContentType "application/json" -Body '{"requirement":"Build a Hello World web application displaying Hello Maigha AI Factory."}'
+```
+
 Run the Architect Agent for an existing project task:
 
 ```powershell
@@ -95,7 +101,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 3.3: Store Architect Agent outputs
+TASK 3.4: Submit a project requirement and generate stored architecture
 
-Persist Architect Agent runs in SQLite and expose stored architecture output.
+Accept a project requirement, create its task, and store the Architect Agent output.
 ```

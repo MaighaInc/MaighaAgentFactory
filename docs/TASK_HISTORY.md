@@ -304,4 +304,21 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. Verification servers were stopped afterward, and the verification database was removed.
+- Note: Committed as `TASK 3.3: Store Architect Agent outputs` (`513b8e8`). Verification servers were stopped afterward, and the verification database was removed.
+
+## TASK 3.4 — Submit a project requirement and generate stored architecture
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added requirement submission for a project. A submitted requirement creates a development task, runs the Architect Agent, and stores the architecture output.
+- Evidence: `npm run typecheck` passed. `npm test` passed 39 of 39 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. Submitting `Build a Hello World web application displaying Hello Maigha AI Factory.` returned HTTP 201, created a pending task with that requirement, and stored run `2ed22546-588e-445f-bdd9-3e4d6d001c06` with status `succeeded`, two acceptance criteria, and `architecture.md` containing `Hello Maigha AI Factory`. The stored run was retrievable by id. The project listed one task. A blank requirement returned HTTP 400 with `invalid_requirement`. An unknown project returned HTTP 404. `GET /health` still returned status `ok`. The run used the mock provider.
+- Files changed:
+  - `src/projects/requirement-validation.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Milestone 3 is complete.
+- Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database was removed.

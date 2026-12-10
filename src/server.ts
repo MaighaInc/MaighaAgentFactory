@@ -7,6 +7,11 @@ import { LlmError } from "./llm/types.js";
 import { parseCompletionRequest } from "./llm/validation.js";
 import type { createLogger } from "./logger.js";
 import type { ProjectStore } from "./projects/store.js";
+import {
+  parseSubmitRequirement,
+  RequirementValidationError,
+  taskTitleFromRequirement,
+} from "./projects/requirement-validation.js";
 import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./projects/task-validation.js";
 import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
 
@@ -96,6 +101,42 @@ async function handleRequest(
       const input = parseCreateProject(await readJsonBody(request));
       const project = projects.createProject(input);
       sendJson(response, 201, project);
+      return;
+    }
+
+    const requirementMatch = /^\/projects\/([^/]+)\/requirements$/.exec(url.pathname);
+    if (method === "POST" && requirementMatch?.[1]) {
+      const projectId = decodeURIComponent(requirementMatch[1]);
+      const project = projects.getProject(projectId);
+      if (!project) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      const input = parseSubmitRequirement(await readJsonBody(request));
+      const task = projects.createTask(projectId, {
+        title: taskTitleFromRequirement(input.requirement),
+        description: input.requirement,
+      });
+      if (!task) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      const result = await runArchitectAgent(createLlmProvider(config), {
+        projectId: project.id,
+        projectName: project.name,
+        projectDescription: project.description,
+        taskId: task.id,
+        taskTitle: task.title,
+        taskDescription: task.description,
+      });
+      const stored = projects.saveAgentRun(project.id, task.id, result);
+      sendJson(response, result.status === "succeeded" ? 201 : 502, {
+        project,
+        task,
+        run: stored,
+      });
       return;
     }
 
@@ -199,6 +240,11 @@ async function handleRequest(
 
     if (error instanceof TaskValidationError) {
       sendJson(response, 400, { error: "invalid_task", message: error.message });
+      return;
+    }
+
+    if (error instanceof RequirementValidationError) {
+      sendJson(response, 400, { error: "invalid_requirement", message: error.message });
       return;
     }
 

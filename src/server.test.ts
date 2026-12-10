@@ -327,6 +327,91 @@ test("POST architect returns 404 when the task is missing", async () => {
   });
 });
 
+test("POST /projects/:id/requirements creates a task and stores architecture", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const body = (await response.json()) as {
+      task: { id: string; title: string; description: string; status: string };
+      run: {
+        id: string;
+        status: string;
+        result: {
+          architecture: { acceptanceCriteria: string[] };
+          outputArtifacts: Array<{ name: string; content: string }>;
+        };
+      };
+    };
+
+    assert.equal(response.status, 201);
+    assert.equal(body.task.description, "Build a Hello World web application displaying Hello Maigha AI Factory.");
+    assert.equal(body.task.status, "pending");
+    assert.equal(body.run.status, "succeeded");
+    assert.equal(body.run.result.architecture.acceptanceCriteria.length > 0, true);
+    assert.equal(body.run.result.outputArtifacts[0]?.name, "architecture.md");
+    assert.equal(
+      body.run.result.outputArtifacts[0]?.content.includes("Hello Maigha AI Factory"),
+      true,
+    );
+
+    const storedResponse = await fetch(`${baseUrl}/agent-runs/${body.run.id}`);
+    const stored = (await storedResponse.json()) as { id: string; taskId: string };
+    assert.equal(storedResponse.status, 200);
+    assert.equal(stored.id, body.run.id);
+    assert.equal(stored.taskId, body.task.id);
+  });
+});
+
+test("POST /projects/:id/requirements rejects a blank requirement", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ requirement: "   " }),
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 400);
+    assert.equal(body.error, "invalid_requirement");
+  });
+});
+
+test("POST /projects/:id/requirements returns 404 for an unknown project", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/projects/missing-project/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
+  });
+});
+
 test("unknown routes return 404", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/missing`);

@@ -7,16 +7,17 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 3 — First AI agent |
-| Last completed task | 3.3 — Store Architect Agent outputs |
-| Next task | 3.4 — Submit a project requirement and generate stored architecture |
+| Last completed task | 3.4 — Submit a project requirement and generate stored architecture |
+| Next task | 4.1 — Create the Developer Agent |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
-| Milestone 3 complete | No |
+| Milestone 3 complete | Yes |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801` |
 | Health endpoint | `GET /health` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
+| Requirement API | `POST /projects/:id/requirements` |
 | LLM API | `GET /llm/status`, `POST /llm/complete` |
 | Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
@@ -25,7 +26,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 3.3 stored Architect Agent outputs |
+| Uncommitted work | TASK 3.4 requirement submission and stored architecture |
 
 ## Completed
 
@@ -44,6 +45,7 @@ Last updated: 2026-12-10
 - TASK 3.1 added provider-independent LLM access and model configuration.
 - TASK 3.2 created the Architect Agent and an endpoint that runs it for a project task.
 - TASK 3.3 stored Architect Agent outputs and made them retrievable after restart.
+- TASK 3.4 accepts a project requirement, creates a task, and stores generated architecture.
 
 ## In progress
 
@@ -51,11 +53,11 @@ None.
 
 ## Next
 
-TASK 3.4 will submit a project requirement and generate stored architecture. It starts only after confirmation.
+TASK 4.1 will create the Developer Agent. It starts only after confirmation.
 
-A real model call still needs an LLM API key. The default mock provider does not. Milestone 3 stays open until an actual agent run produces usable architecture documentation for the Hello World requirement.
+A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 3.3: Store Architect Agent outputs`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 3.4: Submit a project requirement and generate stored architecture`.
 
 ## Environment recorded on 2026-12-10
 
@@ -96,12 +98,11 @@ npm run build
 npm start
 ```
 
-Create a project and a task, run the Architect Agent, then read the stored output:
+Create a project, then submit a requirement:
 
 ```powershell
-curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/architect
-curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/architect
-curl http://127.0.0.1:3800/agent-runs/RUN_ID
+curl -Method POST http://127.0.0.1:3800/projects -ContentType "application/json" -Body '{"name":"Hello Factory","description":"Build a Hello World web application displaying Hello Maigha AI Factory."}'
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/requirements -ContentType "application/json" -Body '{"requirement":"Build a Hello World web application displaying Hello Maigha AI Factory."}'
 ```
 
 In a second PowerShell window:
