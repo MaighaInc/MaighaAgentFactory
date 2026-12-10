@@ -40,7 +40,7 @@ A workflow advances only to the next state. A skipped or backward target is bloc
 
 ## Execution
 
-`POST /workflows/:id/execute` runs the software development workflow from its stored state.
+`POST /workflows/:id/execute` runs the software development workflow from its stored state. Execution is orchestrated by a LangGraph `StateGraph` in `src/workflow/graph.ts`. Each stage is a graph node, and conditional edges choose the next node from the current workflow state. A waiting or failed result routes to the finish node.
 
 Execution advances into `ARCHITECTURE` when the workflow is at `TASK_CREATED`, then runs each stage in order:
 

@@ -40,8 +40,8 @@ These decisions describe the technologies the implemented platform uses, and the
 | Model access | Provider-independent interface | Agents call `LlmProvider.complete` and do not depend on one vendor SDK |
 | Default provider | `mock` | Local development and tests can run without an API key |
 | Remote provider | `openai-compatible` | A compatible chat completions endpoint can be selected with `LLM_PROVIDER` |
-| Orchestration | Factory workflow engine | Workflow state, dependencies, retries, timeouts, recovery, approval, queueing, and concurrency are implemented in `src/workflow/` |
-| LangGraph.js | Preferred, not introduced | The project overview lists LangGraph.js for agent orchestration. The current workflow engine owns state without that library |
+| Orchestration | Factory workflow engine with LangGraph.js | Workflow state, dependencies, retries, timeouts, recovery, approval, queueing, and concurrency stay in `src/workflow/`. Execution routes stage nodes through a LangGraph `StateGraph` |
+| LangGraph.js | Introduced | The project overview lists LangGraph.js for agent orchestration. `@langchain/langgraph` runs the workflow stages and routes by the stored workflow state |
 
 ## Dashboard
 

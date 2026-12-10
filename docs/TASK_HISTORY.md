@@ -1574,4 +1574,27 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `9d999fe`.
+
+## TASK 12.12 — Introduce LangGraph.js for workflow orchestration
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Workflow execution now runs through a LangGraph `StateGraph`. Stage nodes keep the existing architecture, development, testing, Docker build, container test, approval wait, and deployment behavior. Conditional edges route from the stored workflow state and stop when execution is waiting for approval or has failed. `executeWorkflow` remains the public function used by the API and the queue.
+- Evidence: Project `LangGraph workflow check` (`28f56700-7a9d-4053-8c9d-4f5d74ed3104`, task `741cfe43-f701-4c90-97b6-45f20d92cf75`, workflow `c14fc0bf-97b7-420c-b8a1-09ae996004d2`) executed through `HUMAN_APPROVAL` with status `waiting_for_approval`. Observed states included `TESTING`, `DOCKER_BUILD`, `CONTAINER_TEST`, and `HUMAN_APPROVAL`, and the workflow was listed as running. The workspace contained `architecture.md`, `requirements.md`, `acceptance-criteria.md`, `test-plan.md`, `test-report.json`, `defect-report.md`, and `docker-build-report.json`. A second execute stayed at `HUMAN_APPROVAL`. After approval, execution returned status `completed` and state `COMPLETED`, and wrote `deployment-report.md`. A missing workflow returned HTTP 404 with `not_found`. Project `LangGraph dashboard check` (`93d080a9-5775-4b3b-929d-dea05142ba7e`, task `88ed2b7d-57c8-4784-a469-9fd97b00203b`) was created and executed from the Workflows page. During execution the page showed `Running`. Afterward it showed `waiting_for_approval`, current state `HUMAN_APPROVAL`, progress `75%`, and approval `pending`. The completed workflow showed current state `COMPLETED`, progress `100%`, and approval `approved`. Dashboard health returned status `ok`, and Settings showed provider `mock` and model `mock-model`. The mobile layout at 390×844 showed Settings, Workflows, and Dashboard without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 67 of 67, and the dashboard build passed.
+- Files changed:
+  - `package.json`
+  - `package-lock.json`
+  - `src/workflow/execute.ts`
+  - `src/workflow/graph.ts`
+  - `src/workflow/graph.test.ts`
+  - `src/workflow/stages.ts`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/TECHNOLOGY_DECISIONS.md`
+  - `docs/WORKFLOW_DESIGN.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

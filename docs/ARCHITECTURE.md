@@ -29,7 +29,7 @@ The API uses the Node.js built-in HTTP server. Configuration is loaded from envi
 | Workspace Git | `src/projects/workspace-git.ts` | Initialize each generated workspace and commit on `feature/generated-application` |
 | LLM access | `src/llm/` | Provide mock and OpenAI-compatible completions, and record token usage |
 | Agents | `src/agents/` | Architect, Developer, QA, and DevOps behavior, plus resource and performance views |
-| Workflow | `src/workflow/` | Own workflow state, execution, recovery, approval, queueing, and concurrency |
+| Workflow | `src/workflow/` | Own workflow state, LangGraph execution, recovery, approval, queueing, and concurrency |
 | Docker | `src/projects/docker-build.ts` and the related Docker modules | Build, start, inspect, and record generated application containers, including Docker Compose start |
 | GitHub | `src/github/` | Report status, link or create repositories, publish branches, and open pull requests |
 | Settings | `src/settings.ts` | Report model configuration and execution limits without secrets |
@@ -63,7 +63,7 @@ Each agent run records task id, agent id, status, input references, output artif
 
 ## Workflow
 
-The orchestrator owns workflow state. Agents return results to the orchestrator.
+The orchestrator owns workflow state. Agents return results to the orchestrator. Workflow execution runs through a LangGraph state graph with one node per stage and conditional routing from the stored workflow state.
 
 ```text
 TASK_CREATED
