@@ -67,6 +67,25 @@ export async function stopWorkspaceCompose(taskId: string, workspacePath: string
   } catch {
     // The container may already be absent.
   }
+  try {
+    await execFileAsync("docker", ["network", "rm", `${projectName}_default`], {
+      timeout: 30_000,
+      windowsHide: true,
+    });
+  } catch {
+    // The Compose network may already be absent or still in use.
+  }
+}
+
+export async function removeWorkspaceComposeNetwork(taskId: string): Promise<void> {
+  try {
+    await execFileAsync("docker", ["network", "rm", `${composeProjectNameFor(taskId)}_default`], {
+      timeout: 30_000,
+      windowsHide: true,
+    });
+  } catch {
+    // The Compose network may already be absent or still in use.
+  }
 }
 
 async function readGreeting(hostPort: number): Promise<{ statusCode: number; body: string; greetingFound: boolean }> {

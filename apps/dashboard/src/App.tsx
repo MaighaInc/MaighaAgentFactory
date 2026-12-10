@@ -4,8 +4,10 @@ import { ArtifactsPanel } from "./ArtifactsPanel";
 import { CurrentTasksPanel } from "./CurrentTasksPanel";
 import { DeploymentsPanel } from "./DeploymentsPanel";
 import { ContainerHealthPanel } from "./ContainerHealthPanel";
+import { ComposeStartPanel } from "./ComposeStartPanel";
 import { ContainerLogsPanel } from "./ContainerLogsPanel";
 import { DockerImagesPanel } from "./DockerImagesPanel";
+import { ManualRequestsPanel } from "./ManualRequestsPanel";
 import { HealthPanel } from "./HealthPanel";
 import { LiveWorkflowStatusPanel } from "./LiveWorkflowStatusPanel";
 import { LogsPanel } from "./LogsPanel";
@@ -26,7 +28,8 @@ type ViewId =
   | "docker"
   | "deployments"
   | "settings"
-  | "usage";
+  | "usage"
+  | "manual";
 
 const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "dashboard", label: "Dashboard" },
@@ -40,6 +43,7 @@ const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "deployments", label: "Deployments" },
   { id: "usage", label: "Usage" },
   { id: "settings", label: "Settings" },
+  { id: "manual", label: "Manual" },
 ];
 
 export function App() {
@@ -155,11 +159,12 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Docker</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to view Docker image information, container health, and container logs.
+                Select a project task to view Docker image information, container health, container logs, and Docker Compose start results.
               </p>
               <DockerImagesPanel />
               <ContainerHealthPanel />
               <ContainerLogsPanel />
+              <ComposeStartPanel />
             </>
           ) : null}
           {view === "deployments" ? (
@@ -178,6 +183,15 @@ export function App() {
                 Review model token usage and estimated cost.
               </p>
               <UsagePanel />
+            </>
+          ) : null}
+          {view === "manual" ? (
+            <>
+              <h2 className="text-lg font-semibold">Manual requests</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Run factory operations by hand, including agent steps, Docker actions, workflow controls, and custom local API requests.
+              </p>
+              <ManualRequestsPanel />
             </>
           ) : null}
           {view === "settings" ? (

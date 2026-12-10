@@ -1618,4 +1618,46 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `02681f6`.
+
+## TASK 12.14 — Show stored Docker Compose start results on the Docker page
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Docker page now shows stored Docker Compose start results for a selected project task, including status, container, host port, running state, HTTP status, greeting result, and response body. The page can also start the selected application with Docker Compose and refresh the stored results. Compose stop now removes the project network so unused Compose networks do not exhaust the Docker address pool.
+- Evidence: Project `Manual request check` (`8c86234f-02db-4d8f-9c8f-507c850cf424`, task `1a75a36a-c4d8-4258-9bde-0c8e2ca63895`, workflow `9077224e-6676-43a8-aa78-69339211cfe0`) executed to `HUMAN_APPROVAL` with status `waiting_for_approval`. `GET` Compose start recorded container `maigha-compose-1a75a36a-c4d8-4258-9bde-0c8e2ca63895`, running `true`, host port `3802`, and greeting found `true`. A manual Compose start returned HTTP 200 with the same container, running `true`, greeting found `true`, and host port `65007`. The Docker page showed latest status `succeeded`, recorded `2026-12-10T12:30:02.005Z`, project and container `maigha-compose-1a75a36a-c4d8-4258-9bde-0c8e2ca63895`, host port `65007`, running Yes, HTTP 200, greeting found Yes, and the Hello Maigha AI Factory body. Starting from the Docker page recorded `2026-12-10T12:30:24.968Z`, host port `3802`, running Yes, HTTP 200, and greeting found Yes, and listed the earlier starts. A missing task returned HTTP 404 with `not_found`. The mobile layout at 390×844 showed Docker without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 75 of 75, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/composeStart.ts`
+  - `apps/dashboard/src/composeStart.test.ts`
+  - `apps/dashboard/src/ComposeStartPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `src/projects/docker-compose-start.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit.
+
+## TASK 12.15 — Allow manual factory requests from the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The dashboard now has a Manual page that can run the existing factory operations by hand. Operators can select a project and task, run one catalogued request, run all available read requests at once, or send a custom local `/api` request. Results show the HTTP status and response body. Custom requests are limited to local `/api` paths.
+- Evidence: The Manual page listed 87 actions. Selecting `Manual request check` and its Hello World task showed workflow `9077224e-6676-43a8-aa78-69339211cfe0`. Read health returned HTTP 200 with status `ok`. Run all read requests returned 51 results, including Read Compose starts HTTP 200 and Read workflow history HTTP 200. Reads for records that did not exist returned their API status, including GitHub repositories HTTP 503 and an unlinked repository HTTP 404. A custom `GET /api/health` returned HTTP 200 with status `ok`. A custom path of `https://example.com/health` was rejected with `Manual requests must use a local /api path.` Approve workflow returned HTTP 200 with approval status `approved`. The Workflows page then showed current state `HUMAN_APPROVAL`, progress `75%`, and approval `approved`. Continuing execution showed current state `COMPLETED`, progress `100%`, and approval `approved`. Projects still listed `Manual request check`, and Settings still showed provider `mock` and model `mock-model`. The mobile layout at 390×844 showed Manual, Docker, Dashboard, Workflows, Projects, and Settings without horizontal overflow. Dashboard typecheck passed, dashboard tests passed 75 of 75, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/manualRequests.ts`
+  - `apps/dashboard/src/manualRequests.test.ts`
+  - `apps/dashboard/src/ManualRequestsPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

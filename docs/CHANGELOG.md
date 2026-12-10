@@ -81,6 +81,8 @@ The first documented platform version. It accepts a plain-English requirement an
 - Wrote named DevOps documents `docker-build-report.json` and `deployment-report.md`.
 - Introduced LangGraph.js for workflow orchestration. Execution routes stage nodes through a state graph while keeping the existing workflow behavior.
 - Started generated workflow containers with Docker Compose when `docker-compose.yml` is present.
+- Showed stored Docker Compose start results on the Docker page and allowed a manual Compose start for the selected task.
+- Allowed manual factory requests from the dashboard, including catalogued operations, all available reads, and custom local API requests.
 
 ### Current limits
 

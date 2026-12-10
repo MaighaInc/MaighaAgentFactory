@@ -187,6 +187,8 @@ Dashboard pages are introduced only when the corresponding backend capability ex
 8. Docker
 9. Deployments
 10. Settings
+11. Usage
+12. Manual
 
 ## Milestone 9 — GitHub and deployment
 
@@ -261,6 +263,8 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.11 | Write named DevOps documents | Done |
 | 12.12 | Introduce LangGraph.js for workflow orchestration | Done |
 | 12.13 | Start generated workflow containers with Docker Compose | Done |
+| 12.14 | Show stored Docker Compose start results on the Docker page | Done |
+| 12.15 | Allow manual factory requests from the dashboard | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

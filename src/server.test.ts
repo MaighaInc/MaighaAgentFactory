@@ -7,7 +7,12 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
-import { composeContainerNameFor, composeProjectNameFor, stopWorkspaceCompose } from "./projects/docker-compose-start.js";
+import {
+  composeContainerNameFor,
+  composeProjectNameFor,
+  removeWorkspaceComposeNetwork,
+  stopWorkspaceCompose,
+} from "./projects/docker-compose-start.js";
 import { containerNameFor, removeWorkspaceContainer } from "./projects/docker-start.js";
 import { workspacePathFor } from "./projects/workspace.js";
 import { tmpdir } from "node:os";
@@ -44,6 +49,7 @@ async function removeWorkflowContainers(taskId: string): Promise<void> {
   await removeWorkspaceImage(`${composeProjectNameFor(taskId)}-app`);
   await removeWorkspaceImage(`${composeProjectNameFor(taskId)}-app:latest`);
   await removeWorkspaceImage(`maigha-factory-${taskId.toLowerCase()}:latest`);
+  await removeWorkspaceComposeNetwork(taskId);
 }
 
 async function withServer(

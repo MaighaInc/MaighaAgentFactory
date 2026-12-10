@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 12 — Remaining operator surfaces |
-| Last completed task | 12.13 — Start generated workflow containers with Docker Compose |
-| Next task | 12.14 — Show stored Docker Compose start results on the Docker page |
+| Last completed task | 12.15 — Allow manual factory requests from the dashboard |
+| Next task | Await confirmation before any further work |
 | Milestone 11 complete | Yes |
 | Milestone 12 complete | Yes |
 | Milestone 0 complete | Yes |
@@ -40,11 +40,11 @@ Last updated: 2026-12-10
 | Deployment API | `POST /projects/:id/tasks/:taskId/deploy/staging`, `GET /projects/:id/tasks/:taskId/deploy/staging`, `POST /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/history`, `GET /projects/:id/deploy/history` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, pull request records, Docker registry push records, staging deployment records, deployment verification records, deployment history, agent resource allocations, queued workflow executions, and model usage events are stored in the same database |
-| Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows live workflow status, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, shows container health, shows container logs, provides deployment approval controls, operates workflow execution, shows model provider configuration and execution limits, shows model usage and cost, and shows agent performance metrics |
+| Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows live workflow status, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, shows container health, shows container logs, shows Docker Compose start results, provides deployment approval controls, operates workflow execution, shows model provider configuration and execution limits, shows model usage and cost, shows agent performance metrics, and runs manual factory requests |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 12.13 Docker Compose workflow containers |
+| Uncommitted work | TASK 12.14 Docker Compose start results and TASK 12.15 manual factory requests |
 
 ## Completed
 
@@ -137,6 +137,8 @@ Last updated: 2026-12-10
 - TASK 12.11 writes `docker-build-report.json` and `deployment-report.md` for Docker builds and deployments.
 - TASK 12.12 routes workflow execution through a LangGraph state graph while keeping the existing workflow behavior.
 - TASK 12.13 starts generated workflow containers with Docker Compose when `docker-compose.yml` is present.
+- TASK 12.14 shows stored Docker Compose start results on the Docker page and can start the selected application with Docker Compose.
+- TASK 12.15 allows manual factory requests from the dashboard, including catalogued operations, all available reads, and custom local API requests.
 
 ## In progress
 
@@ -144,11 +146,11 @@ None.
 
 ## Next
 
-TASK 12.13 is complete and waiting to be committed. The next task starts only after confirmation.
+TASK 12.14 and TASK 12.15 are complete and waiting to be committed. Further work starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 12.13: Start generated workflow containers with Docker Compose`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 12.15: Allow manual factory requests from the dashboard`.
 
 ## Environment recorded on 2026-12-10
 

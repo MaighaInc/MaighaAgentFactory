@@ -33,7 +33,7 @@ The API uses the Node.js built-in HTTP server. Configuration is loaded from envi
 | Docker | `src/projects/docker-build.ts` and the related Docker modules | Build, start, inspect, and record generated application containers, including Docker Compose start |
 | GitHub | `src/github/` | Report status, link or create repositories, publish branches, and open pull requests |
 | Settings | `src/settings.ts` | Report model configuration and execution limits without secrets |
-| Dashboard | `apps/dashboard/` | Show health, projects, tasks, workflow progress, agents, logs, artifacts, tests, images, approvals, usage, settings, and agent performance |
+| Dashboard | `apps/dashboard/` | Show health, projects, tasks, workflow progress, agents, logs, artifacts, tests, images, Compose starts, approvals, usage, settings, agent performance, and manual requests |
 
 Each module owns its records and rules. The HTTP layer translates requests into those module calls and returns JSON.
 
@@ -126,7 +126,7 @@ Agent performance metrics summarize stored runs for each registered agent, inclu
 
 ## Dashboard
 
-The dashboard is a React and Vite application styled with Tailwind CSS. It displays backend health, manages projects, shows development task status, workflow progress, live workflow status, agent status, current tasks, agent logs, generated artifacts, QA test results, Docker image information, container health, container logs, deployment approval controls, workflow execution, model provider configuration with execution limits, model usage and cost, and agent performance metrics.
+The dashboard is a React and Vite application styled with Tailwind CSS. It displays backend health, manages projects, shows development task status, workflow progress, live workflow status, agent status, current tasks, agent logs, generated artifacts, QA test results, Docker image information, container health, container logs, Docker Compose start results, deployment approval controls, workflow execution, model provider configuration with execution limits, model usage and cost, agent performance metrics, and manual factory requests.
 
 The dashboard calls `/api/...` on port 3801. Vite forwards those requests to the API on port 3800.
 
