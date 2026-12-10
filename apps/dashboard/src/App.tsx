@@ -22,6 +22,7 @@ import { SettingsPanel } from "./SettingsPanel";
 import { TestResultsPanel } from "./TestResultsPanel";
 import { UsagePanel } from "./UsagePanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
+import { WorkspacesPanel } from "./WorkspacesPanel";
 
 type ViewId =
   | "dashboard"
@@ -113,9 +114,10 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Projects</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Create a software project, review the list, and open project details.
+                Create a software project, review the list, open project details, and review isolated project workspaces.
               </p>
               <ProjectsPanel />
+              <WorkspacesPanel />
             </>
           ) : null}
           {view === "agents" ? (

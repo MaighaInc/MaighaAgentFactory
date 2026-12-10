@@ -89,6 +89,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed registry push status on the Deployments page and allowed pushing the selected built image.
 - Showed GitHub connection status and the repository linked to a project, and allowed linking or creating a repository for an unlinked project.
 - Showed published feature branch and pull request status on the GitHub page, and allowed publishing a feature branch and opening a pull request.
+- Showed isolated generated workspaces on the Projects page for each project and across projects.
 
 ### Current limits
 

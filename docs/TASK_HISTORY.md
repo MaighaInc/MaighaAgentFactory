@@ -1780,4 +1780,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `1db4c66`.
+
+## TASK 12.22 — Show isolated project workspaces on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Projects page now shows isolated generated workspaces across projects and for a selected project, including project, task id, workspace path, file count, Git state, and file names. A project listing shows only that project's workspaces. A project with no workspace shows an empty status message.
+- Evidence: The Projects page listed 26 isolated workspaces, including `Workspace list one` and `Workspace list two`, and did not list `Workspace list empty`. `Workspace list one` (`dcd0a97f-3af5-4c1a-a486-1dafcdda0fdd`, task `0db7eaf5-aef6-436b-b8bc-f4ebdc0ff9b1`) showed one workspace at `e:\MaiGit\MaighaAgentFactory\data\workspaces\dcd0a97f-3af5-4c1a-a486-1dafcdda0fdd\0db7eaf5-aef6-436b-b8bc-f4ebdc0ff9b1`, file count 6, Git initialized Yes, and files `acceptance-criteria.md`, `architecture.md`, `package.json`, `README.md`, `requirements.md`, and `server.js`. That listing did not include task `b99d3a2a-f732-4279-8b33-857857e0dfa6`. `Workspace list two` (`38dffac7-efd3-4c2b-b2d8-dbbbaa452ee5`, task `b99d3a2a-f732-4279-8b33-857857e0dfa6`) showed one workspace at `e:\MaiGit\MaighaAgentFactory\data\workspaces\38dffac7-efd3-4c2b-b2d8-dbbbaa452ee5\b99d3a2a-f732-4279-8b33-857857e0dfa6`, file count 6, Git initialized Yes, and the same generated file names. That listing did not include task `0db7eaf5-aef6-436b-b8bc-f4ebdc0ff9b1`. `Workspace list empty` (`4df34d0b-c337-4566-8484-e9f06a374b6c`) showed `No isolated workspaces for Workspace list empty.`. Refresh kept that empty status. Show all workspaces listed both generated workspaces again. Project details for `Workspace list one` showed status `draft` and description `Isolated workspace listing`. `GET /projects/dcd0a97f-3af5-4c1a-a486-1dafcdda0fdd/workspaces` and `GET /projects/38dffac7-efd3-4c2b-b2d8-dbbbaa452ee5/workspaces` each returned one isolated workspace. `GET /projects/4df34d0b-c337-4566-8484-e9f06a374b6c/workspaces` returned an empty list. `GET /workspaces` returned 26 workspaces. Settings showed provider `mock` and model `mock-model`. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Dashboard, Projects with the isolated workspace path, Deployments, GitHub, Settings, Manual, and Usage without horizontal overflow. The first `npm test` run passed 195 of 204 tests because leftover Compose networks had exhausted the Docker address pool. Unused `maigha-compose-*` networks and leftover test images were removed, and `npm test` then passed 204 of 204 tests. `npm run typecheck` passed. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 107 of 107, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workspaces.ts`
+  - `apps/dashboard/src/workspaces.test.ts`
+  - `apps/dashboard/src/WorkspacesPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

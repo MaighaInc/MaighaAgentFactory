@@ -271,6 +271,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.19 | Show registry push status on the Deployments page | Done |
 | 12.20 | Show linked GitHub repository status on the dashboard | Done |
 | 12.21 | Show published feature branch and pull request status on the dashboard | Done |
+| 12.22 | Show isolated project workspaces on the dashboard | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 
