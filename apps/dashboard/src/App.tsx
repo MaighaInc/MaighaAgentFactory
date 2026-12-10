@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AgentResourcesPanel } from "./AgentResourcesPanel";
 import { AgentsPanel } from "./AgentsPanel";
 import { ArtifactsPanel } from "./ArtifactsPanel";
 import { CurrentTasksPanel } from "./CurrentTasksPanel";
@@ -124,9 +125,10 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Agents</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Review registered agents and the latest run status for a project task.
+                Review registered agents, agent resource usage, and the latest run status for a project task.
               </p>
               <AgentsPanel />
+              <AgentResourcesPanel />
             </>
           ) : null}
           {view === "workflows" ? (

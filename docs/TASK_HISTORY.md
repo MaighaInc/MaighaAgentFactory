@@ -1800,4 +1800,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `0c5911b`.
+
+## TASK 12.23 — Show agent resource usage on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Agents page now shows resource usage for each registered agent, including idle or busy status, active allocation count, completed allocation count, and the project and task currently using a busy agent. Selecting an agent shows that agent's resource details. An idle agent shows that it has no active allocation.
+- Evidence: The Agents page showed Architect Agent Idle, Active 0, Completed 35; Developer Agent Idle, Active 0, Completed 30; QA Agent Idle, Active 0, Completed 15; and DevOps Agent Idle, Active 0, Completed 45. Architect Agent details showed Idle, active allocations 0, completed allocations 35, and `No active allocation for Architect Agent.`. While workflows `240a2441-50c5-4284-92cc-974924f61942` and `f03e6569-3b96-4c2e-9686-dbd2ccb15424` ran, QA Agent showed Busy, Active 2, Completed 15. While workflows `8e131abe-e24d-4404-ac84-321e4da1998a` and `8dbbe035-8b78-4b43-9824-3a303e23e929` ran, DevOps Agent details showed Busy, active allocations 2, completed allocations 53, project `1b6912ca-a72d-4364-90e7-86a941cfca68` task `9ef51a55-1d9e-4f7c-b542-f8c95f13e022` started `2026-12-10T17:20:09.018Z`, and project `bc51b022-39f6-429d-86b6-1cd0b12a3338` task `cf7c7428-908c-46c0-a7dd-69385eda2047` started `2026-12-10T17:20:09.231Z`. After those workflows waited at `HUMAN_APPROVAL`, refresh showed Architect Agent Idle, Active 0, Completed 49; Developer Agent Idle, Active 0, Completed 36; QA Agent Idle, Active 0, Completed 21; and DevOps Agent Idle, Active 0, Completed 57. DevOps Agent details showed Idle, active allocations 0, completed allocations 57, and `No active allocation for DevOps Agent.`. Developer Agent details showed Idle, active allocations 0, completed allocations 36, and `No active allocation for Developer Agent.`. `GET /agents/resources` returned the same idle counts. `GET /agents/missing/resources` returned HTTP 404 with `not_found`. Registered agents remained listed. Projects listed `Workspace list one` and isolated workspaces. Settings showed provider `mock` and model `mock-model`. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Dashboard, Projects, Agents with Architect Agent resource details, Deployments, GitHub, Settings, Manual, and Usage without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 112 of 112, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/agentResources.ts`
+  - `apps/dashboard/src/agentResources.test.ts`
+  - `apps/dashboard/src/AgentResourcesPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
