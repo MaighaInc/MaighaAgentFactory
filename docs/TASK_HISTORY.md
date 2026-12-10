@@ -838,4 +838,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 8.3: Show current tasks on the dashboard` (`0cd76e7`). The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
+
+## TASK 8.4 — Show agent logs on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Logs page to the dashboard. It lists projects and tasks, then shows stored agent runs for the selected task as log entries with agent id, status, duration, errors, and artifact names. A task with no runs shows that no agent logs exist yet. Generated artifacts are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 132 of 132 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 21 of 21, and the dashboard build passed. The dashboard at `http://127.0.0.1:3801` showed Dashboard, Projects, Agents, Workflows, and Logs navigation. Selecting Hello Factory and Logged agent task showed `architect succeeded in 0 ms. Artifacts: architecture.md` and `developer succeeded in 0 ms. Artifacts: package.json, server.js, README.md`. Selecting Empty log task showed `No agent logs yet for Empty log task.` Agents still showed architect and developer as `succeeded` for Logged agent task, with QA and DevOps `idle`. Projects still listed Hello Factory and both tasks with status pending. Workflows still listed both tasks, and Empty log task still offered Create workflow. Dashboard health showed status `ok`, and current tasks listed both pending tasks. At a 390 by 844 viewport, the Logs page showed both agent log entries and did not overflow horizontally. `GET /health` and the dashboard proxy both returned status `ok`. The logged task stored succeeded architect and developer runs, and the empty task stored no runs.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/LogsPanel.tsx`
+  - `apps/dashboard/src/agentLogs.ts`
+  - `apps/dashboard/src/agentLogs.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.

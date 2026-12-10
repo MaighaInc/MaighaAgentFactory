@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/health.test.ts src/projects.test.ts src/tasks.test.ts src/workflows.test.ts src/agents.test.ts src/currentTasks.test.ts",
+    "test": "tsx --test src/health.test.ts src/projects.test.ts src/tasks.test.ts src/workflows.test.ts src/agents.test.ts src/currentTasks.test.ts src/agentLogs.test.ts",
     "preview": "vite preview --host 127.0.0.1 --port 3801 --strictPort"
   },
   "devDependencies": {
