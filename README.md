@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 5 is in progress. The QA Agent reads generated application files and stores a test plan for the task.
+Milestone 5 is in progress. The QA Agent stores a test plan for generated application files and can execute that plan against the workspace.
 
 See:
 
@@ -98,6 +98,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa
 
 The response includes the stored run id, test cases, `test-plan.json`, and `test-plan.md`.
 
+Execute the stored test plan:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/execute
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/execute
+```
+
+Execution checks `package.json`, starts the generated application, records each case result, and stores `test-results.json` and `test-results.md`.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -125,7 +134,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 5.1: Create the QA Agent
+TASK 5.2: Execute the QA test plan
 
-Add the QA Agent, store a test plan for generated application files, and expose the plan through the API.
+Run the stored QA test plan against the generated application and store each case result.
 ```

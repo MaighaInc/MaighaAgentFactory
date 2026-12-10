@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { runArchitectAgent } from "./agents/architect.js";
 import { runDeveloperAgent } from "./agents/developer.js";
+import { executeQaTestPlan, qaExecutionRun } from "./agents/qa-execute.js";
 import { runQaAgent } from "./agents/qa.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
@@ -252,6 +253,60 @@ async function handleRequest(
       const git = commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
       sendJson(response, 200, { ...stored, workspacePath, git });
       return;
+    }
+
+    const qaExecuteMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/qa\/execute$/.exec(url.pathname);
+    if (qaExecuteMatch?.[1] && qaExecuteMatch[2]) {
+      const projectId = decodeURIComponent(qaExecuteMatch[1]);
+      const taskId = decodeURIComponent(qaExecuteMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, {
+          runs: projects.listAgentRuns(taskId).filter((run) => run.agentId === "qa-execute"),
+        });
+        return;
+      }
+
+      if (method === "POST") {
+        const qaRun = [...projects.listAgentRuns(taskId)]
+          .reverse()
+          .find((run) => run.agentId === "qa" && run.status === "succeeded" && run.result.testPlan);
+        if (!qaRun?.result.testPlan) {
+          sendJson(response, 409, {
+            error: "test_plan_required",
+            message: "A successful QA Agent test plan is required.",
+          });
+          return;
+        }
+
+        const workspacePath = workspacePathFor(config.workspaceRoot, project.id, task.id);
+        if (!existsSync(workspacePath)) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+
+        const started = Date.now();
+        const execution = await executeQaTestPlan(workspacePath, qaRun.result.testPlan, config.generatedAppPort);
+        const stored = projects.saveAgentRun(
+          project.id,
+          task.id,
+          qaExecutionRun({
+            taskId: task.id,
+            qaRunId: qaRun.id,
+            architecture: qaRun.result.architecture,
+            execution,
+            durationMs: Date.now() - started,
+          }),
+        );
+        sendJson(response, 200, stored);
+        return;
+      }
     }
 
     const qaMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/qa$/.exec(url.pathname);

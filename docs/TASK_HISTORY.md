@@ -423,4 +423,23 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 5.1: Create the QA Agent` (`1170b11`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 5.2 — Execute the QA test plan
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added QA test execution. The stored test plan is run against the generated workspace, each case records a pass or fail result, and the results are stored. Failure reports and repair are left for later tasks.
+- Evidence: `npm run typecheck` passed. `npm test` passed 58 of 58 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. After generating the Hello World application and creating a QA plan, `POST` QA execute returned HTTP 200 with agent `qa-execute`, status `succeeded`, stored run `3602ba7f-d73e-48f3-9525-f981c26998e2`, and overall result passed. `QA-1` passed with `package.json includes node server.js.` `QA-2` passed with `HTTP 200 response includes Hello Maigha AI Factory.` Artifacts `test-results.json` and `test-results.md` were stored. The stored run was retrievable, and `GET` QA execute listed that run. Execution without a test plan returned HTTP 409 with `test_plan_required`. A missing task returned HTTP 404. `GET /health` still returned status `ok`. Port 3802 was free after execution.
+- Files changed:
+  - `package.json`
+  - `src/agents/architect.ts`
+  - `src/agents/qa-execute.ts`
+  - `src/agents/qa-execute.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

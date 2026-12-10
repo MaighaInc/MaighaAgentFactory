@@ -35,6 +35,10 @@ export interface AgentRunResult {
     summary: string;
     cases: Array<{ id: string; name: string; check: string; expected: string }>;
   } | null;
+  testResults?: {
+    passed: boolean;
+    cases: Array<{ id: string; name: string; passed: boolean; actual: string }>;
+  } | null;
   errors: string[];
   durationMs: number;
   modelUsage: { provider: string; model: string } | null;
