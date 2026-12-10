@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 3 is in progress. LLM access is provider-independent. The default provider is `mock`. The Architect Agent can receive a project task and return architecture documentation. Those outputs are not stored yet.
+Milestone 3 is in progress. LLM access is provider-independent. The default provider is `mock`. The Architect Agent can receive a project task, return architecture documentation, and store that output in SQLite.
 
 See:
 
@@ -61,7 +61,12 @@ Run the Architect Agent for an existing project task:
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/architect
 ```
 
-The response includes architecture documentation, acceptance criteria, and `architecture.md`. The result is returned for this run and is not stored yet.
+The response includes the stored run id, architecture documentation, acceptance criteria, and `architecture.md`.
+
+```powershell
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/architect
+curl http://127.0.0.1:3800/agent-runs/RUN_ID
+```
 
 ## Run the dashboard
 
@@ -90,7 +95,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 3.2: Create the Architect Agent
+TASK 3.3: Store Architect Agent outputs
 
-Add the Architect Agent and an endpoint that returns architecture documentation for a project task.
+Persist Architect Agent runs in SQLite and expose stored architecture output.
 ```

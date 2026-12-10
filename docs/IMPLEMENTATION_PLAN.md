@@ -54,6 +54,7 @@ Acceptance: an actual AI agent receives a task and produces usable architecture 
 |---|---|---|
 | 3.1 | Add provider-independent LLM access and model configuration | Done |
 | 3.2 | Create the Architect Agent | Done |
+| 3.3 | Store Architect Agent outputs | Done |
 
 Planned work: LLM provider abstraction, model configuration, Architect Agent, requirement submission, architecture and acceptance criteria generation, stored agent outputs.
 

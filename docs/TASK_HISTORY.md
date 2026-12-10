@@ -287,4 +287,21 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database was removed.
+- Note: Committed as `TASK 3.2: Create the Architect Agent` (`f18a6ec`). The verification server was stopped afterward, and the verification database was removed.
+
+## TASK 3.3 — Store Architect Agent outputs
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Stored Architect Agent runs in SQLite and added endpoints to list runs for a task and read one stored run.
+- Evidence: `npm run typecheck` passed. `npm test` passed 36 of 36 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. Running the Architect Agent for `Write the greeting` returned HTTP 200 with stored run `eaaacace-1302-42ec-9462-165e77006754`, status `succeeded`, and `architecture.md` containing `Hello Maigha AI Factory`. Listing runs for that task returned the same id. `GET /agent-runs/:id` returned the stored summary. An unknown run returned HTTP 404. After the API restarted against the same database, the stored run was still listed and retrievable with the same architecture output. `GET /health` still returned status `ok`.
+- Files changed:
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. Verification servers were stopped afterward, and the verification database was removed.

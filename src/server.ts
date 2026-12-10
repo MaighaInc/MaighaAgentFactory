@@ -126,7 +126,7 @@ async function handleRequest(
     }
 
     const architectMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/architect$/.exec(url.pathname);
-    if (method === "POST" && architectMatch?.[1] && architectMatch[2]) {
+    if (architectMatch?.[1] && architectMatch[2]) {
       const projectId = decodeURIComponent(architectMatch[1]);
       const taskId = decodeURIComponent(architectMatch[2]);
       const project = projects.getProject(projectId);
@@ -136,15 +136,34 @@ async function handleRequest(
         return;
       }
 
-      const result = await runArchitectAgent(createLlmProvider(config), {
-        projectId: project.id,
-        projectName: project.name,
-        projectDescription: project.description,
-        taskId: task.id,
-        taskTitle: task.title,
-        taskDescription: task.description,
-      });
-      sendJson(response, result.status === "succeeded" ? 200 : 502, result);
+      if (method === "GET") {
+        sendJson(response, 200, { runs: projects.listAgentRuns(taskId) });
+        return;
+      }
+
+      if (method === "POST") {
+        const result = await runArchitectAgent(createLlmProvider(config), {
+          projectId: project.id,
+          projectName: project.name,
+          projectDescription: project.description,
+          taskId: task.id,
+          taskTitle: task.title,
+          taskDescription: task.description,
+        });
+        const stored = projects.saveAgentRun(project.id, task.id, result);
+        sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
+        return;
+      }
+    }
+
+    const agentRunMatch = /^\/agent-runs\/([^/]+)$/.exec(url.pathname);
+    if (method === "GET" && agentRunMatch?.[1]) {
+      const run = projects.getAgentRun(decodeURIComponent(agentRunMatch[1]));
+      if (!run) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, run);
       return;
     }
 

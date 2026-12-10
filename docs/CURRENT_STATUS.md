@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 3 — First AI agent |
-| Last completed task | 3.2 — Create the Architect Agent |
-| Next task | 3.3 — Store Architect Agent outputs |
+| Last completed task | 3.3 — Store Architect Agent outputs |
+| Next task | 3.4 — Submit a project requirement and generate stored architecture |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -18,14 +18,14 @@ Last updated: 2026-12-10
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | LLM API | `GET /llm/status`, `POST /llm/complete` |
-| Architect API | `POST /projects/:id/tasks/:taskId/architect` |
+| Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
-| Persistence | SQLite at `data/factory.sqlite` by default. Architect outputs are returned and not stored yet |
+| Persistence | SQLite at `data/factory.sqlite` by default, including Architect Agent outputs |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 3.2 Architect Agent |
+| Uncommitted work | TASK 3.3 stored Architect Agent outputs |
 
 ## Completed
 
@@ -43,6 +43,7 @@ Last updated: 2026-12-10
 - TASK 2.3 added development task creation, status updates, and dashboard task status display.
 - TASK 3.1 added provider-independent LLM access and model configuration.
 - TASK 3.2 created the Architect Agent and an endpoint that runs it for a project task.
+- TASK 3.3 stored Architect Agent outputs and made them retrievable after restart.
 
 ## In progress
 
@@ -50,11 +51,11 @@ None.
 
 ## Next
 
-TASK 3.3 will store Architect Agent outputs. It starts only after confirmation.
+TASK 3.4 will submit a project requirement and generate stored architecture. It starts only after confirmation.
 
-A real model call still needs an LLM API key. The default mock provider does not.
+A real model call still needs an LLM API key. The default mock provider does not. Milestone 3 stays open until an actual agent run produces usable architecture documentation for the Hello World requirement.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 3.2: Create the Architect Agent`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 3.3: Store Architect Agent outputs`.
 
 ## Environment recorded on 2026-12-10
 
@@ -77,7 +78,7 @@ Commit messages use the task number and describe what the commit contains, for e
 | ENV-001 | No process-level LLM API key is set. Required before a real model call. The mock provider works without a key. | Open, deferred |
 | ENV-002 | API port 3800 and dashboard port 3801 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
-| ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, and reopen checks passed on Node v22.13.0. | Open, watch |
+| ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, architect output, and reopen checks passed on Node v22.13.0. | Open, watch |
 | DOC-001 | Architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog documents are not written yet. | Open |
 
 ## Outstanding defects
@@ -95,13 +96,13 @@ npm run build
 npm start
 ```
 
-Create a project and a task, then run the Architect Agent for that task:
+Create a project and a task, run the Architect Agent, then read the stored output:
 
 ```powershell
-curl -Method POST http://127.0.0.1:3800/projects -ContentType "application/json" -Body '{"name":"Hello Factory","description":"Build a Hello World web application displaying Hello Maigha AI Factory."}'
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/architect
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/architect
+curl http://127.0.0.1:3800/agent-runs/RUN_ID
 ```
-
-Use the returned project id and task id with `POST /projects/:id/tasks/:taskId/architect`.
 
 In a second PowerShell window:
 

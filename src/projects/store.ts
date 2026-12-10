@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import type { AgentRunResult } from "../agents/architect.js";
 import type { CreateTaskInput, TaskStatus } from "./task-validation.js";
 import type { CreateProjectInput } from "./validation.js";
 
@@ -42,6 +43,26 @@ interface TaskRow {
   updated_at: string;
 }
 
+export interface AgentRunRecord {
+  id: string;
+  projectId: string;
+  taskId: string;
+  agentId: string;
+  status: "succeeded" | "failed";
+  result: AgentRunResult;
+  createdAt: string;
+}
+
+interface AgentRunRow {
+  id: string;
+  project_id: string;
+  task_id: string;
+  agent_id: string;
+  status: string;
+  result_json: string;
+  created_at: string;
+}
+
 export interface ProjectStore {
   createProject(input: CreateProjectInput): ProjectRecord;
   listProjects(): ProjectRecord[];
@@ -50,7 +71,22 @@ export interface ProjectStore {
   listTasks(projectId: string): TaskRecord[];
   getTask(id: string): TaskRecord | undefined;
   updateTaskStatus(id: string, status: TaskStatus): TaskRecord | undefined;
+  saveAgentRun(projectId: string, taskId: string, result: AgentRunResult): AgentRunRecord;
+  listAgentRuns(taskId: string): AgentRunRecord[];
+  getAgentRun(id: string): AgentRunRecord | undefined;
   close(): void;
+}
+
+function mapAgentRun(row: AgentRunRow): AgentRunRecord {
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    taskId: row.task_id,
+    agentId: row.agent_id,
+    status: row.status === "failed" ? "failed" : "succeeded",
+    result: JSON.parse(row.result_json) as AgentRunResult,
+    createdAt: row.created_at,
+  };
 }
 
 function mapProject(row: ProjectRow): ProjectRecord {
@@ -101,6 +137,16 @@ export function openProjectStore(databasePath: string): ProjectStore {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS agent_runs (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      task_id TEXT NOT NULL,
+      agent_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      result_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
 
   const insertProject = database.prepare(`
@@ -135,6 +181,21 @@ export function openProjectStore(databasePath: string): ProjectStore {
   const updateTask = database.prepare(`
     UPDATE tasks
     SET status = ?, updated_at = ?
+    WHERE id = ?
+  `);
+  const insertAgentRun = database.prepare(`
+    INSERT INTO agent_runs (id, project_id, task_id, agent_id, status, result_json, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  const selectAgentRuns = database.prepare(`
+    SELECT id, project_id, task_id, agent_id, status, result_json, created_at
+    FROM agent_runs
+    WHERE task_id = ?
+    ORDER BY created_at ASC, id ASC
+  `);
+  const selectAgentRun = database.prepare(`
+    SELECT id, project_id, task_id, agent_id, status, result_json, created_at
+    FROM agent_runs
     WHERE id = ?
   `);
 
@@ -214,6 +275,36 @@ export function openProjectStore(databasePath: string): ProjectStore {
       updateTask.run(status, updatedAt, id);
       const updated = selectTask.get(id) as unknown as TaskRow | undefined;
       return updated ? mapTask(updated) : undefined;
+    },
+    saveAgentRun(projectId: string, taskId: string, result: AgentRunResult): AgentRunRecord {
+      const record: AgentRunRecord = {
+        id: crypto.randomUUID(),
+        projectId,
+        taskId,
+        agentId: result.agentId,
+        status: result.status,
+        result,
+        createdAt: new Date().toISOString(),
+      };
+
+      insertAgentRun.run(
+        record.id,
+        record.projectId,
+        record.taskId,
+        record.agentId,
+        record.status,
+        JSON.stringify(record.result),
+        record.createdAt,
+      );
+
+      return record;
+    },
+    listAgentRuns(taskId: string): AgentRunRecord[] {
+      return (selectAgentRuns.all(taskId) as unknown as AgentRunRow[]).map(mapAgentRun);
+    },
+    getAgentRun(id: string): AgentRunRecord | undefined {
+      const row = selectAgentRun.get(id) as unknown as AgentRunRow | undefined;
+      return row ? mapAgentRun(row) : undefined;
     },
     close(): void {
       database.close();

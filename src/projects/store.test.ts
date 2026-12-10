@@ -56,6 +56,49 @@ test("parseTaskStatus rejects an unknown status", () => {
   assert.throws(() => parseTaskStatus({ status: "queued" }), TaskValidationError);
 });
 
+test("agent run store persists architect output across reopen", () => {
+  const directory = mkdtempSync(join(tmpdir(), "maigha-runs-"));
+  const databasePath = join(directory, "factory.sqlite");
+
+  try {
+    const first = openProjectStore(databasePath);
+    const project = first.createProject({ name: "Hello Factory", description: "" });
+    const task = first.createTask(project.id, {
+      title: "Write the greeting",
+      description: "Show Hello Maigha AI Factory",
+    });
+    const saved = first.saveAgentRun(project.id, task?.id ?? "", {
+      taskId: task?.id ?? "",
+      agentId: "architect",
+      status: "succeeded",
+      inputReferences: [`project:${project.id}`, `task:${task?.id ?? ""}`],
+      outputArtifacts: [{ name: "architecture.md", content: "# Architecture\n" }],
+      architecture: {
+        summary: "Architecture for the submitted task.",
+        architecture: "A small web application.",
+        acceptanceCriteria: ["The design covers the submitted requirement."],
+      },
+      errors: [],
+      durationMs: 4,
+      modelUsage: { provider: "mock", model: "mock-model" },
+    });
+    first.close();
+
+    const second = openProjectStore(databasePath);
+    const loaded = second.getAgentRun(saved.id);
+    const listed = second.listAgentRuns(task?.id ?? "");
+    second.close();
+
+    assert.equal(loaded?.id, saved.id);
+    assert.equal(loaded?.result.outputArtifacts[0]?.name, "architecture.md");
+    assert.equal(loaded?.result.architecture?.summary, "Architecture for the submitted task.");
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0]?.status, "succeeded");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("task store persists tasks and status across reopen", () => {
   const directory = mkdtempSync(join(tmpdir(), "maigha-tasks-"));
   const databasePath = join(directory, "factory.sqlite");

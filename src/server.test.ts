@@ -267,20 +267,45 @@ test("POST architect runs the Architect Agent for a project task", async () => {
       method: "POST",
     });
     const body = (await response.json()) as {
+      id: string;
       agentId: string;
       status: string;
       taskId: string;
-      architecture: { summary: string; acceptanceCriteria: string[] };
-      outputArtifacts: Array<{ name: string; content: string }>;
+      result: {
+        architecture: { summary: string; acceptanceCriteria: string[] };
+        outputArtifacts: Array<{ name: string; content: string }>;
+      };
     };
 
     assert.equal(response.status, 200);
+    assert.equal(typeof body.id, "string");
     assert.equal(body.agentId, "architect");
     assert.equal(body.status, "succeeded");
     assert.equal(body.taskId, task.id);
-    assert.equal(body.architecture.acceptanceCriteria.length > 0, true);
-    assert.equal(body.outputArtifacts[0]?.name, "architecture.md");
-    assert.equal(body.outputArtifacts[0]?.content.includes("Hello Maigha AI Factory"), true);
+    assert.equal(body.result.architecture.acceptanceCriteria.length > 0, true);
+    assert.equal(body.result.outputArtifacts[0]?.name, "architecture.md");
+    assert.equal(body.result.outputArtifacts[0]?.content.includes("Hello Maigha AI Factory"), true);
+
+    const listResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/architect`);
+    const listed = (await listResponse.json()) as { runs: Array<{ id: string }> };
+    assert.equal(listResponse.status, 200);
+    assert.equal(listed.runs.length, 1);
+    assert.equal(listed.runs[0]?.id, body.id);
+
+    const detailResponse = await fetch(`${baseUrl}/agent-runs/${body.id}`);
+    const detail = (await detailResponse.json()) as { id: string; result: { outputArtifacts: Array<{ name: string }> } };
+    assert.equal(detailResponse.status, 200);
+    assert.equal(detail.id, body.id);
+    assert.equal(detail.result.outputArtifacts[0]?.name, "architecture.md");
+  });
+});
+
+test("GET /agent-runs/:id returns 404 for an unknown run", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/agent-runs/missing-run`);
+    const body = (await response.json()) as { error: string };
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
   });
 });
 
