@@ -10,6 +10,7 @@ import { ContainerHealthPanel } from "./ContainerHealthPanel";
 import { ComposeStartPanel } from "./ComposeStartPanel";
 import { ContainerLogsPanel } from "./ContainerLogsPanel";
 import { DockerImagesPanel } from "./DockerImagesPanel";
+import { GithubRepositoryPanel } from "./GithubRepositoryPanel";
 import { ManualRequestsPanel } from "./ManualRequestsPanel";
 import { HealthPanel } from "./HealthPanel";
 import { LiveWorkflowStatusPanel } from "./LiveWorkflowStatusPanel";
@@ -31,6 +32,7 @@ type ViewId =
   | "tests"
   | "docker"
   | "deployments"
+  | "github"
   | "settings"
   | "usage"
   | "manual";
@@ -45,6 +47,7 @@ const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "tests", label: "Tests" },
   { id: "docker", label: "Docker" },
   { id: "deployments", label: "Deployments" },
+  { id: "github", label: "GitHub" },
   { id: "usage", label: "Usage" },
   { id: "settings", label: "Settings" },
   { id: "manual", label: "Manual" },
@@ -182,6 +185,15 @@ export function App() {
               <StagingDeploymentPanel />
               <StagingVerificationPanel />
               <DeploymentHistoryPanel />
+            </>
+          ) : null}
+          {view === "github" ? (
+            <>
+              <h2 className="text-lg font-semibold">GitHub</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Review GitHub connection status and the repository linked to a project.
+              </p>
+              <GithubRepositoryPanel />
             </>
           ) : null}
           {view === "usage" ? (

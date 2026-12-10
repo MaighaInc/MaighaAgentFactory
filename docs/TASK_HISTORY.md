@@ -1740,4 +1740,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `e97d535`.
+
+## TASK 12.20 — Show linked GitHub repository status on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The GitHub page now shows connection status, including owner, API URL, whether a token is configured, the signed-in login, and readiness. It shows the repository linked to a selected project, including full name, owner, name, URL, default branch, private state, and recorded times. An unlinked project shows an empty status message and can link an existing repository or create a repository. A missing repository shows that the GitHub repository was not found.
+- Evidence: The GitHub page showed owner `MaighaInc`, API URL `https://api.github.com`, token configured Yes, login `potlurisuresh`, and ready Yes. The page did not display the token. Project `GitHub repository check` (`276296a9-2432-4829-a399-802965d3f90d`) showed `No GitHub repository is linked to GitHub repository check.`. Linking `MaighaInc/maigha-factory-missing-repository` showed `GitHub repository was not found.` and kept the project unlinked. Linking `MaighaInc/MaighaAgentFactory` recorded full name `MaighaInc/MaighaAgentFactory`, owner `MaighaInc`, name `MaighaAgentFactory`, URL `https://github.com/MaighaInc/MaighaAgentFactory`, default branch `main`, private No, and times `2026-12-10T16:39:15.451Z`. Refresh GitHub kept that status. `GET /projects/276296a9-2432-4829-a399-802965d3f90d/github` returned HTTP 200 with the same record. Project `GitHub repository empty` (`7c22c28c-4fa6-4813-82d0-d6b031a21cf1`) showed `No GitHub repository is linked to GitHub repository empty.`. `GET` for that project returned HTTP 404 with `github_not_linked`. `GET /github/status` returned owner `MaighaInc`, token configured `true`, login `potlurisuresh`, and ready `true`. Settings showed provider `mock`, model `mock-model`, and GitHub token `Configured`. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. Projects listed `GitHub repository check` and `GitHub repository empty`. The mobile layout at 390×844 showed Dashboard, Projects, Deployments, GitHub with the linked repository, Settings, Manual, and Usage without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 94 of 94, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/githubRepository.ts`
+  - `apps/dashboard/src/githubRepository.test.ts`
+  - `apps/dashboard/src/GithubRepositoryPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

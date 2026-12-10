@@ -87,6 +87,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed staging deployment status on the Deployments page and allowed deploying the selected approved application to staging.
 - Showed staging verification results on the Deployments page and allowed verifying the selected staging deployment.
 - Showed registry push status on the Deployments page and allowed pushing the selected built image.
+- Showed GitHub connection status and the repository linked to a project, and allowed linking or creating a repository for an unlinked project.
 
 ### Current limits
 
