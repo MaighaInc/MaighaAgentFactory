@@ -1860,4 +1860,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `e96897d`.
+
+## TASK 12.26 — Show workflow recovery status on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows workflow recovery status, including workflows that need recovery, the recovery plan for a selected project task, and the result of recovering a selected workflow. A task without a workflow reports that a workflow must be created first. A completed workflow reports that it cannot be recovered.
+- Evidence: The recovery list started empty. `Workflow recovery check intervention` (`e2681170-98cd-46b7-9c4a-6d2eec8625a7`, task `508e6932-7d60-4c51-8171-9226dd766a9a`, workflow `b885f047-b86f-4046-82d1-38f2639d617d`) appeared as `TASK_CREATED · Human intervention` after four retries, the last of which returned HTTP 409. Its plan showed recoverable Yes, action Restore, reason Human intervention, retry count 3, human intervention Yes, and timed out No. Recovering it showed recovered Yes, recovery action Restore, recovery reason Human intervention, restored state `TASK_CREATED`, restored retry count 0, and restored human intervention No. The list then showed `No workflows need recovery.`, and the plan showed action Resume, reason Stored state, retry count 0, and human intervention No. `Workflow recovery check resume` (`02e00c70-2f18-4a85-9ad0-fd4eb3f6bbc0`, task `08bb41bc-848c-450f-bac4-1f57acddef91`, workflow `c6d3637a-52e7-4c65-9eb2-b5fb4e4b2b36`) showed state `ARCHITECTURE`, recoverable Yes, action Resume, reason Stored state, retry count 0, human intervention No, and timed out No. Recovering it showed recovered Yes, recovery action Resume, recovery reason Stored state, and restored state `ARCHITECTURE`. `Workflow recovery check missing` showed `Create a workflow before viewing recovery status.`. `Workflow recovery check completed` (`67680d14-3d94-47da-84d5-74e064928041`, task `7695c9e2-70e1-4832-be53-d24f49f7fddd`, workflow `4d031a6e-ca51-46d0-8843-366dd761522b`) showed state `COMPLETED`, recoverable No, action None, and reason Completed. Recovering it showed `A completed workflow cannot be recovered.`, and the plan stayed Completed. Refresh kept `No workflows need recovery.` and the completed plan. `GET /workflows/recovery` returned an empty list. `GET /workflows/b885f047-b86f-4046-82d1-38f2639d617d/recovery` returned stored state with retry count 0. `POST /workflows/4d031a6e-ca51-46d0-8843-366dd761522b/recover` returned HTTP 409 with `recovery_not_available`. Agents showed idle resource counts: Architect completed 61, Developer 41, QA 26, and DevOps 67. Projects listed only the workspace for `Workflow recovery check completed` when that project was selected. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, workflow timeout 300000 ms, and maximum workflow retries 3. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with workflow recovery status, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 133 of 133, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowRecovery.ts`
+  - `apps/dashboard/src/workflowRecovery.test.ts`
+  - `apps/dashboard/src/WorkflowRecoveryPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
