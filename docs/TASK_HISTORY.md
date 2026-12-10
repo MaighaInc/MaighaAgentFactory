@@ -820,4 +820,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 8.2: Show agent status on the dashboard` (`5cfd3a6`). The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
+
+## TASK 8.3 — Show current tasks on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a current tasks list to the Dashboard page. It shows unfinished development tasks across projects, including project name, task status, and workflow state. Tasks with status `done` are omitted. Agent logs are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 132 of 132 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 17 of 17, and the dashboard build passed. The dashboard at `http://127.0.0.1:3801` listed Blocked current task with status `blocked` and workflow `No workflow`, Active current task with status `in_progress` and workflow `ARCHITECTURE`, Second project task from Second Factory with status `pending` and workflow `No workflow`, and Pending current task with status `pending` and workflow `No workflow`. Finished task was not listed. After Pending current task was marked `done`, Refresh tasks omitted it and still listed the blocked, active, and second-project tasks. Projects still listed Hello Factory and its four tasks, including Pending current task as `done` and Active current task as `in_progress`. Agents still listed the four registered agents as ready. Workflows still showed Active current task in `ARCHITECTURE` at 13%. Dashboard health showed status `ok`. At a 390 by 844 viewport, the current tasks list showed the same unfinished tasks and did not overflow horizontally. `GET /health` and the dashboard proxy both returned status `ok`.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/CurrentTasksPanel.tsx`
+  - `apps/dashboard/src/currentTasks.ts`
+  - `apps/dashboard/src/currentTasks.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.

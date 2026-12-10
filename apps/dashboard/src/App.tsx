@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AgentsPanel } from "./AgentsPanel";
+import { CurrentTasksPanel } from "./CurrentTasksPanel";
 import { HealthPanel } from "./HealthPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
@@ -60,9 +61,10 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Dashboard</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Current backend health from the factory API.
+                Current backend health and unfinished development tasks.
               </p>
               <HealthPanel />
+              <CurrentTasksPanel />
             </>
           ) : null}
           {view === "projects" ? (
