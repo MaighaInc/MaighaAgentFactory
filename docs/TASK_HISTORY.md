@@ -341,4 +341,26 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database was removed.
+- Note: Committed as `TASK 4.1: Create the Developer Agent` (`c9b535a`). The verification server was stopped afterward, and the verification database was removed.
+
+## TASK 4.2 — Save generated code into an isolated project workspace
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Saved Developer Agent files into a workspace directory for each project task, under `WORKSPACE_ROOT`, and added an endpoint that lists the saved files.
+- Evidence: `npm run typecheck` passed. `npm test` passed 45 of 45 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. After generating the Hello World application, files were written to `data/task-4-2-workspaces/<projectId>/<taskId>`. `package.json` and `server.js` existed on disk, and `server.js` contained `Hello Maigha AI Factory`. `GET` workspace returned `package.json`, `README.md`, and `server.js`. A second generated project used a different workspace directory. A missing task workspace returned HTTP 404. `GET /health` still returned status `ok`.
+- Files changed:
+  - `.env.example`
+  - `.gitignore`
+  - `package.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/projects/workspace.ts`
+  - `src/projects/workspace.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

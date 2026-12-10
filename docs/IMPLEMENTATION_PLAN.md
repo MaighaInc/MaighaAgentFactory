@@ -68,6 +68,7 @@ Acceptance: AI generates a working Hello World application.
 | Task | Name | Status |
 |---|---|---|
 | 4.1 | Create the Developer Agent | Done |
+| 4.2 | Save generated code into an isolated project workspace | Done |
 
 Planned work: Developer Agent, isolated project workspace, read architect deliverables, generate source code and package configuration, save code artifacts, integrate Git.
 

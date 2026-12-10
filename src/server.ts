@@ -15,6 +15,7 @@ import {
 } from "./projects/requirement-validation.js";
 import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./projects/task-validation.js";
 import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
+import { listWorkspaceFiles, writeWorkspaceFiles } from "./projects/workspace.js";
 
 type Logger = ReturnType<typeof createLogger>;
 
@@ -233,7 +234,38 @@ async function handleRequest(
         architectureMarkdown,
       });
       const stored = projects.saveAgentRun(project.id, task.id, result);
-      sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
+      if (result.status !== "succeeded") {
+        sendJson(response, 502, stored);
+        return;
+      }
+
+      const workspacePath = writeWorkspaceFiles(
+        config.workspaceRoot,
+        project.id,
+        task.id,
+        result.files ?? result.outputArtifacts,
+      );
+      sendJson(response, 200, { ...stored, workspacePath });
+      return;
+    }
+
+    const workspaceMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/workspace$/.exec(url.pathname);
+    if (method === "GET" && workspaceMatch?.[1] && workspaceMatch[2]) {
+      const projectId = decodeURIComponent(workspaceMatch[1]);
+      const taskId = decodeURIComponent(workspaceMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      const workspace = listWorkspaceFiles(config.workspaceRoot, project.id, task.id);
+      if (!workspace) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, workspace);
       return;
     }
 

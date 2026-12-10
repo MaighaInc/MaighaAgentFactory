@@ -9,6 +9,7 @@ export interface FactoryConfig {
   apiHost: string;
   apiPort: number;
   databasePath: string;
+  workspaceRoot: string;
   llmProvider: LlmProviderName;
   llmModel: string;
   llmBaseUrl: string;
@@ -101,6 +102,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
     apiPort: readPort(env.API_PORT, 3800),
     databasePath:
       env.DATABASE_PATH && env.DATABASE_PATH !== "" ? env.DATABASE_PATH : "data/factory.sqlite",
+    workspaceRoot:
+      env.WORKSPACE_ROOT && env.WORKSPACE_ROOT !== "" ? env.WORKSPACE_ROOT : "data/workspaces",
     llmProvider,
     llmModel: env.LLM_MODEL && env.LLM_MODEL !== "" ? env.LLM_MODEL : defaultModel(llmProvider),
     llmBaseUrl: readBaseUrl(env.LLM_BASE_URL),

@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import type { AddressInfo } from "node:net";
 import { loadConfig } from "./config.js";
@@ -7,14 +10,16 @@ import { openProjectStore, type ProjectStore } from "./projects/store.js";
 import { startFactoryServer } from "./server.js";
 
 async function withServer(
-  run: (baseUrl: string) => Promise<void>,
+  run: (baseUrl: string, workspaceRoot: string) => Promise<void>,
 ): Promise<void> {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "maigha-server-workspace-"));
   const config = loadConfig({
     NODE_ENV: "test",
     LOG_LEVEL: "error",
     FACTORY_NAME: "Factory Test",
     API_HOST: "127.0.0.1",
     API_PORT: "3800",
+    WORKSPACE_ROOT: workspaceRoot,
   });
   const logger = createLogger(config.logLevel);
   const projects: ProjectStore = openProjectStore(":memory:");
@@ -22,7 +27,7 @@ async function withServer(
 
   try {
     const address = server.address() as AddressInfo;
-    await run(`http://127.0.0.1:${address.port}`);
+    await run(`http://127.0.0.1:${address.port}`, workspaceRoot);
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => {
@@ -34,6 +39,7 @@ async function withServer(
       });
     });
     projects.close();
+    rmSync(workspaceRoot, { recursive: true, force: true });
   }
 }
 
@@ -413,7 +419,7 @@ test("POST /projects/:id/requirements returns 404 for an unknown project", async
 });
 
 test("POST developer generates files from stored architecture", async () => {
-  await withServer(async (baseUrl) => {
+  await withServer(async (baseUrl, workspaceRoot) => {
     const projectResponse = await fetch(`${baseUrl}/projects`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -452,6 +458,24 @@ test("POST developer generates files from stored architecture", async () => {
     const stored = (await storedResponse.json()) as { agentId: string };
     assert.equal(storedResponse.status, 200);
     assert.equal(stored.agentId, "developer");
+
+    const developed = body as typeof body & { workspacePath?: string };
+    assert.equal(developed.workspacePath?.startsWith(workspaceRoot), true);
+    assert.equal(
+      readFileSync(join(developed.workspacePath ?? "", "server.js"), "utf8").includes("Hello Maigha AI Factory"),
+      true,
+    );
+
+    const workspaceResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workspace`,
+    );
+    const workspace = (await workspaceResponse.json()) as {
+      workspacePath: string;
+      files: Array<{ path: string; content: string }>;
+    };
+    assert.equal(workspaceResponse.status, 200);
+    assert.equal(workspace.files.some((file) => file.path === "package.json"), true);
+    assert.equal(workspace.files.some((file) => file.content.includes("Hello Maigha AI Factory")), true);
   });
 });
 

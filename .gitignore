@@ -15,6 +15,7 @@ coverage/
 *.sqlite
 *.sqlite-journal
 data/
+workspaces/
 
 # Logs
 logs/
