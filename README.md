@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint.
+The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project.
 
 ## Current position
 
-Milestone 8 is complete. The dashboard shows workflow progress for a project task, shows registered agents with the latest run status for a selected task, lists unfinished development tasks across projects, shows stored agent logs for a selected task, shows generated artifacts and their content, shows QA test results for a selected task, shows Docker image information for a selected task, provides deployment approval controls, and operates workflow execution. The complete agent workflow can be operated from the dashboard.
+Milestone 9 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, and creates a private repository for a project. Feature branches and pull requests are left for a later task.
 
 See:
 
@@ -261,6 +261,18 @@ curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/execute
 
 Execution runs architecture, development, testing, Docker build, and container verification, then waits at `HUMAN_APPROVAL`. After approval, execution continues through deployment and finishes in `COMPLETED`.
 
+Check GitHub access and manage project repositories:
+
+```powershell
+curl http://127.0.0.1:3800/github/status
+curl http://127.0.0.1:3800/github/repositories
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/github -ContentType "application/json" -Body '{"owner":"MaighaInc","name":"MaighaAgentFactory"}'
+curl http://127.0.0.1:3800/projects/PROJECT_ID/github
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/github/create -ContentType "application/json" -Body '{"name":"hello-factory","private":true}'
+```
+
+`GITHUB_TOKEN` or `GH_TOKEN` authenticates GitHub requests. `GITHUB_OWNER` defaults to `MaighaInc`, and `GITHUB_API_URL` defaults to `https://api.github.com`. Status responses do not include the token. A created repository is private unless `private` is set to false. Feature branch publishing is left for a later task.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -288,7 +300,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 8.9: Operate workflow execution from the dashboard
+TASK 9.1: Integrate GitHub repositories
 
-Create and execute a workflow for a selected project task, and show the execution result.
+Link an existing GitHub repository to a project and create a repository for a project.
 ```

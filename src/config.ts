@@ -17,6 +17,9 @@ export interface FactoryConfig {
   llmBaseUrl: string;
   llmApiKey: string;
   llmTimeoutMs: number;
+  githubToken: string;
+  githubOwner: string;
+  githubApiUrl: string;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -99,6 +102,31 @@ function readBaseUrl(value: string | undefined): string {
   return baseUrl.replace(/\/$/, "");
 }
 
+function readGithubApiUrl(value: string | undefined): string {
+  const apiUrl = value && value !== "" ? value : "https://api.github.com";
+
+  try {
+    const parsed = new URL(apiUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("unsupported protocol");
+    }
+  } catch {
+    throw new Error(`Invalid GITHUB_API_URL "${apiUrl}". Use an http or https URL.`);
+  }
+
+  return apiUrl.replace(/\/$/, "");
+}
+
+function readGithubOwner(value: string | undefined): string {
+  if (value === undefined || value === "") {
+    return "MaighaInc";
+  }
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(value)) {
+    throw new Error(`Invalid GITHUB_OWNER "${value}". Use a GitHub account or organization name.`);
+  }
+  return value;
+}
+
 function defaultModel(provider: LlmProviderName): string {
   return provider === "openai-compatible" ? "gpt-4o-mini" : "mock-model";
 }
@@ -126,5 +154,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
     llmBaseUrl: readBaseUrl(env.LLM_BASE_URL),
     llmApiKey: env.LLM_API_KEY && env.LLM_API_KEY !== "" ? env.LLM_API_KEY : "",
     llmTimeoutMs: readTimeout(env.LLM_TIMEOUT_MS),
+    githubToken:
+      env.GITHUB_TOKEN && env.GITHUB_TOKEN !== ""
+        ? env.GITHUB_TOKEN
+        : env.GH_TOKEN && env.GH_TOKEN !== ""
+          ? env.GH_TOKEN
+          : "",
+    githubOwner: readGithubOwner(env.GITHUB_OWNER),
+    githubApiUrl: readGithubApiUrl(env.GITHUB_API_URL),
   };
 }

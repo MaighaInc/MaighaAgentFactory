@@ -946,4 +946,29 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
+- Note: Committed as `TASK 8.9: Operate workflow execution from the dashboard` (`483d7d6`). The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
+
+## TASK 9.1 — Integrate GitHub repositories
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added GitHub repository integration. `GET /github/status` reports the configured owner, whether a token is set, and the authenticated login, without returning the token. `GET /github/repositories` lists repositories for `GITHUB_OWNER`. `POST /projects/:id/github` links an existing repository after confirming it exists. `POST /projects/:id/github/create` creates a repository, private by default, and stores the link. `GET /projects/:id/github` returns the stored repository. A second link returns `github_already_linked`. Feature branches are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 142 of 142 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. `GET /github/status` returned owner `MaighaInc`, tokenConfigured `true`, login `potlurisuresh`, and ready `true`, with no token field. `GET /github/repositories` returned 28 repositories, including `MaighaInc/MaighaAgentFactory`. Project `788dfbe2-49f8-45a2-8b5e-b7fab80e4e68` returned HTTP 404 with `github_not_linked` before linking. Linking `MaighaInc/MaighaAgentFactory` returned HTTP 201 with htmlUrl `https://github.com/MaighaInc/MaighaAgentFactory`, defaultBranch `main`, and private `false`. The same link was returned by GET. A second link returned HTTP 409 with `github_already_linked`. Creating repository `maigha-factory-task-91-verify` for project `8c098392-bae0-4d6e-ba40-43a72294b03a` returned HTTP 201 with fullName `MaighaInc/maigha-factory-task-91-verify`, defaultBranch `main`, and private `true`. `gh repo view` confirmed that repository is private with default branch `main`. Linking missing repository `maigha-factory-missing-repo-91` returned HTTP 404 with `github_repository_not_found`. After restart, both stored links were still returned. `GET /health` returned status `ok`. The temporary repository could not be deleted because the GitHub login does not have the `delete_repo` scope, so `MaighaInc/maigha-factory-task-91-verify` remains as a private repository.
+- Files changed:
+  - `.env.example`
+  - `package.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/github/client.ts`
+  - `src/github/client.test.ts`
+  - `src/github/validation.ts`
+  - `src/github/validation.test.ts`
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification API was stopped afterward, and the verification database and workspace were removed.

@@ -30,6 +30,19 @@ import { workflowTimeoutStatus } from "./workflow/timeouts.js";
 import { workflowRecoveryPlan } from "./workflow/recovery.js";
 import { approvalBlocksAdvance } from "./workflow/approval.js";
 import { executeWorkflow } from "./workflow/execute.js";
+import {
+  createGithubRepository,
+  describeGithubStatus,
+  getGithubRepository,
+  GithubError,
+  listGithubRepositories,
+} from "./github/client.js";
+import {
+  GithubValidationError,
+  parseGithubCreate,
+  parseGithubLink,
+  repositoryNameForProject,
+} from "./github/validation.js";
 import type { WorkflowRecord } from "./projects/store.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
@@ -44,6 +57,30 @@ const maxBodyBytes = 32_768;
 function sendJson(response: ServerResponse, statusCode: number, body: unknown): void {
   response.writeHead(statusCode, { "content-type": "application/json; charset=utf-8" });
   response.end(JSON.stringify(body));
+}
+
+async function readOptionalJsonBody(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+
+  for await (const chunk of request) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+    if (size > maxBodyBytes) {
+      throw new GithubValidationError("Request body is too large.");
+    }
+    chunks.push(buffer);
+  }
+
+  if (chunks.length === 0) {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+  } catch {
+    throw new GithubValidationError("Request body must be valid JSON.");
+  }
 }
 
 async function readJsonBody(request: IncomingMessage): Promise<unknown> {
@@ -1387,6 +1424,72 @@ async function handleRequest(
       return;
     }
 
+    if (method === "GET" && url.pathname === "/github/status") {
+      sendJson(response, 200, await describeGithubStatus(config));
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/github/repositories") {
+      sendJson(response, 200, { repositories: await listGithubRepositories(config) });
+      return;
+    }
+
+    const projectGithubCreateMatch = /^\/projects\/([^/]+)\/github\/create$/.exec(url.pathname);
+    if (method === "POST" && projectGithubCreateMatch?.[1]) {
+      const project = projects.getProject(decodeURIComponent(projectGithubCreateMatch[1]));
+      if (!project) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      if (projects.getProjectRepository(project.id)) {
+        sendJson(response, 409, {
+          error: "github_already_linked",
+          message: "This project is already linked to a GitHub repository.",
+        });
+        return;
+      }
+      const input = parseGithubCreate(await readOptionalJsonBody(request));
+      const created = await createGithubRepository(
+        config,
+        input.name ?? repositoryNameForProject(project),
+        project.description,
+        input.private,
+      );
+      const linked = projects.linkProjectRepository(project.id, created);
+      sendJson(response, 201, linked);
+      return;
+    }
+
+    const projectGithubMatch = /^\/projects\/([^/]+)\/github$/.exec(url.pathname);
+    if (projectGithubMatch?.[1] && (method === "GET" || method === "POST")) {
+      const project = projects.getProject(decodeURIComponent(projectGithubMatch[1]));
+      if (!project) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      if (method === "GET") {
+        const linked = projects.getProjectRepository(project.id);
+        if (!linked) {
+          sendJson(response, 404, { error: "github_not_linked" });
+          return;
+        }
+        sendJson(response, 200, linked);
+        return;
+      }
+      if (projects.getProjectRepository(project.id)) {
+        sendJson(response, 409, {
+          error: "github_already_linked",
+          message: "This project is already linked to a GitHub repository.",
+        });
+        return;
+      }
+      const input = parseGithubLink(await readJsonBody(request));
+      const repository = await getGithubRepository(config, input.owner, input.name);
+      const linked = projects.linkProjectRepository(project.id, repository);
+      sendJson(response, 201, linked);
+      return;
+    }
+
     const projectMatch = /^\/projects\/([^/]+)$/.exec(url.pathname);
     if (method === "GET" && projectMatch?.[1]) {
       const project = projects.getProject(decodeURIComponent(projectMatch[1]));
@@ -1412,6 +1515,24 @@ async function handleRequest(
 
     if (error instanceof RequirementValidationError) {
       sendJson(response, 400, { error: "invalid_requirement", message: error.message });
+      return;
+    }
+
+    if (error instanceof GithubValidationError) {
+      sendJson(response, 400, { error: "invalid_github", message: error.message });
+      return;
+    }
+
+    if (error instanceof GithubError) {
+      const statusCode =
+        error.code === "github_unavailable"
+          ? 503
+          : error.code === "github_repository_not_found"
+            ? 404
+            : error.code === "github_repository_exists"
+              ? 409
+              : 502;
+      sendJson(response, statusCode, { error: error.code, message: error.message });
       return;
     }
 

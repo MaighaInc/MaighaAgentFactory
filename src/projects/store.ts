@@ -115,6 +115,30 @@ interface AgentRunRow {
   created_at: string;
 }
 
+export interface ProjectRepositoryRecord {
+  projectId: string;
+  owner: string;
+  name: string;
+  fullName: string;
+  htmlUrl: string;
+  defaultBranch: string;
+  private: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface ProjectRepositoryRow {
+  project_id: string;
+  owner: string;
+  name: string;
+  full_name: string;
+  html_url: string;
+  default_branch: string;
+  is_private: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ProjectStore {
   createProject(input: CreateProjectInput): ProjectRecord;
   listProjects(): ProjectRecord[];
@@ -144,6 +168,11 @@ export interface ProjectStore {
     workflow: WorkflowRecord;
     allowed: boolean;
   } | undefined;
+  linkProjectRepository(
+    projectId: string,
+    repository: Omit<ProjectRepositoryRecord, "projectId" | "createdAt" | "updatedAt">,
+  ): ProjectRepositoryRecord | undefined;
+  getProjectRepository(projectId: string): ProjectRepositoryRecord | undefined;
   close(): void;
 }
 
@@ -256,6 +285,18 @@ export function openProjectStore(databasePath: string): ProjectStore {
       to_state TEXT NOT NULL,
       detail TEXT NOT NULL,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS project_repositories (
+      project_id TEXT PRIMARY KEY,
+      owner TEXT NOT NULL,
+      name TEXT NOT NULL,
+      full_name TEXT NOT NULL,
+      html_url TEXT NOT NULL,
+      default_branch TEXT NOT NULL,
+      is_private INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
   `);
 
@@ -380,6 +421,29 @@ export function openProjectStore(databasePath: string): ProjectStore {
     SET approval_status = ?, human_intervention_required = ?, updated_at = ?
     WHERE id = ?
   `);
+  const insertProjectRepository = database.prepare(`
+    INSERT INTO project_repositories (
+      project_id, owner, name, full_name, html_url, default_branch, is_private, created_at, updated_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const selectProjectRepository = database.prepare(`
+    SELECT project_id, owner, name, full_name, html_url, default_branch, is_private, created_at, updated_at
+    FROM project_repositories
+    WHERE project_id = ?
+  `);
+
+  const mapProjectRepository = (row: ProjectRepositoryRow): ProjectRepositoryRecord => ({
+    projectId: row.project_id,
+    owner: row.owner,
+    name: row.name,
+    fullName: row.full_name,
+    htmlUrl: row.html_url,
+    defaultBranch: row.default_branch,
+    private: row.is_private === 1,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
 
   const recordHistory = (
     workflowId: string,
@@ -677,6 +741,33 @@ export function openProjectStore(databasePath: string): ProjectStore {
       );
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? { workflow: mapWorkflow(updated), allowed: true } : undefined;
+    },
+    linkProjectRepository(
+      projectId: string,
+      repository: Omit<ProjectRepositoryRecord, "projectId" | "createdAt" | "updatedAt">,
+    ): ProjectRepositoryRecord | undefined {
+      const project = selectProject.get(projectId) as unknown as ProjectRow | undefined;
+      if (!project) {
+        return undefined;
+      }
+      const now = new Date().toISOString();
+      insertProjectRepository.run(
+        projectId,
+        repository.owner,
+        repository.name,
+        repository.fullName,
+        repository.htmlUrl,
+        repository.defaultBranch,
+        repository.private ? 1 : 0,
+        now,
+        now,
+      );
+      const stored = selectProjectRepository.get(projectId) as unknown as ProjectRepositoryRow | undefined;
+      return stored ? mapProjectRepository(stored) : undefined;
+    },
+    getProjectRepository(projectId: string): ProjectRepositoryRecord | undefined {
+      const row = selectProjectRepository.get(projectId) as unknown as ProjectRepositoryRow | undefined;
+      return row ? mapProjectRepository(row) : undefined;
     },
     listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
       return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({

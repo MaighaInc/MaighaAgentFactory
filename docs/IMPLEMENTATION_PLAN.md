@@ -192,6 +192,10 @@ Dashboard pages are introduced only when the corresponding backend capability ex
 
 Acceptance: the platform can deliver a complete, tested application through an approval-controlled deployment workflow.
 
+| Task | Name | Status |
+|---|---|---|
+| 9.1 | Integrate GitHub repositories | Done |
+
 Planned work: GitHub repository integration, feature branches, pull requests, Docker registry support, staging deployment, deployment verification, deployment history.
 
 ## Milestone 10 — Multiple projects and parallel agents

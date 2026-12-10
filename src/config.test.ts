@@ -18,6 +18,25 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.llmModel, "mock-model");
   assert.equal(config.llmApiKey, "");
   assert.equal(config.llmTimeoutMs, 30000);
+  assert.equal(config.githubToken, "");
+  assert.equal(config.githubOwner, "MaighaInc");
+  assert.equal(config.githubApiUrl, "https://api.github.com");
+});
+
+test("loadConfig reads GitHub settings", () => {
+  const config = loadConfig({
+    GITHUB_TOKEN: "test-token",
+    GITHUB_OWNER: "factory-owner",
+    GITHUB_API_URL: "https://github.example.test/",
+  });
+
+  assert.equal(config.githubToken, "test-token");
+  assert.equal(config.githubOwner, "factory-owner");
+  assert.equal(config.githubApiUrl, "https://github.example.test");
+});
+
+test("loadConfig rejects an invalid GitHub owner", () => {
+  assert.throws(() => loadConfig({ GITHUB_OWNER: "bad owner" }), /Invalid GITHUB_OWNER/);
 });
 
 test("loadConfig reads LLM provider settings", () => {

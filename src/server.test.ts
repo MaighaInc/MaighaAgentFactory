@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createServer as createNetServer, type AddressInfo } from "node:net";
+import { createServer as createHttpServer } from "node:http";
 import { loadConfig } from "./config.js";
 import { createLogger } from "./logger.js";
 import { openProjectStore, type ProjectStore } from "./projects/store.js";
@@ -33,6 +34,7 @@ async function freePort(): Promise<number> {
 async function withServer(
   run: (baseUrl: string, workspaceRoot: string) => Promise<void>,
   workflowTimeoutMs = "300000",
+  extraEnv: NodeJS.ProcessEnv = {},
 ): Promise<void> {
   const workspaceRoot = mkdtempSync(join(tmpdir(), "maigha-server-workspace-"));
   const config = loadConfig({
@@ -44,6 +46,7 @@ async function withServer(
     WORKSPACE_ROOT: workspaceRoot,
     GENERATED_APP_PORT: String(await freePort()),
     WORKFLOW_TIMEOUT_MS: workflowTimeoutMs,
+    ...extraEnv,
   });
   const logger = createLogger(config.logLevel);
   const projects: ProjectStore = openProjectStore(":memory:");
@@ -2330,6 +2333,209 @@ test("GET /agents lists the four workflow agents", async () => {
     const missing = (await missingResponse.json()) as { error: string };
     assert.equal(missingResponse.status, 404);
     assert.equal(missing.error, "not_found");
+  });
+});
+
+async function withGithubServer(
+  run: (baseUrl: string) => Promise<void>,
+  token = "test-token",
+): Promise<void> {
+  const github = createHttpServer((request, response) => {
+    const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    const authorized = request.headers.authorization === "Bearer test-token";
+    const send = (status: number, body: unknown): void => {
+      response.writeHead(status, { "content-type": "application/json" });
+      response.end(JSON.stringify(body));
+    };
+    if (!authorized) {
+      send(401, { message: "Bad credentials" });
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/user") {
+      send(200, { login: "factory-user" });
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/orgs/MaighaInc/repos") {
+      send(200, [
+        {
+          name: "MaighaAgentFactory",
+          full_name: "MaighaInc/MaighaAgentFactory",
+          html_url: "https://github.com/MaighaInc/MaighaAgentFactory",
+          default_branch: "main",
+          private: false,
+          owner: { login: "MaighaInc" },
+        },
+      ]);
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/repos/MaighaInc/MaighaAgentFactory") {
+      send(200, {
+        name: "MaighaAgentFactory",
+        full_name: "MaighaInc/MaighaAgentFactory",
+        html_url: "https://github.com/MaighaInc/MaighaAgentFactory",
+        default_branch: "main",
+        private: false,
+        owner: { login: "MaighaInc" },
+      });
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/repos/MaighaInc/missing-repo") {
+      send(404, { message: "Not Found" });
+      return;
+    }
+    if (request.method === "POST" && url.pathname === "/orgs/MaighaInc/repos") {
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk: Buffer) => {
+        chunks.push(chunk);
+      });
+      request.on("end", () => {
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { name?: string; private?: boolean };
+        send(201, {
+          name: body.name ?? "created-repo",
+          full_name: `MaighaInc/${body.name ?? "created-repo"}`,
+          html_url: `https://github.com/MaighaInc/${body.name ?? "created-repo"}`,
+          default_branch: "main",
+          private: body.private !== false,
+          owner: { login: "MaighaInc" },
+        });
+      });
+      return;
+    }
+    send(404, { message: "Not Found" });
+  });
+
+  await new Promise<void>((resolve) => {
+    github.listen(0, "127.0.0.1", () => resolve());
+  });
+  const address = github.address() as AddressInfo;
+  try {
+    await withServer(async (baseUrl) => {
+      await run(baseUrl);
+    }, "300000", {
+      GITHUB_TOKEN: token,
+      GITHUB_OWNER: "MaighaInc",
+      GITHUB_API_URL: `http://127.0.0.1:${address.port}`,
+    });
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      github.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    });
+  }
+}
+
+test("GET /github/status reports a missing token without exposing credentials", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/github/status`);
+    const body = (await response.json()) as {
+      owner: string;
+      tokenConfigured: boolean;
+      login: string | null;
+      ready: boolean;
+    };
+    assert.equal(response.status, 200);
+    assert.equal(body.owner, "MaighaInc");
+    assert.equal(body.tokenConfigured, false);
+    assert.equal(body.login, null);
+    assert.equal(body.ready, false);
+    assert.equal("token" in body, false);
+  });
+});
+
+test("GitHub repository integration links and creates project repositories", async () => {
+  await withGithubServer(async (baseUrl) => {
+    const statusResponse = await fetch(`${baseUrl}/github/status`);
+    const status = (await statusResponse.json()) as { login: string; ready: boolean; tokenConfigured: boolean };
+    assert.equal(statusResponse.status, 200);
+    assert.equal(status.login, "factory-user");
+    assert.equal(status.ready, true);
+    assert.equal(status.tokenConfigured, true);
+    assert.equal(JSON.stringify(status).includes("test-token"), false);
+
+    const listedResponse = await fetch(`${baseUrl}/github/repositories`);
+    const listed = (await listedResponse.json()) as { repositories: Array<{ fullName: string }> };
+    assert.equal(listedResponse.status, 200);
+    assert.equal(listed.repositories[0]?.fullName, "MaighaInc/MaighaAgentFactory");
+
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory", description: "GitHub project" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+
+    const missingLink = await fetch(`${baseUrl}/projects/${project.id}/github`);
+    const missingBody = (await missingLink.json()) as { error: string };
+    assert.equal(missingLink.status, 404);
+    assert.equal(missingBody.error, "github_not_linked");
+
+    const linkResponse = await fetch(`${baseUrl}/projects/${project.id}/github`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ owner: "MaighaInc", name: "MaighaAgentFactory" }),
+    });
+    const linked = (await linkResponse.json()) as {
+      owner: string;
+      name: string;
+      fullName: string;
+      htmlUrl: string;
+      defaultBranch: string;
+      private: boolean;
+    };
+    assert.equal(linkResponse.status, 201);
+    assert.equal(linked.fullName, "MaighaInc/MaighaAgentFactory");
+    assert.equal(linked.defaultBranch, "main");
+    assert.equal(linked.private, false);
+
+    const readResponse = await fetch(`${baseUrl}/projects/${project.id}/github`);
+    const read = (await readResponse.json()) as { fullName: string };
+    assert.equal(readResponse.status, 200);
+    assert.equal(read.fullName, "MaighaInc/MaighaAgentFactory");
+
+    const again = await fetch(`${baseUrl}/projects/${project.id}/github`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ owner: "MaighaInc", name: "MaighaAgentFactory" }),
+    });
+    const againBody = (await again.json()) as { error: string };
+    assert.equal(again.status, 409);
+    assert.equal(againBody.error, "github_already_linked");
+
+    const createdProjectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory", description: "Created repository" }),
+    });
+    const createdProject = (await createdProjectResponse.json()) as { id: string };
+    const createResponse = await fetch(`${baseUrl}/projects/${createdProject.id}/github/create`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "hello-factory-created" }),
+    });
+    const created = (await createResponse.json()) as { fullName: string; private: boolean };
+    assert.equal(createResponse.status, 201);
+    assert.equal(created.fullName, "MaighaInc/hello-factory-created");
+    assert.equal(created.private, true);
+
+    const missingRepoProjectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Missing Repo" }),
+    });
+    const missingRepoProject = (await missingRepoProjectResponse.json()) as { id: string };
+    const missingRepo = await fetch(`${baseUrl}/projects/${missingRepoProject.id}/github`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ owner: "MaighaInc", name: "missing-repo" }),
+    });
+    const missingRepoBody = (await missingRepo.json()) as { error: string };
+    assert.equal(missingRepo.status, 404);
+    assert.equal(missingRepoBody.error, "github_repository_not_found");
   });
 });
 

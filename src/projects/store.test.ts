@@ -235,3 +235,35 @@ test("workflow store keeps an approval decision across reopen", () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("project repository link persists across reopen", () => {
+  const directory = mkdtempSync(join(tmpdir(), "maigha-github-"));
+  const databasePath = join(directory, "factory.sqlite");
+
+  try {
+    const first = openProjectStore(databasePath);
+    const project = first.createProject({ name: "Hello Factory", description: "GitHub project" });
+    const linked = first.linkProjectRepository(project.id, {
+      owner: "MaighaInc",
+      name: "MaighaAgentFactory",
+      fullName: "MaighaInc/MaighaAgentFactory",
+      htmlUrl: "https://github.com/MaighaInc/MaighaAgentFactory",
+      defaultBranch: "main",
+      private: false,
+    });
+    first.close();
+
+    const second = openProjectStore(databasePath);
+    const loaded = second.getProjectRepository(project.id);
+    second.close();
+
+    assert.equal(linked?.fullName, "MaighaInc/MaighaAgentFactory");
+    assert.equal(loaded?.owner, "MaighaInc");
+    assert.equal(loaded?.name, "MaighaAgentFactory");
+    assert.equal(loaded?.htmlUrl, "https://github.com/MaighaInc/MaighaAgentFactory");
+    assert.equal(loaded?.defaultBranch, "main");
+    assert.equal(loaded?.private, false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
