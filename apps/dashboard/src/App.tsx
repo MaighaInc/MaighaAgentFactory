@@ -5,9 +5,10 @@ import { CurrentTasksPanel } from "./CurrentTasksPanel";
 import { HealthPanel } from "./HealthPanel";
 import { LogsPanel } from "./LogsPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
+import { TestResultsPanel } from "./TestResultsPanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
 
-type ViewId = "dashboard" | "projects" | "agents" | "workflows" | "logs" | "artifacts";
+type ViewId = "dashboard" | "projects" | "agents" | "workflows" | "logs" | "artifacts" | "tests";
 
 const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "dashboard", label: "Dashboard" },
@@ -16,6 +17,7 @@ const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "workflows", label: "Workflows" },
   { id: "logs", label: "Logs" },
   { id: "artifacts", label: "Artifacts" },
+  { id: "tests", label: "Tests" },
 ];
 
 export function App() {
@@ -114,6 +116,15 @@ export function App() {
                 Select a project task to view generated artifacts.
               </p>
               <ArtifactsPanel />
+            </>
+          ) : null}
+          {view === "tests" ? (
+            <>
+              <h2 className="text-lg font-semibold">Tests</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Select a project task to view QA test results.
+              </p>
+              <TestResultsPanel />
             </>
           ) : null}
         </main>

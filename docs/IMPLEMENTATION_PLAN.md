@@ -166,6 +166,7 @@ Acceptance: the complete agent workflow can be operated from the dashboard.
 | 8.3 | Show current tasks on the dashboard | Done |
 | 8.4 | Show agent logs on the dashboard | Done |
 | 8.5 | Show generated artifacts on the dashboard | Done |
+| 8.6 | Show test results on the dashboard | Done |
 
 Planned work: agent status, current tasks, workflow progress, agent logs, generated artifacts, test results, Docker image information, deployment approval controls.
 
@@ -177,8 +178,9 @@ Dashboard pages are introduced only when the corresponding backend capability ex
 4. Workflows
 5. Logs
 6. Artifacts
-7. Deployments
-8. Settings
+7. Tests
+8. Deployments
+9. Settings
 
 ## Milestone 9 — GitHub and deployment
 

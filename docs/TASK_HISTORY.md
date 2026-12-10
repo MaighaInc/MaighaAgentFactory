@@ -874,4 +874,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 8.5: Show generated artifacts on the dashboard` (`b9a1e89`). The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
+
+## TASK 8.6 — Show test results on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Tests page to the dashboard. It lists projects and tasks, then shows stored QA execution results for the selected task. The latest execution shows the overall passed or failed result, the recorded time, and each case name, result, and actual output. Earlier executions are listed with their time and overall result. A task with no stored QA results shows that none exist yet. Docker image information is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 132 of 132 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 29 of 29, and the dashboard build passed. The dashboard at `http://127.0.0.1:3801` showed Dashboard, Projects, Agents, Workflows, Logs, Artifacts, and Tests navigation. Selecting Hello Factory and the generated Hello World task showed the latest result `passed`, recorded `2026-12-10T09:05:20.587Z`, case `Generated package can start` passed with `package.json includes node server.js.`, and case `Greeting is displayed` passed with `HTTP 200 response includes Hello Maigha AI Factory.` After the generated greeting was changed to `Hello elsewhere` and QA was executed again, refresh showed the latest result `failed`, recorded `2026-12-10T09:05:53.865Z`, greeting case failed with `HTTP 200 response does not include Hello Maigha AI Factory.`, and earlier execution `2026-12-10T09:05:20.587Z · passed`. Selecting Empty test task showed `No test results yet for Empty test task.` Artifacts still listed `architecture.md`, `package.json`, `README.md`, `server.js`, QA plan files, and QA result files. Logs still showed architect, developer, QA, and both QA execution success entries. Projects still listed Hello Factory and both tasks with status pending. Agents showed architect, developer, and QA succeeded and DevOps idle for the generated task. Workflows showed no workflow yet for that task. Dashboard health showed status `ok`, and current tasks listed both pending tasks. At a 390 by 844 viewport, the Tests page showed the failed latest result and the earlier passed execution, and `scrollWidth` equalled `clientWidth` at 390. `GET /health` and the dashboard proxy both returned status `ok`. The empty task QA execution listing returned no runs.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/TestResultsPanel.tsx`
+  - `apps/dashboard/src/testResults.ts`
+  - `apps/dashboard/src/testResults.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
