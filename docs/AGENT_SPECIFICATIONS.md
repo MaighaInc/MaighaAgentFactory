@@ -1,0 +1,120 @@
+# Agent specifications
+
+The factory registers four workflow agents. Each agent returns a run result with task id, agent id, status, input references, output artifacts, errors, duration, and model usage when a model was called. The orchestrator stores that result and decides the next step. Agents do not call each other directly.
+
+`GET /agents` lists the registered agents. `GET /agents/:id` returns one registered agent. An unknown agent id returns `not_found`.
+
+## Shared run result
+
+| Field | Meaning |
+|---|---|
+| `taskId` | Task that owns the run |
+| `agentId` | Agent or supporting step that produced the run |
+| `status` | `succeeded` or `failed` |
+| `inputReferences` | References to the project, task, and earlier runs used as input |
+| `outputArtifacts` | Named text artifacts produced by the run |
+| `errors` | Failure messages. A successful run has an empty list |
+| `durationMs` | Measured duration of the agent call |
+| `modelUsage` | Provider and model when a model was called, otherwise null |
+
+A missing model API key for a provider that requires one fails with `llm_unavailable`. Unusable model output is stored as a failed run.
+
+## Architect Agent
+
+| Item | Value |
+|---|---|
+| Id | `architect` |
+| Name | Architect Agent |
+| Stage | `ARCHITECTURE` |
+| Responsibility | Produce architecture documentation and acceptance criteria |
+| Implementation | `src/agents/architect.ts` |
+
+The Architect Agent reads the project name, project description, task title, and task description. It asks the model for JSON with `summary`, `architecture`, and `acceptanceCriteria`.
+
+A successful run stores the architecture document and the artifact `architecture.md`, which contains the summary, design, and acceptance criteria. Output without a summary, architecture text, or at least one acceptance criterion is rejected.
+
+Input references are `project:<projectId>` and `task:<taskId>`.
+
+The Architect Agent can run when a requirement is submitted, through `POST /projects/:id/tasks/:taskId/architect`, and during workflow execution. `GET /projects/:id/tasks/:taskId/architect` returns the stored architecture run.
+
+## Developer Agent
+
+| Item | Value |
+|---|---|
+| Id | `developer` |
+| Name | Developer Agent |
+| Stage | `DEVELOPMENT` |
+| Responsibility | Generate application source files and repair returned defects |
+| Implementation | `src/agents/developer.ts` |
+
+The Developer Agent reads stored architecture and asks the model for JSON with `files`, each having `path` and `content`. The output must include `package.json`. Paths must be relative and must not leave the workspace. Absolute paths, drive paths, empty segments, `.` and `..` are rejected.
+
+A successful run stores the generated files as artifacts. Workflow execution writes those files into the task workspace and commits them on `feature/generated-application`.
+
+When QA returns defects, the Developer Agent repairs the current files from the failure report and the stored architecture. The repaired files are written back to the workspace and committed.
+
+A successful Architect Agent run is required before generation. `POST /projects/:id/tasks/:taskId/developer` runs generation. `GET /projects/:id/tasks/:taskId/workspace` returns the workspace files. `POST /projects/:id/tasks/:taskId/run` starts the generated application and checks its response.
+
+## QA Agent
+
+| Item | Value |
+|---|---|
+| Id | `qa` |
+| Name | QA Agent |
+| Stage | `TESTING` |
+| Responsibility | Plan tests, execute them, and report defects |
+| Implementation | `src/agents/qa.ts` |
+
+The QA Agent reads architecture and generated files, then asks the model for JSON with `summary` and `cases`. Each case has `id`, `name`, `check`, and `expected`. A plan without test cases is rejected.
+
+A successful run stores `test-plan.json` and `test-plan.md`.
+
+Supporting QA steps are stored as their own runs:
+
+| Step | Id | Result |
+|---|---|---|
+| Test execution | `qa-execute` | Runs the stored plan against the generated application and records each case result |
+| Failure report | `qa-report` | Lists failed cases with expected and actual results, each with severity `high` |
+| Repair cycles | `qa-repair` | Records controlled repair attempts |
+
+Test execution checks package start behavior and whether the generated application displays Hello Maigha AI Factory when the case describes those checks. A case that does not match a known check is recorded with the observed result.
+
+Repair cycles stop when the application passes. They allow at most three automated repair attempts. After three failed repairs, the cycle stops and requests human intervention. An application that already passes is not repaired.
+
+QA endpoints include `POST` and `GET` for `/projects/:id/tasks/:taskId/qa`, `/qa/execute`, `/qa/report`, `/qa/defects`, and `/qa/repair`.
+
+## DevOps Agent
+
+| Item | Value |
+|---|---|
+| Id | `devops` |
+| Name | DevOps Agent |
+| Stage | `DOCKER_BUILD` |
+| Responsibility | Generate Docker files for the generated application |
+| Implementation | `src/agents/devops.ts` |
+
+The DevOps Agent reads generated application files and asks the model for JSON with `files`, each having `path` and `content`. The output must include `Dockerfile`. Paths follow the same workspace safety rules as Developer Agent output.
+
+A successful run stores the Docker files as artifacts. Workflow execution writes them into the task workspace and commits them on `feature/generated-application`. The mock provider produces a `Dockerfile` based on `node:22-alpine` and a `.dockerignore`.
+
+A successful Developer Agent result is required before Docker file generation. `POST /projects/:id/tasks/:taskId/devops` runs the agent. `GET /projects/:id/tasks/:taskId/devops` returns the stored run.
+
+Docker build, container start, health verification, and log capture are backend operations. Their stored runs use the ids `docker-build`, `docker-start`, `docker-health`, and `docker-logs`.
+
+## Resources, usage, and performance
+
+Agent work is allocated through the resource tracker. While a registered agent is working, its status is `busy`. When the work finishes, including failure, the allocation is released and the completed count increases.
+
+`GET /agents/resources` and `GET /agents/:id/resources` report idle or busy status, active count, completed count, and current allocations.
+
+Model calls made during agent work record token usage and estimated cost against the project, task, and agent. `GET /agents/:id/usage` returns those totals.
+
+`GET /agents/performance` and `GET /agents/:id/performance` summarize stored runs. QA metrics include `qa`, `qa-execute`, `qa-report`, and `qa-repair`. DevOps metrics include `devops`, `docker-build`, `docker-start`, `docker-health`, and `docker-logs`.
+
+## Limits
+
+- Agents write generated files only through validated relative paths.
+- Agents do not receive production credentials.
+- Agents do not deploy to production.
+- Privileged Docker operations stay in backend services.
+- Deployment remains behind human approval.

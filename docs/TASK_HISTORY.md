@@ -1264,4 +1264,18 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 11.2: Write the technology decisions document` (`69ee656`).
+
+## TASK 11.3 — Write the agent specifications document
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Documented the registered agents in `docs/AGENT_SPECIFICATIONS.md`. The document describes the shared run result, the Architect, Developer, QA, and DevOps agents, QA supporting steps, Docker supporting runs, resource tracking, usage, performance metrics, and agent limits. The README links to the agent specifications document.
+- Evidence: `docs/AGENT_SPECIFICATIONS.md` exists and names agent ids `architect`, `developer`, `qa`, and `devops`, plus supporting ids `qa-execute`, `qa-report`, `qa-repair`, `docker-build`, `docker-start`, `docker-health`, and `docker-logs`. Those ids match `src/agents/architect.ts`, `src/agents/developer.ts`, `src/agents/qa.ts`, `src/agents/devops.ts`, `src/agents/qa-execute.ts`, `src/agents/qa-report.ts`, `src/agents/qa-repair.ts`, and the Docker run ids stored by the server and workflow executor. The document records that repair cycles allow at most three automated attempts, which matches `maxRepairCycles` in `src/agents/qa-repair.ts`. The implementation files named in the document exist. The README includes the agent specifications link. `npm run typecheck` passed. `npm test` passed 189 of 189 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed.
+- Files changed:
+  - `docs/AGENT_SPECIFICATIONS.md`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
