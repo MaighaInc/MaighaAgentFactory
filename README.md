@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health from the factory API. Projects can be created and stored through the API.
+The dashboard displays backend health and manages software projects stored in SQLite.
 
 ## Current position
 
-Milestone 2 is in progress. Projects persist in SQLite. Dashboard project management has not started.
+Milestone 2 is in progress. Projects can be created, listed, and opened from the dashboard. Development tasks are not available yet.
 
 See:
 
@@ -60,7 +60,9 @@ npm run dev:dashboard
 
 Open `http://127.0.0.1:3801`.
 
-The dashboard requests `/api/health`, which the Vite server proxies to `http://127.0.0.1:3800/health`.
+Use Dashboard for backend health. Use Projects to create a project, review the list, and open project details.
+
+The dashboard requests `/api/health` and `/api/projects`, which the Vite server proxies to the API on port 3800.
 
 Copy `.env.example` to `.env` only when local overrides are needed. Do not commit `.env`.
 
@@ -71,7 +73,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 2.1: Create and persist software projects
+TASK 2.2: Manage projects from the dashboard
 
-Add SQLite project storage and API endpoints to create, list, and view projects.
+Add project creation, listing, and detail views to the dashboard.
 ```

@@ -39,7 +39,7 @@ Acceptance: a software project can be created and managed from the dashboard.
 | Task | Name | Status |
 |---|---|---|
 | 2.1 | Create and persist software projects | Done |
-| 2.2 | Manage projects from the dashboard | Not started |
+| 2.2 | Manage projects from the dashboard | Done |
 | 2.3 | Create development tasks and display task status | Not started |
 
 Planned work: create projects, list projects, view project details, create development tasks, persist information in SQLite, display task status.

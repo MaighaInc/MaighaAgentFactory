@@ -1,8 +1,17 @@
+import { useState } from "react";
 import { HealthPanel } from "./HealthPanel";
+import { ProjectsPanel } from "./ProjectsPanel";
 
-const navigation = [{ id: "dashboard", label: "Dashboard" }] as const;
+type ViewId = "dashboard" | "projects";
+
+const navigation: Array<{ id: ViewId; label: string }> = [
+  { id: "dashboard", label: "Dashboard" },
+  { id: "projects", label: "Projects" },
+];
 
 export function App() {
+  const [view, setView] = useState<ViewId>("dashboard");
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-stone-100 text-stone-900">
       <header className="border-b border-stone-300 bg-white">
@@ -20,26 +29,46 @@ export function App() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:gap-6 sm:px-6">
         <nav aria-label="Primary" className="w-full shrink-0 sm:w-48">
           <ul className="rounded-lg border border-stone-300 bg-white p-2">
-            {navigation.map((item) => (
-              <li key={item.id}>
-                <a
-                  href="#dashboard"
-                  aria-current="page"
-                  className="block rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white"
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
+            {navigation.map((item) => {
+              const current = item.id === view;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => setView(item.id)}
+                    className={
+                      current
+                        ? "mb-1 block w-full rounded-md bg-stone-900 px-3 py-2 text-left text-sm font-medium text-white"
+                        : "mb-1 block w-full rounded-md px-3 py-2 text-left text-sm font-medium text-stone-800"
+                    }
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </nav>
 
-        <main id="dashboard" className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">Dashboard</h2>
-          <p className="mt-2 text-sm leading-6 text-stone-600">
-            Current backend health from the factory API.
-          </p>
-          <HealthPanel />
+        <main id={view} className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white p-4 sm:p-6">
+          {view === "dashboard" ? (
+            <>
+              <h2 className="text-lg font-semibold">Dashboard</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Current backend health from the factory API.
+              </p>
+              <HealthPanel />
+            </>
+          ) : (
+            <>
+              <h2 className="text-lg font-semibold">Projects</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Create a software project, review the list, and open project details.
+              </p>
+              <ProjectsPanel />
+            </>
+          )}
         </main>
       </div>
     </div>

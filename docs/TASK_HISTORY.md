@@ -199,4 +199,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database was removed.
+- Note: Committed as `TASK 2.1: Create and persist software projects` (`19a5607`). The verification server was stopped afterward, and the verification database was removed.
+
+## TASK 2.2 — Manage projects from the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Projects view that creates projects, lists them, and shows project details. Dashboard health remains available.
+- Evidence: API tests passed 12 of 12. Dashboard tests passed 5 of 5. Dashboard typecheck and build passed. The Projects view started empty. Creating `Hello Factory` showed it in the list and opened its details, including status `draft`. After reload, the project was still listed and its details opened again. Mobile layout had no horizontal overflow. Returning to Dashboard still showed backend status `ok`.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/ProjectsPanel.tsx`
+  - `apps/dashboard/src/projects.ts`
+  - `apps/dashboard/src/projects.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. Verification servers were stopped afterward, and the verification database was removed.

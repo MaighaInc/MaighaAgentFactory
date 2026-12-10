@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 2 — Project management |
-| Last completed task | 2.1 — Create and persist software projects |
-| Next task | 2.2 — Manage projects from the dashboard |
+| Last completed task | 2.2 — Manage projects from the dashboard |
+| Next task | 2.3 — Create development tasks and display task status |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | No |
@@ -16,11 +16,11 @@ Last updated: 2026-12-10
 | Health endpoint | `GET /health` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Persistence | SQLite at `data/factory.sqlite` by default |
-| Dashboard | Displays backend health. Project management is not on the dashboard yet. |
+| Dashboard | Displays backend health and manages projects |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 2.1 project persistence API |
+| Uncommitted work | TASK 2.2 dashboard project management |
 
 ## Completed
 
@@ -34,6 +34,7 @@ Last updated: 2026-12-10
 - TASK 1.2 added the React dashboard shell with basic navigation.
 - TASK 1.3 connected the dashboard to backend health.
 - TASK 2.1 added SQLite persistence and project create, list, and detail endpoints.
+- TASK 2.2 added dashboard project creation, listing, and details.
 
 ## In progress
 
@@ -41,9 +42,9 @@ None.
 
 ## Next
 
-TASK 2.2 will manage projects from the dashboard. It starts only after confirmation.
+TASK 2.3 will create development tasks and display task status. It starts only after confirmation.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 2.1: Create and persist software projects`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 2.2: Manage projects from the dashboard`.
 
 ## Environment recorded on 2026-12-10
 
@@ -75,19 +76,22 @@ None.
 
 ## How to review this project
 
+Start the API:
+
 ```powershell
 cd E:\MaiGit\MaighaAgentFactory
 npm install
-npm test
 npm run build
 npm start
 ```
 
-Then:
+In a second PowerShell window:
 
 ```powershell
-curl -Method POST http://127.0.0.1:3800/projects -ContentType "application/json" -Body '{"name":"Hello Factory","description":"Build a Hello World web application."}'
-curl http://127.0.0.1:3800/projects
+cd E:\MaiGit\MaighaAgentFactory
+npm run dev:dashboard
 ```
+
+Open `http://127.0.0.1:3801` and choose Projects.
 
 Public repository: https://github.com/MaighaInc/MaighaAgentFactory
