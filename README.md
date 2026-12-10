@@ -18,6 +18,8 @@ See:
 
 `E:\MaiGit\MaighaAgentFactory`
 
+Public repository: https://github.com/MaighaInc/MaighaAgentFactory
+
 ## Working rule
 
 One verified task at a time. The next task starts only after explicit confirmation.

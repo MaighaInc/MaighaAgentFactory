@@ -12,7 +12,8 @@ Last updated: 2026-12-10
 | Milestone 0 complete | No |
 | Application runnable | No |
 | Git branch | `main` |
-| Git commits | Initial foundation commit is part of publishing this repository |
+| Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
+| Visibility | Public |
 
 ## Completed
 
@@ -21,10 +22,11 @@ Last updated: 2026-12-10
 - Running development processes were stopped, and local Docker images were removed, before this folder was created.
 - TASK 0.2 created this project folder and the plan and status documents.
 - TASK 0.3 initialized an independent Git repository on branch `main` and added `.gitignore`.
+- The repository was published as public at `https://github.com/MaighaInc/MaighaAgentFactory`.
 
 ## In progress
 
-Publishing this repository as a public GitHub repository.
+None.
 
 ## Next
 
@@ -61,8 +63,11 @@ None. Application code has not been created.
 
 Open `E:\MaiGit\MaighaAgentFactory` and read the documents in `docs/`. There is no application start command yet.
 
+Public repository: https://github.com/MaighaInc/MaighaAgentFactory
+
 ```powershell
 cd E:\MaiGit\MaighaAgentFactory
 git status
 git branch --show-current
+git remote -v
 ```
