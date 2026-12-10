@@ -864,6 +864,9 @@ async function handleRequest(
         }),
       );
       const stored = projects.saveAgentRun(project.id, task.id, result);
+      if (result.status === "succeeded") {
+        writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, result.outputArtifacts);
+      }
       sendJson(response, result.status === "succeeded" ? 201 : 502, {
         project,
         task,
@@ -926,6 +929,9 @@ async function handleRequest(
           }),
         );
         const stored = projects.saveAgentRun(project.id, task.id, result);
+        if (result.status === "succeeded") {
+          writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, result.outputArtifacts);
+        }
         sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
         return;
       }

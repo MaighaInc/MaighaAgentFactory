@@ -155,6 +155,42 @@ export function renderArchitectureMarkdown(document: ArchitectureDocument): stri
   ].join("\n");
 }
 
+export function renderRequirementsMarkdown(input: ArchitectInput): string {
+  return [
+    "# Requirements",
+    "",
+    "## Project",
+    "",
+    input.projectName,
+    "",
+    "## Project description",
+    "",
+    input.projectDescription,
+    "",
+    "## Task",
+    "",
+    input.taskTitle,
+    "",
+    "## Requirement",
+    "",
+    input.taskDescription,
+    "",
+  ].join("\n");
+}
+
+export function renderAcceptanceCriteriaMarkdown(document: ArchitectureDocument): string {
+  const criteria = document.acceptanceCriteria.map((item) => `- ${item}`).join("\n");
+  return ["# Acceptance criteria", "", criteria, ""].join("\n");
+}
+
+export function architectureDocuments(input: ArchitectInput, document: ArchitectureDocument): AgentArtifact[] {
+  return [
+    { name: "architecture.md", content: renderArchitectureMarkdown(document) },
+    { name: "requirements.md", content: renderRequirementsMarkdown(input) },
+    { name: "acceptance-criteria.md", content: renderAcceptanceCriteriaMarkdown(document) },
+  ];
+}
+
 export async function runArchitectAgent(
   provider: LlmProvider,
   input: ArchitectInput,
@@ -188,7 +224,7 @@ export async function runArchitectAgent(
       agentId: architectAgentId,
       status: "succeeded",
       inputReferences,
-      outputArtifacts: [{ name: "architecture.md", content: renderArchitectureMarkdown(architecture) }],
+      outputArtifacts: architectureDocuments(input, architecture),
       architecture,
       errors: [],
       durationMs: Date.now() - started,

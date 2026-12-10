@@ -52,7 +52,7 @@ The registered workflow agents are Architect, Developer, QA, and DevOps.
 
 | Agent | Stage | Result |
 |---|---|---|
-| Architect | `ARCHITECTURE` | Architecture documentation and acceptance criteria |
+| Architect | `ARCHITECTURE` | Architecture documentation, requirements, and acceptance criteria in `architecture.md`, `requirements.md`, and `acceptance-criteria.md` |
 | Developer | `DEVELOPMENT` | Generated source files, package configuration, and defect repairs |
 | QA | `TESTING` | Test plan, execution results, failure report, and repair cycles |
 | DevOps | `DOCKER_BUILD` | Dockerfile, `.dockerignore`, and `docker-compose.yml` for the generated application |

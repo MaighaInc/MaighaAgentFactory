@@ -388,6 +388,8 @@ test("POST architect runs the Architect Agent for a project task", async () => {
     assert.equal(body.result.architecture.acceptanceCriteria.length > 0, true);
     assert.equal(body.result.outputArtifacts[0]?.name, "architecture.md");
     assert.equal(body.result.outputArtifacts[0]?.content.includes("Hello Maigha AI Factory"), true);
+    assert.equal(body.result.outputArtifacts.some((artifact) => artifact.name === "requirements.md"), true);
+    assert.equal(body.result.outputArtifacts.some((artifact) => artifact.name === "acceptance-criteria.md"), true);
 
     const listResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/architect`);
     const listed = (await listResponse.json()) as { runs: Array<{ id: string }> };
@@ -470,6 +472,8 @@ test("POST /projects/:id/requirements creates a task and stores architecture", a
       body.run.result.outputArtifacts[0]?.content.includes("Hello Maigha AI Factory"),
       true,
     );
+    assert.equal(body.run.result.outputArtifacts.some((artifact) => artifact.name === "requirements.md"), true);
+    assert.equal(body.run.result.outputArtifacts.some((artifact) => artifact.name === "acceptance-criteria.md"), true);
 
     const storedResponse = await fetch(`${baseUrl}/agent-runs/${body.run.id}`);
     const stored = (await storedResponse.json()) as { id: string; taskId: string };

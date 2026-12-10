@@ -1505,4 +1505,25 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 12.8: Show live workflow status on the dashboard` (`857b323`).
+
+## TASK 12.9 — Write named architecture documents
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Architect Agent now writes `architecture.md`, `requirements.md`, and `acceptance-criteria.md`. A successful run stores those artifacts and writes them into the task workspace.
+- Evidence: Submitting the Hello World requirement for project `Architecture documents check` returned HTTP 201 with status `succeeded`, run `62394fb1-b21e-4b28-8ec3-4fd456555887`, and artifacts `architecture.md`, `requirements.md`, and `acceptance-criteria.md`. The workspace listed those three files. After developer generation, the workspace still listed `acceptance-criteria.md`, `architecture.md`, and `requirements.md` with the generated application files. The Artifacts page listed those documents and showed the acceptance criteria, architecture summary, and requirements text. Agent logs showed `architect succeeded in 7 ms. Artifacts: architecture.md, requirements.md, acceptance-criteria.md`. A task without architecture showed `No generated artifacts yet for Empty architecture task`. Workflow `9d6f38fa-d6ed-4531-84da-81b6e442ede2` stored the same three artifacts and left them in the workspace through `HUMAN_APPROVAL`. A missing task returned HTTP 404 with `not_found`. The mobile layout showed the documents without horizontal overflow. Dashboard health returned status `ok`, and Settings still showed the mock provider. `npm run typecheck` passed. `npm test` passed 196 of 196 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 67 of 67, and the dashboard build passed.
+- Files changed:
+  - `src/agents/architect.ts`
+  - `src/agents/architect.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/workflow/execute.ts`
+  - `README.md`
+  - `docs/AGENT_SPECIFICATIONS.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

@@ -74,7 +74,7 @@ Run the Architect Agent for an existing project task:
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/architect
 ```
 
-The response includes the stored run id, architecture documentation, acceptance criteria, and `architecture.md`.
+The response includes the stored run id, architecture documentation, acceptance criteria, `architecture.md`, `requirements.md`, and `acceptance-criteria.md`. A successful run writes those documents into the task workspace.
 
 ```powershell
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/architect
@@ -434,7 +434,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 12.8: Show live workflow status on the dashboard
+TASK 12.9: Write named architecture documents
 
-Show live workflow status on the Dashboard and Workflows pages, including running workflows and the selected workflow state.
+Write `architecture.md`, `requirements.md`, and `acceptance-criteria.md` for each successful Architect Agent run.
 ```

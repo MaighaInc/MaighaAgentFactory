@@ -31,7 +31,7 @@ A missing model API key for a provider that requires one fails with `llm_unavail
 
 The Architect Agent reads the project name, project description, task title, and task description. It asks the model for JSON with `summary`, `architecture`, and `acceptanceCriteria`.
 
-A successful run stores the architecture document and the artifact `architecture.md`, which contains the summary, design, and acceptance criteria. Output without a summary, architecture text, or at least one acceptance criterion is rejected.
+A successful run stores the architecture document and the artifacts `architecture.md`, `requirements.md`, and `acceptance-criteria.md`. `architecture.md` contains the summary, design, and acceptance criteria. `requirements.md` records the project, task, and requirement text. `acceptance-criteria.md` lists the acceptance criteria. Those documents are written into the task workspace. Output without a summary, architecture text, or at least one acceptance criterion is rejected.
 
 Input references are `project:<projectId>` and `task:<taskId>`.
 

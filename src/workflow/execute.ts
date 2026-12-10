@@ -96,6 +96,7 @@ export async function executeWorkflow(
         if (result.status !== "succeeded" || !result.architecture) {
           return fail("ARCHITECTURE", "architect", "Architect Agent did not produce architecture.");
         }
+        writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, result.outputArtifacts);
         steps.push({ state: "ARCHITECTURE", action: "architect", status: "succeeded" });
         workflow = advance(projects, workflow);
         return undefined;
