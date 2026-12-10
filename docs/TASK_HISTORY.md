@@ -1250,4 +1250,18 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 11.1: Write the architecture document` (`db147f8`).
+
+## TASK 11.2 — Write the technology decisions document
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Documented the chosen technologies in `docs/TECHNOLOGY_DECISIONS.md`. The document records the platform, backend, persistence, agent and model, dashboard, source control, delivery, and development tool decisions, including the current workflow engine, the unused LangGraph.js preference, and Docker CLI control in place of a Compose deployment file. The README links to the technology decisions document.
+- Evidence: `docs/TECHNOLOGY_DECISIONS.md` exists and names Node.js 22 or later, TypeScript strict mode, `node:http`, `node:sqlite`, SQLite, the mock and OpenAI-compatible providers, React 19, Vite 8, Tailwind CSS 4, Git, GitHub, and Docker Desktop. Those choices match `package.json` engines `>=22`, `tsconfig.json` strict mode, `src/server.ts` `node:http`, `src/projects/store.ts` `node:sqlite`, dashboard dependencies React 19, Vite 8, and Tailwind CSS 4, and the absence of LangGraph.js and a Compose file. `npm run typecheck` passed. `npm test` passed 189 of 189 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed.
+- Files changed:
+  - `docs/TECHNOLOGY_DECISIONS.md`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

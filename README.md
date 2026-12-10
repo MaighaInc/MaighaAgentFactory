@@ -11,6 +11,7 @@ Milestone 10 is complete. The API reports GitHub status, lists repositories for 
 See:
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — runtime shape, modules, and system boundaries
+- [docs/TECHNOLOGY_DECISIONS.md](docs/TECHNOLOGY_DECISIONS.md) — chosen technologies and the reasons for them
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — milestone roadmap and task sequence
 - [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) — what is done, what is next, and open issues
 - [docs/TASK_HISTORY.md](docs/TASK_HISTORY.md) — completed task log
@@ -419,7 +420,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 11.1: Write the architecture document
+TASK 11.2: Write the technology decisions document
 
-Document the runtime shape, modules, workflow, and system boundaries.
+Document the chosen technologies and the reasons for them.
 ```
