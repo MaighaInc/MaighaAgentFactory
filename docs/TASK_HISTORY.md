@@ -892,4 +892,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 8.6: Show test results on the dashboard` (`9444a98`). The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
+
+## TASK 8.7 — Show Docker image information on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Docker page to the dashboard. It lists projects and tasks, then shows stored Docker build information for the selected task. The latest build shows status, recorded time, image tag, image id, and build log. Earlier builds are listed with their time, status, and image tag. A failed build without an image is kept and shown with its errors. A task with no stored builds shows that none exist yet. Deployment approval controls are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 132 of 132 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 33 of 33, and the dashboard build passed. The dashboard at `http://127.0.0.1:3801` showed Dashboard, Projects, Agents, Workflows, Logs, Artifacts, Tests, and Docker navigation. Selecting Hello Factory and the generated Hello World task showed latest status `succeeded`, recorded `2026-12-10T09:09:55.537Z`, image tag `maigha-factory-89216d61-0ef5-414f-9d81-3a986eb74a43:latest`, image id `sha256:df86272e85139f726b35ee11eec6a1438a40d41ee2436828976e13730b7ead6b`, the Docker build log, and earlier build `2026-12-10T09:09:44.650Z · succeeded · maigha-factory-89216d61-0ef5-414f-9d81-3a986eb74a43:latest`. Selecting Empty docker task showed `No Docker image information yet for Empty docker task.` Tests still showed no test results yet for the generated task. Artifacts listed `.dockerignore`, `architecture.md`, `docker-build.json`, `docker-build.log`, `Dockerfile`, `package.json`, `README.md`, and `server.js`. Projects still listed Hello Factory as draft. Dashboard health showed status `ok`, and current tasks listed both pending tasks. At a 390 by 844 viewport, the Docker page showed the image tag, image id, and earlier builds, and `scrollWidth` equalled `clientWidth` at 390. `GET /health` and the dashboard proxy both returned status `ok`. The empty task Docker build listing returned no runs. The verification image was removed afterward.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/DockerImagesPanel.tsx`
+  - `apps/dashboard/src/dockerImages.ts`
+  - `apps/dashboard/src/dockerImages.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
