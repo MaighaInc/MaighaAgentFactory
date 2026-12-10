@@ -2321,6 +2321,114 @@ async function createWorkflowAtApproval(baseUrl: string): Promise<string> {
   return created.id;
 }
 
+test("agent performance metrics summarize runs across projects", async () => {
+  await withServer(async (baseUrl) => {
+    const emptyResponse = await fetch(`${baseUrl}/agents/performance`);
+    const empty = (await emptyResponse.json()) as {
+      agents: Array<{ agentId: string; runCount: number; successRate: number; lastRunAt: string | null }>;
+    };
+    assert.equal(emptyResponse.status, 200);
+    assert.equal(empty.agents.length, 4);
+    assert.equal(empty.agents.every((agent) => agent.runCount === 0 && agent.successRate === 0 && agent.lastRunAt === null), true);
+
+    const createExecutedProject = async (name: string) => {
+      const projectResponse = await fetch(`${baseUrl}/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name,
+          description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const project = (await projectResponse.json()) as { id: string };
+      const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const submitted = (await requirementResponse.json()) as { task: { id: string } };
+      const workflowResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workflow`, {
+        method: "POST",
+      });
+      const workflow = (await workflowResponse.json()) as { id: string };
+      const executeResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/execute`, { method: "POST" });
+      assert.equal(executeResponse.status, 200);
+      return { projectId: project.id, taskId: submitted.task.id };
+    };
+
+    const first = await createExecutedProject("Hello Factory Metrics One");
+    const second = await createExecutedProject("Hello Factory Metrics Two");
+
+    const performanceResponse = await fetch(`${baseUrl}/agents/performance`);
+    const performance = (await performanceResponse.json()) as {
+      agents: Array<{
+        agentId: string;
+        runCount: number;
+        succeededCount: number;
+        failedCount: number;
+        successRate: number;
+        projectCount: number;
+        taskCount: number;
+        totalTokens: number;
+        lastStatus: string | null;
+      }>;
+    };
+    assert.equal(performanceResponse.status, 200);
+    const architect = performance.agents.find((agent) => agent.agentId === "architect");
+    const developer = performance.agents.find((agent) => agent.agentId === "developer");
+    const qa = performance.agents.find((agent) => agent.agentId === "qa");
+    const devops = performance.agents.find((agent) => agent.agentId === "devops");
+    assert.equal((architect?.runCount ?? 0) >= 4, true);
+    assert.equal(architect?.projectCount, 2);
+    assert.equal(architect?.taskCount, 2);
+    assert.equal((architect?.totalTokens ?? 0) > 0, true);
+    assert.equal((developer?.runCount ?? 0) >= 2, true);
+    assert.equal((qa?.runCount ?? 0) >= 2, true);
+    assert.equal((devops?.runCount ?? 0) >= 2, true);
+    assert.equal(architect?.lastStatus, "succeeded");
+    assert.equal(architect?.successRate, 1);
+
+    const architectResponse = await fetch(`${baseUrl}/agents/architect/performance`);
+    const architectPerformance = (await architectResponse.json()) as { agentId: string; runCount: number };
+    assert.equal(architectResponse.status, 200);
+    assert.equal(architectPerformance.agentId, "architect");
+    assert.equal(architectPerformance.runCount, architect?.runCount);
+
+    const projectPerformanceResponse = await fetch(`${baseUrl}/projects/${first.projectId}/performance`);
+    const projectPerformance = (await projectPerformanceResponse.json()) as {
+      projectId: string;
+      agents: Array<{ agentId: string; projectCount: number; taskCount: number; runCount: number }>;
+    };
+    assert.equal(projectPerformanceResponse.status, 200);
+    assert.equal(projectPerformance.projectId, first.projectId);
+    assert.equal(projectPerformance.agents.find((agent) => agent.agentId === "architect")?.projectCount, 1);
+    assert.equal(projectPerformance.agents.find((agent) => agent.agentId === "architect")?.taskCount, 1);
+
+    const taskPerformanceResponse = await fetch(`${baseUrl}/projects/${second.projectId}/tasks/${second.taskId}/performance`);
+    const taskPerformance = (await taskPerformanceResponse.json()) as {
+      taskId: string;
+      agents: Array<{ agentId: string; taskCount: number }>;
+    };
+    assert.equal(taskPerformanceResponse.status, 200);
+    assert.equal(taskPerformance.taskId, second.taskId);
+    assert.equal(taskPerformance.agents.find((agent) => agent.agentId === "developer")?.taskCount, 1);
+
+    const missingAgent = await fetch(`${baseUrl}/agents/missing/performance`);
+    assert.equal(missingAgent.status, 404);
+    const missingProject = await fetch(`${baseUrl}/projects/missing-project/performance`);
+    assert.equal(missingProject.status, 404);
+    const missingTask = await fetch(`${baseUrl}/projects/${first.projectId}/tasks/missing-task/performance`);
+    assert.equal(missingTask.status, 404);
+
+    await removeWorkspaceContainer(containerNameFor(first.taskId));
+    await removeWorkspaceContainer(containerNameFor(second.taskId));
+    await removeWorkspaceImage(`maigha-factory-${first.taskId.toLowerCase()}:latest`);
+    await removeWorkspaceImage(`maigha-factory-${second.taskId.toLowerCase()}:latest`);
+  });
+});
+
 test("cost and token usage is recorded for model calls", async () => {
   await withServer(async (baseUrl) => {
     const emptyResponse = await fetch(`${baseUrl}/usage`);

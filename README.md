@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, open a pull request for that branch, push a built application image to a Docker registry, deploy an approved application to staging, verify the staging deployment, record deployment history, list isolated workspaces for multiple projects, execute workflows for multiple projects in parallel, track agent resource allocations, queue workflow executions, limit concurrent workflow execution, and monitor model cost and token usage.
+The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, open a pull request for that branch, push a built application image to a Docker registry, deploy an approved application to staging, verify the staging deployment, record deployment history, list isolated workspaces for multiple projects, execute workflows for multiple projects in parallel, track agent resource allocations, queue workflow executions, limit concurrent workflow execution, monitor model cost and token usage, and report agent performance metrics.
 
 ## Current position
 
-Milestone 10 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, deploys an approved application to staging, verifies that the staging deployment is running and serves Hello Maigha AI Factory, records deployment history for registry pushes, staging deployments, and verification results, lists isolated workspaces for each project and across projects, executes workflows for multiple projects in parallel, tracks agent resource allocations while agents run, queues workflow executions for processing in submission order, limits concurrent workflow execution, and monitors model cost and token usage.
+Milestone 10 is complete. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, deploys an approved application to staging, verifies that the staging deployment is running and serves Hello Maigha AI Factory, records deployment history for registry pushes, staging deployments, and verification results, lists isolated workspaces for each project and across projects, executes workflows for multiple projects in parallel, tracks agent resource allocations while agents run, queues workflow executions for processing in submission order, limits concurrent workflow execution, monitors model cost and token usage, and reports agent performance metrics.
 
 See:
 
@@ -350,6 +350,17 @@ curl http://127.0.0.1:3800/agents/architect/usage
 
 Each model completion records input tokens, output tokens, total tokens, and an estimated cost. The mock provider estimates tokens from message and completion length. An OpenAI-compatible response uses reported token counts when they are present. `LLM_INPUT_COST_PER_MILLION` defaults to 0.15 and `LLM_OUTPUT_COST_PER_MILLION` defaults to 0.60. Agent calls are attributed to the project, task, and agent. A direct completion is recorded without that attribution. A missing project, task, or agent returns `not_found`.
 
+Read agent performance metrics:
+
+```powershell
+curl http://127.0.0.1:3800/agents/performance
+curl http://127.0.0.1:3800/agents/architect/performance
+curl http://127.0.0.1:3800/projects/PROJECT_ID/performance
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/performance
+```
+
+Each registered agent reports run count, success and failure counts, success rate, total and average duration, project and task counts, token usage, estimated cost, and the latest run status. QA metrics include test execution, failure reports, and repair cycles. DevOps metrics include Docker build, start, health, and log capture. A missing project, task, or agent returns `not_found`.
+
 Check GitHub access and manage project repositories:
 
 ```powershell
@@ -407,7 +418,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 10.6: Add cost and token monitoring
+TASK 10.7: Add agent performance metrics
 
-Record model token usage and estimated cost for completions, projects, tasks, and agents.
+Summarize agent run results, duration, token usage, and estimated cost.
 ```

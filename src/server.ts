@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { runArchitectAgent } from "./agents/architect.js";
 import { findRegisteredAgent, listRegisteredAgents } from "./agents/registry.js";
+import { getAgentPerformance, listAgentPerformance } from "./agents/performance.js";
 import { getAgentResource, listAgentResources, withAgentResource } from "./agents/resources.js";
 import { runDeveloperAgent, runDeveloperRepair } from "./agents/developer.js";
 import { runDevopsAgent } from "./agents/devops.js";
@@ -161,6 +162,22 @@ async function handleRequest(
 
     if (method === "GET" && url.pathname === "/agents") {
       sendJson(response, 200, { agents: listRegisteredAgents() });
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/agents/performance") {
+      sendJson(response, 200, { agents: listAgentPerformance(projects) });
+      return;
+    }
+
+    const agentPerformanceMatch = /^\/agents\/([^/]+)\/performance$/.exec(url.pathname);
+    if (method === "GET" && agentPerformanceMatch?.[1]) {
+      const performance = getAgentPerformance(projects, decodeURIComponent(agentPerformanceMatch[1]));
+      if (!performance) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, performance);
       return;
     }
 
@@ -734,6 +751,35 @@ async function handleRequest(
 
     if (method === "GET" && url.pathname === "/projects") {
       sendJson(response, 200, { projects: projects.listProjects() });
+      return;
+    }
+
+    const projectPerformanceMatch = /^\/projects\/([^/]+)\/performance$/.exec(url.pathname);
+    if (method === "GET" && projectPerformanceMatch?.[1]) {
+      const project = projects.getProject(decodeURIComponent(projectPerformanceMatch[1]));
+      if (!project) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, { projectId: project.id, agents: listAgentPerformance(projects, { projectId: project.id }) });
+      return;
+    }
+
+    const taskPerformanceMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/performance$/.exec(url.pathname);
+    if (method === "GET" && taskPerformanceMatch?.[1] && taskPerformanceMatch[2]) {
+      const projectId = decodeURIComponent(taskPerformanceMatch[1]);
+      const taskId = decodeURIComponent(taskPerformanceMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, {
+        projectId: project.id,
+        taskId: task.id,
+        agents: listAgentPerformance(projects, { projectId: project.id, taskId: task.id }),
+      });
       return;
     }
 

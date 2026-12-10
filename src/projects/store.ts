@@ -398,6 +398,7 @@ export interface ProjectStore {
   updateTaskStatus(id: string, status: TaskStatus): TaskRecord | undefined;
   saveAgentRun(projectId: string, taskId: string, result: AgentRunResult): AgentRunRecord;
   listAgentRuns(taskId: string): AgentRunRecord[];
+  listAllAgentRuns(): AgentRunRecord[];
   getAgentRun(id: string): AgentRunRecord | undefined;
   createWorkflow(projectId: string, taskId: string): { workflow: WorkflowRecord; created: boolean } | undefined;
   getWorkflowForTask(taskId: string): WorkflowRecord | undefined;
@@ -771,6 +772,11 @@ export function openProjectStore(databasePath: string): ProjectStore {
     SELECT id, project_id, task_id, agent_id, status, result_json, created_at
     FROM agent_runs
     WHERE id = ?
+  `);
+  const selectAllAgentRuns = database.prepare(`
+    SELECT id, project_id, task_id, agent_id, status, result_json, created_at
+    FROM agent_runs
+    ORDER BY created_at ASC, rowid ASC
   `);
   const workflowColumns = database.prepare("PRAGMA table_info(workflows)").all() as Array<{ name: string }>;
   if (!workflowColumns.some((column) => column.name === "retry_count")) {
@@ -1311,6 +1317,9 @@ export function openProjectStore(databasePath: string): ProjectStore {
     },
     listAgentRuns(taskId: string): AgentRunRecord[] {
       return (selectAgentRuns.all(taskId) as unknown as AgentRunRow[]).map(mapAgentRun);
+    },
+    listAllAgentRuns(): AgentRunRecord[] {
+      return (selectAllAgentRuns.all() as unknown as AgentRunRow[]).map(mapAgentRun);
     },
     getAgentRun(id: string): AgentRunRecord | undefined {
       const row = selectAgentRun.get(id) as unknown as AgentRunRow | undefined;

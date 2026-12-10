@@ -1217,4 +1217,23 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 10.6: Add cost and token monitoring` (`ae4d0a2`). The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
+
+## TASK 10.7 — Add agent performance metrics
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Reported agent performance metrics from stored runs. `GET /agents/performance` returns metrics for the Architect, Developer, QA, and DevOps agents. `GET /agents/:id/performance` returns one agent. `GET /projects/:id/performance` and `GET /projects/:id/tasks/:taskId/performance` return metrics scoped to a project or task. Each agent reports run count, succeeded count, failed count, success rate, total duration, average duration, project count, task count, total tokens, estimated cost, last run time, and last status. QA metrics include test execution, failure reports, and repair cycles. DevOps metrics include Docker build, start, health, and log capture. A missing project, task, or agent returns `not_found`.
+- Evidence: `npm run typecheck` passed. `npm test` passed 189 of 189 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. `GET /agents/performance` initially returned four agents with runCount 0, successRate 0, and lastRunAt null. Projects `cc4c9c50-ee98-4c5c-8633-7b694fc6f367` and `2a540b28-2d2a-4407-aabd-2347017a5a0e` were created, and workflows `8ba67a1c-efd1-4ade-a22c-b13cddeda98f` and `4be535ea-f7ef-4743-b7ce-df976f781ed9` executed in parallel to `HUMAN_APPROVAL` with status `waiting_for_approval`. Architect metrics recorded 4 runs, successRate 1, projectCount 2, taskCount 2, totalDurationMs 67, averageDurationMs 17, and 984 tokens. Developer metrics recorded 2 runs and 1118 tokens. QA metrics recorded 8 runs and 994 tokens. DevOps metrics recorded 10 runs and 614 tokens. Project `cc4c9c50-ee98-4c5c-8633-7b694fc6f367` architect metrics recorded 2 runs, projectCount 1, and taskCount 1. Task `805dabad-1cb4-4f36-82e2-0cff3ba1ac99` developer metrics recorded 1 run and taskCount 1. Each project workspace listing returned only that project's task workspace, and both workspaces had 5 files and Git initialized. A missing agent, project, and task each returned HTTP 404. After restart, both projects remained, both workflows were still at `HUMAN_APPROVAL`, both workspaces remained separate, and architect metrics still recorded 4 runs, successRate 1, and projectCount 2. `GET /health` returned status `ok`. Milestone 10 acceptance passed: Maigha Agent Factory can manage multiple software development projects.
+- Files changed:
+  - `package.json`
+  - `src/agents/performance.ts`
+  - `src/agents/performance.test.ts`
+  - `src/projects/store.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
