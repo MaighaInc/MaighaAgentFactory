@@ -132,4 +132,26 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
   - `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`
-- Note: Not committed. Waiting for the requested commit. The verification server was stopped after the health check.
+- Note: Committed as `TASK 1.1: Create the Node.js backend health endpoint` (`57d9e83`). The verification server was stopped after the health check.
+
+## TASK 1.2 — Create the React dashboard shell
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a React + Vite dashboard workspace with Tailwind CSS, a header, and Dashboard navigation. The shell does not call the API yet.
+- Evidence: `npm run typecheck:dashboard` passed. `npm run build:dashboard` passed. `npm run dev:dashboard` served `http://127.0.0.1:3801/` with HTTP 200. The browser showed the Dashboard page and navigation. Dashboard navigation click stayed on the Dashboard view. Mobile and desktop layouts had no horizontal overflow. API `npm test` still passed 6 of 6 tests.
+- Files changed:
+  - `package.json`
+  - `package-lock.json`
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/tsconfig.json`
+  - `apps/dashboard/vite.config.ts`
+  - `apps/dashboard/index.html`
+  - `apps/dashboard/src/index.css`
+  - `apps/dashboard/src/main.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The dashboard dev server was stopped after verification.
