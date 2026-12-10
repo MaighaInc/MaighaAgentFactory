@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 6 is in progress. The DevOps Agent reads generated application files and stores a Dockerfile and `.dockerignore`.
+Milestone 6 is in progress. The DevOps Agent generates a Dockerfile and `.dockerignore`, saves them into the project workspace, and commits them on `feature/generated-application`.
 
 See:
 
@@ -141,7 +141,7 @@ curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/devops
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/devops
 ```
 
-The response includes the stored run id, `Dockerfile`, and `.dockerignore`. These files are stored with the agent run.
+The response includes the stored run id, `Dockerfile`, and `.dockerignore`. These files are stored with the agent run and written to the task workspace, then committed on `feature/generated-application`.
 
 ## Run the dashboard
 
@@ -170,7 +170,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 6.1: Create the DevOps Agent
+TASK 6.2: Save generated Docker files into the project workspace
 
-Add the DevOps Agent, generate Docker files for the generated application, and store them with the agent run.
+Write the generated Dockerfile and .dockerignore into the task workspace and commit them.
 ```

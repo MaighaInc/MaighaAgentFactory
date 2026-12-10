@@ -300,7 +300,25 @@ async function handleRequest(
           files,
         });
         const stored = projects.saveAgentRun(project.id, task.id, result);
-        sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
+        if (result.status !== "succeeded") {
+          sendJson(response, 502, stored);
+          return;
+        }
+
+        const existingWorkspace = listWorkspaceFiles(config.workspaceRoot, project.id, task.id);
+        if (!existingWorkspace) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+
+        const workspacePath = writeWorkspaceFiles(
+          config.workspaceRoot,
+          project.id,
+          task.id,
+          result.files ?? result.outputArtifacts,
+        );
+        const git = commitWorkspaceFiles(workspacePath, `Generate Docker files for task ${task.id}`);
+        sendJson(response, 200, { ...stored, workspacePath, git });
         return;
       }
     }

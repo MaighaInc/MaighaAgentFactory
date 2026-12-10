@@ -1110,6 +1110,27 @@ test("POST devops generates Docker files from generated application files", asyn
     const listed = (await listedResponse.json()) as { runs: Array<{ id: string; agentId: string }> };
     assert.equal(listedResponse.status, 200);
     assert.equal(listed.runs.some((run) => run.id === body.id && run.agentId === "devops"), true);
+
+    const developed = body as typeof body & {
+      workspacePath?: string;
+      git?: { branch: string; commit: string; message: string };
+    };
+    assert.equal(developed.workspacePath !== undefined, true);
+    assert.equal(readFileSync(join(developed.workspacePath ?? "", "Dockerfile"), "utf8").includes("FROM node:22-alpine"), true);
+    assert.equal(readFileSync(join(developed.workspacePath ?? "", ".dockerignore"), "utf8").includes("node_modules"), true);
+    assert.equal(developed.git?.branch, "feature/generated-application");
+    assert.equal(developed.git?.message.startsWith("Generate Docker files for task "), true);
+
+    const workspaceResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workspace`,
+    );
+    const workspace = (await workspaceResponse.json()) as {
+      files: Array<{ path: string; content: string }>;
+    };
+    assert.equal(workspaceResponse.status, 200);
+    assert.equal(workspace.files.some((file) => file.path === "Dockerfile"), true);
+    assert.equal(workspace.files.some((file) => file.path === ".dockerignore"), true);
+    assert.equal(workspace.files.some((file) => file.path === "server.js"), true);
   });
 });
 
