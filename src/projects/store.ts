@@ -173,6 +173,34 @@ export interface TaskPullRequestRecord {
   updatedAt: string;
 }
 
+export interface TaskDeploymentVerificationRecord {
+  projectId: string;
+  taskId: string;
+  containerName: string;
+  hostPort: number;
+  running: boolean;
+  statusCode: number;
+  body: string;
+  greetingFound: boolean;
+  healthy: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface TaskDeploymentVerificationRow {
+  project_id: string;
+  task_id: string;
+  container_name: string;
+  host_port: number;
+  running: number;
+  status_code: number;
+  body: string;
+  greeting_found: number;
+  healthy: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface TaskStagingDeploymentRecord {
   projectId: string;
   taskId: string;
@@ -295,6 +323,12 @@ export interface ProjectStore {
     deployment: Omit<TaskStagingDeploymentRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
   ): TaskStagingDeploymentRecord | undefined;
   getTaskStagingDeployment(taskId: string): TaskStagingDeploymentRecord | undefined;
+  saveTaskDeploymentVerification(
+    projectId: string,
+    taskId: string,
+    verification: Omit<TaskDeploymentVerificationRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+  ): TaskDeploymentVerificationRecord | undefined;
+  getTaskDeploymentVerification(taskId: string): TaskDeploymentVerificationRecord | undefined;
   close(): void;
 }
 
@@ -407,6 +441,20 @@ export function openProjectStore(databasePath: string): ProjectStore {
       to_state TEXT NOT NULL,
       detail TEXT NOT NULL,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS task_deployment_verifications (
+      task_id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      container_name TEXT NOT NULL,
+      host_port INTEGER NOT NULL,
+      running INTEGER NOT NULL,
+      status_code INTEGER NOT NULL,
+      body TEXT NOT NULL,
+      greeting_found INTEGER NOT NULL,
+      healthy INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS task_staging_deployments (
@@ -678,6 +726,41 @@ export function openProjectStore(databasePath: string): ProjectStore {
     FROM task_staging_deployments
     WHERE task_id = ?
   `);
+
+  const upsertTaskDeploymentVerification = database.prepare(`
+    INSERT INTO task_deployment_verifications (
+      task_id, project_id, container_name, host_port, running, status_code, body, greeting_found, healthy, created_at, updated_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(task_id) DO UPDATE SET
+      container_name = excluded.container_name,
+      host_port = excluded.host_port,
+      running = excluded.running,
+      status_code = excluded.status_code,
+      body = excluded.body,
+      greeting_found = excluded.greeting_found,
+      healthy = excluded.healthy,
+      updated_at = excluded.updated_at
+  `);
+  const selectTaskDeploymentVerification = database.prepare(`
+    SELECT project_id, task_id, container_name, host_port, running, status_code, body, greeting_found, healthy, created_at, updated_at
+    FROM task_deployment_verifications
+    WHERE task_id = ?
+  `);
+
+  const mapTaskDeploymentVerification = (row: TaskDeploymentVerificationRow): TaskDeploymentVerificationRecord => ({
+    projectId: row.project_id,
+    taskId: row.task_id,
+    containerName: row.container_name,
+    hostPort: row.host_port,
+    running: row.running === 1,
+    statusCode: row.status_code,
+    body: row.body,
+    greetingFound: row.greeting_found === 1,
+    healthy: row.healthy === 1,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
 
   const mapTaskStagingDeployment = (row: TaskStagingDeploymentRow): TaskStagingDeploymentRecord => ({
     projectId: row.project_id,
@@ -1180,6 +1263,37 @@ export function openProjectStore(databasePath: string): ProjectStore {
     getTaskStagingDeployment(taskId: string): TaskStagingDeploymentRecord | undefined {
       const row = selectTaskStagingDeployment.get(taskId) as unknown as TaskStagingDeploymentRow | undefined;
       return row ? mapTaskStagingDeployment(row) : undefined;
+    },
+    saveTaskDeploymentVerification(
+      projectId: string,
+      taskId: string,
+      verification: Omit<TaskDeploymentVerificationRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+    ): TaskDeploymentVerificationRecord | undefined {
+      const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
+      if (!task || task.project_id !== projectId) {
+        return undefined;
+      }
+      const existing = selectTaskDeploymentVerification.get(taskId) as unknown as TaskDeploymentVerificationRow | undefined;
+      const now = new Date().toISOString();
+      upsertTaskDeploymentVerification.run(
+        taskId,
+        projectId,
+        verification.containerName,
+        verification.hostPort,
+        verification.running ? 1 : 0,
+        verification.statusCode,
+        verification.body,
+        verification.greetingFound ? 1 : 0,
+        verification.healthy ? 1 : 0,
+        existing?.created_at ?? now,
+        now,
+      );
+      const stored = selectTaskDeploymentVerification.get(taskId) as unknown as TaskDeploymentVerificationRow | undefined;
+      return stored ? mapTaskDeploymentVerification(stored) : undefined;
+    },
+    getTaskDeploymentVerification(taskId: string): TaskDeploymentVerificationRecord | undefined {
+      const row = selectTaskDeploymentVerification.get(taskId) as unknown as TaskDeploymentVerificationRow | undefined;
+      return row ? mapTaskDeploymentVerification(row) : undefined;
     },
     listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
       return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({

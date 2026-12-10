@@ -1056,4 +1056,21 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification API, staging container, verification container, and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed. Staging port 3804 was recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`, which is outside this repository.
+- Note: Committed as `TASK 9.5: Add staging deployment` (`967b9f9`). The verification API, staging container, verification container, and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed. Staging port 3804 was recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`, which is outside this repository.
+
+## TASK 9.6 — Add deployment verification
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added staging deployment verification. `POST /projects/:id/tasks/:taskId/deploy/staging/verify` checks that the staging container is running and that the deployed application serves Hello Maigha AI Factory, then stores the container, host port, running state, status code, response body, greeting result, and healthy result. `GET /projects/:id/tasks/:taskId/deploy/staging/verify` returns that record. Verification before a staging deployment returns `staging_deployment_required`. A task with no stored verification returns `deployment_verification_not_found`. A stopped staging container is recorded as unhealthy. Deployment history is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 158 of 158 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. GET before a verification existed returned HTTP 404 with `deployment_verification_not_found`. Verification before a staging deployment returned HTTP 409 with `staging_deployment_required`. After generation, build, push, approval, and staging deployment, task `aad39259-319d-4acd-948f-7e5437bb9ff3` was deployed as `maigha-factory-staging-aad39259-319d-4acd-948f-7e5437bb9ff3` on host port `3804` from image `127.0.0.1:3803/maigha-factory-aad39259-319d-4acd-948f-7e5437bb9ff3:latest`. Verification returned HTTP 200 with running `true`, statusCode `200`, greetingFound `true`, healthy `true`, and body containing Hello Maigha AI Factory. GET returned the same stored record. Docker reported the staging container running and published on `127.0.0.1:3804`. After restart, the stored healthy verification was still returned. `GET /health` returned status `ok`. After the staging container was stopped, verification returned HTTP 502 with running `false` and healthy `false`, and GET returned that stored result.
+- Files changed:
+  - `src/projects/docker-verify.ts`
+  - `src/projects/store.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification API, staging container, verification container, and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed.

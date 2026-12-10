@@ -1267,6 +1267,108 @@ async function waitForGreeting(port: number): Promise<string> {
   throw new Error(lastError);
 }
 
+test("POST staging verification confirms the deployed application is healthy", async () => {
+  const stagingPort = await freePort();
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const imageTag = `maigha-factory-${submitted.task.id.toLowerCase()}:latest`;
+    const stagingName = stagingContainerNameFor(submitted.task.id);
+    const verificationName = `maigha-factory-${submitted.task.id.toLowerCase()}`;
+
+    try {
+      const missingVerification = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging/verify`,
+      );
+      const missingVerificationBody = (await missingVerification.json()) as { error: string };
+      assert.equal(missingVerification.status, 404);
+      assert.equal(missingVerificationBody.error, "deployment_verification_not_found");
+
+      const beforeDeployment = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging/verify`,
+        { method: "POST" },
+      );
+      const beforeDeploymentBody = (await beforeDeployment.json()) as { error: string };
+      assert.equal(beforeDeployment.status, 409);
+      assert.equal(beforeDeploymentBody.error, "staging_deployment_required");
+
+      const workflowResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workflow`,
+        { method: "POST" },
+      );
+      const workflow = (await workflowResponse.json()) as { id: string };
+      const executeResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/execute`, { method: "POST" });
+      assert.equal(executeResponse.status, 200);
+      const approveResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/approve`, { method: "POST" });
+      assert.equal(approveResponse.status, 200);
+      const deployResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging`,
+        { method: "POST" },
+      );
+      assert.equal(deployResponse.status, 200);
+
+      const verifyResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging/verify`,
+        { method: "POST" },
+      );
+      const verified = (await verifyResponse.json()) as {
+        containerName: string;
+        hostPort: number;
+        running: boolean;
+        statusCode: number;
+        greetingFound: boolean;
+        healthy: boolean;
+        body: string;
+      };
+      assert.equal(verifyResponse.status, 200);
+      assert.equal(verified.containerName, stagingName);
+      assert.equal(verified.hostPort, stagingPort);
+      assert.equal(verified.running, true);
+      assert.equal(verified.statusCode, 200);
+      assert.equal(verified.greetingFound, true);
+      assert.equal(verified.healthy, true);
+      assert.equal(verified.body.includes("Hello Maigha AI Factory"), true);
+
+      const readResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging/verify`,
+      );
+      const read = (await readResponse.json()) as { healthy: boolean; greetingFound: boolean };
+      assert.equal(readResponse.status, 200);
+      assert.equal(read.healthy, true);
+      assert.equal(read.greetingFound, true);
+
+      await execFileAsync("docker", ["stop", stagingName], { windowsHide: true });
+      const stoppedResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging/verify`,
+        { method: "POST" },
+      );
+      const stopped = (await stoppedResponse.json()) as { running: boolean; healthy: boolean };
+      assert.equal(stoppedResponse.status, 502);
+      assert.equal(stopped.running, false);
+      assert.equal(stopped.healthy, false);
+    } finally {
+      await removeStagingContainer(stagingName);
+      await removeWorkspaceContainer(verificationName);
+      await removeWorkspaceImage(imageTag);
+    }
+  }, "300000", { STAGING_APP_PORT: String(stagingPort) });
+});
+
 test("POST staging deployment starts the approved application on the staging port", async () => {
   const stagingPort = await freePort();
   await withServer(async (baseUrl) => {

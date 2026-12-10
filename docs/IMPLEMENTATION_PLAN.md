@@ -199,6 +199,7 @@ Acceptance: the platform can deliver a complete, tested application through an a
 | 9.3 | Open a pull request for a published feature branch | Done |
 | 9.4 | Add Docker registry support | Done |
 | 9.5 | Add staging deployment | Done |
+| 9.6 | Add deployment verification | Done |
 
 Planned work: GitHub repository integration, feature branches, pull requests, Docker registry support, staging deployment, deployment verification, deployment history.
 

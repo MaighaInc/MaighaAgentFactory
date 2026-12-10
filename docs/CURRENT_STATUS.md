@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 9 — GitHub and deployment |
-| Last completed task | 9.5 — Add staging deployment |
-| Next task | 9.6 — Add deployment verification |
+| Last completed task | 9.6 — Add deployment verification |
+| Next task | 9.7 — Add deployment history |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -31,14 +31,14 @@ Last updated: 2026-12-10
 | QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa`, `POST /projects/:id/tasks/:taskId/qa/execute`, `GET /projects/:id/tasks/:taskId/qa/execute`, `POST /projects/:id/tasks/:taskId/qa/report`, `GET /projects/:id/tasks/:taskId/qa/report`, `POST /projects/:id/tasks/:taskId/qa/defects`, `GET /projects/:id/tasks/:taskId/qa/defects`, `POST /projects/:id/tasks/:taskId/qa/repair`, `GET /projects/:id/tasks/:taskId/qa/repair` |
 | DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs`, `POST /projects/:id/tasks/:taskId/docker/push`, `GET /projects/:id/tasks/:taskId/docker/push` |
 | GitHub API | `GET /github/status`, `GET /github/repositories`, `POST /projects/:id/github`, `GET /projects/:id/github`, `POST /projects/:id/github/create`, `POST /projects/:id/tasks/:taskId/github/branch`, `GET /projects/:id/tasks/:taskId/github/branch`, `POST /projects/:id/tasks/:taskId/github/pull-request`, `GET /projects/:id/tasks/:taskId/github/pull-request` |
-| Deployment API | `POST /projects/:id/tasks/:taskId/deploy/staging`, `GET /projects/:id/tasks/:taskId/deploy/staging` |
+| Deployment API | `POST /projects/:id/tasks/:taskId/deploy/staging`, `GET /projects/:id/tasks/:taskId/deploy/staging`, `POST /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/staging/verify` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
-| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, pull request records, Docker registry push records, and staging deployment records are stored in the same database |
+| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, pull request records, Docker registry push records, staging deployment records, and deployment verification records are stored in the same database |
 | Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 9.5 staging deployment |
+| Uncommitted work | TASK 9.6 deployment verification |
 
 ## Completed
 
@@ -98,6 +98,7 @@ Last updated: 2026-12-10
 - TASK 9.3 opens a pull request from a published feature branch into the linked repository default branch and stores the pull request number, URL, state, head, base, and commit.
 - TASK 9.4 pushes a built application image to the configured Docker registry and stores the registry, source image, registry image, image id, and digest.
 - TASK 9.5 deploys an approved application to a staging container and stores the container, image, host port, and running state.
+- TASK 9.6 verifies a staging deployment is running and serves Hello Maigha AI Factory, and stores the verification result.
 
 ## In progress
 
@@ -105,11 +106,11 @@ None.
 
 ## Next
 
-TASK 9.6 will add deployment verification. It starts only after confirmation.
+TASK 9.7 will add deployment history. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 9.5: Add staging deployment`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 9.6: Add deployment verification`.
 
 ## Environment recorded on 2026-12-10
 
@@ -207,6 +208,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy/staging
 ```
 
 The workflow must be approved before staging deployment. The staging application listens on `127.0.0.1:3804` unless `STAGING_APP_PORT` is set.
+
+Verify a staging deployment:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy/staging/verify
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy/staging/verify
+```
+
+A staging deployment must exist before verification. A healthy result confirms the container is running and serves Hello Maigha AI Factory.
 
 In a second PowerShell window:
 

@@ -24,6 +24,7 @@ import { parseCreateProject, ProjectValidationError } from "./projects/validatio
 import { buildWorkspaceImage } from "./projects/docker-build.js";
 import { pushWorkspaceImage } from "./projects/docker-registry.js";
 import { startStagingContainer } from "./projects/docker-staging.js";
+import { verifyStagingDeployment } from "./projects/docker-verify.js";
 import { startWorkspaceContainer } from "./projects/docker-start.js";
 import { verifyContainerHealth } from "./projects/docker-health.js";
 import { captureContainerLogs } from "./projects/docker-logs.js";
@@ -832,6 +833,48 @@ async function handleRequest(
         }
         return;
       }
+    }
+
+    const stagingVerifyMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/deploy\/staging\/verify$/.exec(url.pathname);
+    if (stagingVerifyMatch?.[1] && stagingVerifyMatch[2] && (method === "GET" || method === "POST")) {
+      const projectId = decodeURIComponent(stagingVerifyMatch[1]);
+      const taskId = decodeURIComponent(stagingVerifyMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      if (method === "GET") {
+        const stored = projects.getTaskDeploymentVerification(taskId);
+        if (!stored || stored.projectId !== projectId) {
+          sendJson(response, 404, { error: "deployment_verification_not_found" });
+          return;
+        }
+        sendJson(response, 200, stored);
+        return;
+      }
+      const deployment = projects.getTaskStagingDeployment(taskId);
+      if (!deployment || deployment.projectId !== projectId) {
+        sendJson(response, 409, {
+          error: "staging_deployment_required",
+          message: "A staging deployment is required before verification.",
+        });
+        return;
+      }
+      try {
+        const verified = await verifyStagingDeployment(deployment.containerName, deployment.hostPort);
+        const stored = projects.saveTaskDeploymentVerification(projectId, taskId, verified);
+        sendJson(response, verified.healthy ? 200 : 502, stored);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Deployment verification failed.";
+        const missingContainer = message.includes("container is missing");
+        sendJson(response, missingContainer ? 409 : 502, {
+          error: missingContainer ? "container_required" : "deployment_verification_failed",
+          message,
+        });
+      }
+      return;
     }
 
     const stagingDeployMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/deploy\/staging$/.exec(url.pathname);
