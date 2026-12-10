@@ -2040,4 +2040,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `f7f04ce`.
+
+## TASK 12.35 — Show the stage start time for a selected workflow on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows the stage start time for a selected project task, including the current state, when the current stage began, how long that stage has been running, and the created and updated times. A task without a workflow reports that a workflow must be created first. The stage start time can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view the stage start time.` before a task was selected. `Workflow stage check created` (`94515316-2d42-49af-a58a-533baadf2e13`, task `7726b0b0-b741-4604-b5fb-30ed5dd13cd3`, workflow `df3c1ae3-de70-40dd-8150-751e5a83d8ac`) showed state `TASK_CREATED`, stage started `2026-12-10T18:59:28.756Z`, elapsed `27516 ms`, and created `2026-12-10T18:59:28.756Z`. After that workflow advanced, refresh showed state `ARCHITECTURE`, stage started `2026-12-10T18:59:56.667Z`, and elapsed `24 ms`. A later refresh kept that stage start and showed elapsed `1532 ms`. `Workflow stage check advanced` (`b414d14f-1d94-4437-942e-5265ab3f8c35`, task `901d17a0-afea-4599-8740-bd1409337e6f`, workflow `02c12b44-47bf-45be-97c5-e90e5e8bacf8`) showed state `ARCHITECTURE`, stage started `2026-12-10T18:59:28.825Z`, elapsed `29890 ms`, and created `2026-12-10T18:59:28.788Z`. `Workflow stage check pending` (`71ab8872-6538-4675-8d0c-73241832e61c`, task `0b32d4ac-f1cf-44e7-b08b-d398af265008`, workflow `8bfe15d4-22bf-489f-8a2a-5b12b3bbf20e`) showed state `HUMAN_APPROVAL`, stage started `2026-12-10T18:59:34.793Z`, elapsed `24437 ms`, and created `2026-12-10T18:59:28.858Z`. `Workflow stage check completed` (`2da82841-c942-4e17-8ac9-49b43ec07679`, task `04d5bdc3-546b-4067-aadd-dfd1986a9543`, workflow `60565702-a0ee-4e64-bfa7-96ab52ddd7ac`) showed state `COMPLETED`, stage started `2026-12-10T18:59:39.484Z`, elapsed `20257 ms`, and created `2026-12-10T18:59:34.844Z`. `Workflow stage check missing` showed `Create a workflow before viewing the stage start time.`. `GET /workflows/df3c1ae3-de70-40dd-8150-751e5a83d8ac` returned state `ARCHITECTURE` and stageStartedAt `2026-12-10T18:59:56.667Z`. `GET /workflows/8bfe15d4-22bf-489f-8a2a-5b12b3bbf20e` returned state `HUMAN_APPROVAL` and stageStartedAt `2026-12-10T18:59:34.793Z`. Agents showed idle resource counts: Architect completed 101, Developer 60, QA 45, and DevOps 105. Projects listed isolated workspaces, and `GET /projects/71ab8872-6538-4675-8d0c-73241832e61c/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with the stage start time, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 179 of 179, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowStage.ts`
+  - `apps/dashboard/src/workflowStage.test.ts`
+  - `apps/dashboard/src/WorkflowStagePanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

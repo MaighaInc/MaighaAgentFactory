@@ -32,6 +32,7 @@ import { WorkflowTimeoutPanel } from "./WorkflowTimeoutPanel";
 import { WorkflowQueuePanel } from "./WorkflowQueuePanel";
 import { WorkflowRecordPanel } from "./WorkflowRecordPanel";
 import { WorkflowRetryPanel } from "./WorkflowRetryPanel";
+import { WorkflowStagePanel } from "./WorkflowStagePanel";
 import { WorkflowRecoveryPanel } from "./WorkflowRecoveryPanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
 import { WorkspacesPanel } from "./WorkspacesPanel";
@@ -146,7 +147,7 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Workflows</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to view live workflow status, workflow progress, execute the workflow, review queued workflow executions, review concurrent workflow capacity, review workflow recovery status, review workflow execution history, review workflow timeout status, review workflow dependency status, review workflow approval status, review running workflow executions, review one workflow record by id, review workflow retry status, and advance a selected workflow.
+                Select a project task to view live workflow status, workflow progress, execute the workflow, review queued workflow executions, review concurrent workflow capacity, review workflow recovery status, review workflow execution history, review workflow timeout status, review workflow dependency status, review workflow approval status, review running workflow executions, review one workflow record by id, review workflow retry status, advance a selected workflow, and review the stage start time.
               </p>
               <WorkflowsPanel />
               <WorkflowConcurrencyPanel />
@@ -160,6 +161,7 @@ export function App() {
               <WorkflowRecordPanel />
               <WorkflowRetryPanel />
               <WorkflowAdvancePanel />
+              <WorkflowStagePanel />
             </>
           ) : null}
           {view === "logs" ? (

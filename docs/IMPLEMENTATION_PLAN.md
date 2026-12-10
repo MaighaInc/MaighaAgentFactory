@@ -284,6 +284,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.32 | Show one workflow record by id on the dashboard | Done |
 | 12.33 | Show workflow retry status on the dashboard | Done |
 | 12.34 | Advance a selected workflow from the dashboard | Done |
+| 12.35 | Show the stage start time for a selected workflow on the dashboard | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 
