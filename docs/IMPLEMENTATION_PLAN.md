@@ -277,6 +277,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.25 | Show concurrent workflow capacity on the dashboard | Done |
 | 12.26 | Show workflow recovery status on the dashboard | Done |
 | 12.27 | Show workflow execution history on the dashboard | Done |
+| 12.28 | Show workflow timeout status on the dashboard | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

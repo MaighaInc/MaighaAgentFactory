@@ -24,6 +24,7 @@ import { TestResultsPanel } from "./TestResultsPanel";
 import { UsagePanel } from "./UsagePanel";
 import { WorkflowConcurrencyPanel } from "./WorkflowConcurrencyPanel";
 import { WorkflowHistoryPanel } from "./WorkflowHistoryPanel";
+import { WorkflowTimeoutPanel } from "./WorkflowTimeoutPanel";
 import { WorkflowQueuePanel } from "./WorkflowQueuePanel";
 import { WorkflowRecoveryPanel } from "./WorkflowRecoveryPanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
@@ -139,13 +140,14 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Workflows</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to view live workflow status, workflow progress, execute the workflow, review queued workflow executions, review concurrent workflow capacity, review workflow recovery status, and review workflow execution history.
+                Select a project task to view live workflow status, workflow progress, execute the workflow, review queued workflow executions, review concurrent workflow capacity, review workflow recovery status, review workflow execution history, and review workflow timeout status.
               </p>
               <WorkflowsPanel />
               <WorkflowConcurrencyPanel />
               <WorkflowQueuePanel />
               <WorkflowRecoveryPanel />
               <WorkflowHistoryPanel />
+              <WorkflowTimeoutPanel />
             </>
           ) : null}
           {view === "logs" ? (

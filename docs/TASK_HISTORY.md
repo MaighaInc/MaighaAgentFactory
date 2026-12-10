@@ -1900,4 +1900,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `b6ec082`.
+
+## TASK 12.28 — Show workflow timeout status on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows workflow timeout status for a selected project task, including whether the current stage is within the timeout or timed out, elapsed time, timeout, remaining time, stage start, and whether human intervention is required. Status updates automatically and can be refreshed. A task without a workflow reports that a workflow must be created first.
+- Evidence: The Workflows page showed `Select a task to view workflow timeout status.` before a task was selected. The API was started with `WORKFLOW_TIMEOUT_MS=15000` so a timed-out stage could be observed. `Workflow timeout check active` (`84c08380-39cc-4c5f-ad24-e960c92ef60c`, task `b84d3b6a-b7ec-4954-8f88-367ab1e2ab97`, workflow `a6387405-0671-416b-9a48-cdbe4cdb0a8b`) showed Within timeout, state `TASK_CREATED`, timed out No, human intervention No, elapsed 5403 ms, timeout 15000 ms, and remaining 9597 ms. After the stage exceeded the timeout, the same workflow showed Timed out, timed out Yes, human intervention Yes, elapsed 16427 ms, and remaining 0 ms. `Workflow timeout check expired` (`f4287b81-1693-4852-8e1c-93a76b9b3175`, task `f3f8a904-e12b-425b-8250-20c62043620f`, workflow `bf4fc7f6-deff-450f-8d5f-20f371b07abf`) showed Timed out, state `TASK_CREATED`, timed out Yes, human intervention Yes, elapsed 41643 ms, timeout 15000 ms, and remaining 0 ms. `Workflow timeout check finished` (`28425052-1176-4cbf-9f50-6c5486437b01`, task `802af94f-0d64-412a-a0f9-945ac309f321`, workflow `2ca7e924-f9a1-456d-8332-cad1681c7ea5`) showed Within timeout, state `COMPLETED`, timed out No, human intervention No, elapsed 4359 ms, and remaining 10641 ms. Refresh kept state `COMPLETED` and updated elapsed time from 6378 ms to 7130 ms. `Workflow timeout check missing` showed `Create a workflow before viewing timeout status.`. `GET /workflows/bf4fc7f6-deff-450f-8d5f-20f371b07abf/timeout` returned timedOut true and humanInterventionRequired true. History for that workflow included `timed_out`. `GET /workflows/missing-workflow/timeout` returned HTTP 404. Agents showed idle resource counts: Architect completed 74, Developer 45, QA 30, and DevOps 75. Projects listed isolated workspaces, and `GET /projects/84c08380-39cc-4c5f-ad24-e960c92ef60c/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 15000 ms for this verification run. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with workflow timeout status, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 144 of 144, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowTimeout.ts`
+  - `apps/dashboard/src/workflowTimeout.test.ts`
+  - `apps/dashboard/src/WorkflowTimeoutPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
