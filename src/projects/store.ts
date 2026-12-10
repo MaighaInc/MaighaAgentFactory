@@ -301,6 +301,36 @@ interface AgentResourceRow {
   started_at: string;
 }
 
+export type WorkflowQueueStatus = "queued" | "running" | "completed" | "failed";
+
+export interface WorkflowQueueRecord {
+  id: string;
+  workflowId: string;
+  projectId: string;
+  taskId: string;
+  status: WorkflowQueueStatus;
+  resultStatus: string | null;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+interface WorkflowQueueRow {
+  id: string;
+  workflow_id: string;
+  project_id: string;
+  task_id: string;
+  status: string;
+  result_status: string | null;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
 export interface ProjectStore {
   createProject(input: CreateProjectInput): ProjectRecord;
   listProjects(): ProjectRecord[];
@@ -371,6 +401,19 @@ export interface ProjectStore {
   releaseAgentResource(id: string): void;
   listActiveAgentResources(): AgentResourceAllocation[];
   countCompletedAgentResources(agentId: string): number;
+  enqueueWorkflow(workflowId: string): WorkflowQueueRecord | "missing" | "active";
+  listWorkflowQueue(): WorkflowQueueRecord[];
+  getWorkflowQueueItem(id: string): WorkflowQueueRecord | undefined;
+  getNextQueuedWorkflow(): WorkflowQueueRecord | undefined;
+  hasRunningWorkflowQueueItem(): boolean;
+  markWorkflowQueueRunning(id: string): WorkflowQueueRecord | undefined;
+  markWorkflowQueueQueued(id: string): WorkflowQueueRecord | undefined;
+  finishWorkflowQueueItem(
+    id: string,
+    status: "completed" | "failed",
+    resultStatus: string | null,
+    error: string | null,
+  ): WorkflowQueueRecord | undefined;
   close(): void;
 }
 
@@ -449,6 +492,20 @@ export function openProjectStore(databasePath: string): ProjectStore {
       status TEXT NOT NULL,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS workflow_queue (
+      id TEXT PRIMARY KEY,
+      workflow_id TEXT NOT NULL,
+      project_id TEXT NOT NULL,
+      task_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      result_status TEXT,
+      error TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      started_at TEXT,
+      finished_at TEXT
     );
 
     CREATE TABLE IF NOT EXISTS agent_resource_allocations (
@@ -584,6 +641,11 @@ export function openProjectStore(databasePath: string): ProjectStore {
     UPDATE agent_resource_allocations
     SET released_at = started_at
     WHERE released_at IS NULL
+  `);
+  database.exec(`
+    UPDATE workflow_queue
+    SET status = 'queued', started_at = NULL, updated_at = created_at
+    WHERE status = 'running'
   `);
 
   const insertProject = database.prepare(`
@@ -858,6 +920,74 @@ export function openProjectStore(databasePath: string): ProjectStore {
     taskId: row.task_id,
     startedAt: row.started_at,
   });
+  const insertWorkflowQueue = database.prepare(`
+    INSERT INTO workflow_queue (
+      id, workflow_id, project_id, task_id, status, result_status, error, created_at, updated_at, started_at, finished_at
+    )
+    VALUES (?, ?, ?, ?, 'queued', NULL, NULL, ?, ?, NULL, NULL)
+  `);
+  const selectWorkflowQueue = database.prepare(`
+    SELECT id, workflow_id, project_id, task_id, status, result_status, error, created_at, updated_at, started_at, finished_at
+    FROM workflow_queue
+    ORDER BY created_at ASC, rowid ASC
+  `);
+  const selectWorkflowQueueItem = database.prepare(`
+    SELECT id, workflow_id, project_id, task_id, status, result_status, error, created_at, updated_at, started_at, finished_at
+    FROM workflow_queue
+    WHERE id = ?
+  `);
+  const selectActiveWorkflowQueue = database.prepare(`
+    SELECT id
+    FROM workflow_queue
+    WHERE workflow_id = ? AND status IN ('queued', 'running')
+    LIMIT 1
+  `);
+  const selectNextQueuedWorkflow = database.prepare(`
+    SELECT id, workflow_id, project_id, task_id, status, result_status, error, created_at, updated_at, started_at, finished_at
+    FROM workflow_queue
+    WHERE status = 'queued'
+    ORDER BY created_at ASC, rowid ASC
+    LIMIT 1
+  `);
+  const selectRunningWorkflowQueue = database.prepare(`
+    SELECT id
+    FROM workflow_queue
+    WHERE status = 'running'
+    LIMIT 1
+  `);
+  const updateWorkflowQueueRunning = database.prepare(`
+    UPDATE workflow_queue
+    SET status = 'running', started_at = ?, updated_at = ?, finished_at = NULL, error = NULL, result_status = NULL
+    WHERE id = ?
+  `);
+  const updateWorkflowQueueQueued = database.prepare(`
+    UPDATE workflow_queue
+    SET status = 'queued', started_at = NULL, updated_at = ?
+    WHERE id = ?
+  `);
+  const updateWorkflowQueueFinished = database.prepare(`
+    UPDATE workflow_queue
+    SET status = ?, result_status = ?, error = ?, finished_at = ?, updated_at = ?
+    WHERE id = ?
+  `);
+  const mapWorkflowQueue = (row: WorkflowQueueRow): WorkflowQueueRecord => ({
+    id: row.id,
+    workflowId: row.workflow_id,
+    projectId: row.project_id,
+    taskId: row.task_id,
+    status:
+      row.status === "running" || row.status === "completed" || row.status === "failed" ? row.status : "queued",
+    resultStatus: row.result_status,
+    error: row.error,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+  });
+  const readWorkflowQueueItem = (id: string): WorkflowQueueRecord | undefined => {
+    const row = selectWorkflowQueueItem.get(id) as unknown as WorkflowQueueRow | undefined;
+    return row ? mapWorkflowQueue(row) : undefined;
+  };
 
   const mapDeploymentHistory = (row: DeploymentHistoryRow): DeploymentHistoryRecord => ({
     id: row.id,
@@ -1484,6 +1614,51 @@ export function openProjectStore(databasePath: string): ProjectStore {
     countCompletedAgentResources(agentId: string): number {
       const row = countCompletedAgentResourcesStatement.get(agentId) as unknown as { count: number } | undefined;
       return row?.count ?? 0;
+    },
+    enqueueWorkflow(workflowId: string): WorkflowQueueRecord | "missing" | "active" {
+      const workflow = selectWorkflow.get(workflowId) as unknown as { id: string; project_id: string; task_id: string } | undefined;
+      if (!workflow) {
+        return "missing";
+      }
+      if (selectActiveWorkflowQueue.get(workflowId)) {
+        return "active";
+      }
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      insertWorkflowQueue.run(id, workflow.id, workflow.project_id, workflow.task_id, now, now);
+      return readWorkflowQueueItem(id) ?? "missing";
+    },
+    listWorkflowQueue(): WorkflowQueueRecord[] {
+      return (selectWorkflowQueue.all() as unknown as WorkflowQueueRow[]).map(mapWorkflowQueue);
+    },
+    getWorkflowQueueItem(id: string): WorkflowQueueRecord | undefined {
+      return readWorkflowQueueItem(id);
+    },
+    getNextQueuedWorkflow(): WorkflowQueueRecord | undefined {
+      const row = selectNextQueuedWorkflow.get() as unknown as WorkflowQueueRow | undefined;
+      return row ? mapWorkflowQueue(row) : undefined;
+    },
+    hasRunningWorkflowQueueItem(): boolean {
+      return selectRunningWorkflowQueue.get() !== undefined;
+    },
+    markWorkflowQueueRunning(id: string): WorkflowQueueRecord | undefined {
+      const now = new Date().toISOString();
+      updateWorkflowQueueRunning.run(now, now, id);
+      return readWorkflowQueueItem(id);
+    },
+    markWorkflowQueueQueued(id: string): WorkflowQueueRecord | undefined {
+      updateWorkflowQueueQueued.run(new Date().toISOString(), id);
+      return readWorkflowQueueItem(id);
+    },
+    finishWorkflowQueueItem(
+      id: string,
+      status: "completed" | "failed",
+      resultStatus: string | null,
+      error: string | null,
+    ): WorkflowQueueRecord | undefined {
+      const now = new Date().toISOString();
+      updateWorkflowQueueFinished.run(status, resultStatus, error, now, now, id);
+      return readWorkflowQueueItem(id);
     },
     listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
       return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({

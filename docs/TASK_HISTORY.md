@@ -1147,4 +1147,23 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 10.3: Add agent resource management` (`0bbeeed`). The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
+
+## TASK 10.4 — Add an execution queue
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Queued workflow executions and processed them in submission order. `POST /workflows/queue` accepts one workflow id or a list of unique workflow ids and stores them as queued. `GET /workflows/queue` returns the queue in submission order. `GET /workflows/queue/:id` returns one item. `POST /workflows/queue/process` runs the next queued workflow, and `{ "all": true }` runs the remaining queued workflows in order. An empty list returns `invalid_workflow_queue`. A missing workflow or queue item returns `not_found`. A workflow that is already queued or running returns `queue_item_active`. Queue items left running by a previous process return to queued when the store opens. Concurrency controls are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 174 of 174 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. `GET /workflows/queue` initially returned an empty list. An empty workflow list returned HTTP 400 with `invalid_workflow_queue`. A missing workflow and a missing queue item returned HTTP 404 with `not_found`. Workflow `3b9b92b8-1925-48d2-82c3-c8cf85c27ac5` for project `7a237df3-4feb-4dbd-9845-157daf168bab` and workflow `9695e4c0-d433-4ec9-b29c-16d70cc4a4f6` for project `5bcfe2b0-aa48-4c1a-bfed-315bcbba243c` were queued in that order, both with status `queued`. Queueing the first workflow again returned HTTP 409 with `queue_item_active`. After restart, both items were still queued in the same order. Processing the next item completed queue item `17314515-2395-4f3b-a396-588b1a5ee3c3` for the first workflow with resultStatus `waiting_for_approval`, and left the second item queued. The first workflow was at `HUMAN_APPROVAL` with approval `pending`, and the second workflow was still at `TASK_CREATED`. Processing the remaining items completed queue item `441c70c5-9ffd-4f2a-905c-54e10e655a9e` for the second workflow with resultStatus `waiting_for_approval`. The second workflow was then at `HUMAN_APPROVAL` with approval `pending`. GET of the first queue item returned status `completed`. Processing an empty queue returned an empty processed list. After restart, both queue items were still completed with resultStatus `waiting_for_approval`, and both workflows were still at `HUMAN_APPROVAL`. `GET /health` returned status `ok`.
+- Files changed:
+  - `package.json`
+  - `src/projects/store.ts`
+  - `src/workflow/queue.ts`
+  - `src/workflow/queue.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.

@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 10 — Multiple projects and parallel agents |
-| Last completed task | 10.3 — Add agent resource management |
-| Next task | 10.4 — Add an execution queue |
+| Last completed task | 10.4 — Add an execution queue |
+| Next task | 10.5 — Add concurrency controls |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -23,7 +23,7 @@ Last updated: 2026-12-10
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802`. Local Docker registry verification uses `127.0.0.1:3803`. Staging deployments use `127.0.0.1:3804` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id`, `GET /agents/resources`, `GET /agents/:id/resources` |
-| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover`, `GET /workflows/:id/approval`, `POST /workflows/:id/approve`, `POST /workflows/:id/reject`, `POST /workflows/:id/execute`, `POST /workflows/execute`, `GET /workflows/executions` |
+| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover`, `GET /workflows/:id/approval`, `POST /workflows/:id/approve`, `POST /workflows/:id/reject`, `POST /workflows/:id/execute`, `POST /workflows/execute`, `GET /workflows/executions`, `POST /workflows/queue`, `GET /workflows/queue`, `GET /workflows/queue/:id`, `POST /workflows/queue/process` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id`, `GET /projects/:id/workspaces`, `GET /workspaces` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
@@ -35,12 +35,12 @@ Last updated: 2026-12-10
 | GitHub API | `GET /github/status`, `GET /github/repositories`, `POST /projects/:id/github`, `GET /projects/:id/github`, `POST /projects/:id/github/create`, `POST /projects/:id/tasks/:taskId/github/branch`, `GET /projects/:id/tasks/:taskId/github/branch`, `POST /projects/:id/tasks/:taskId/github/pull-request`, `GET /projects/:id/tasks/:taskId/github/pull-request` |
 | Deployment API | `POST /projects/:id/tasks/:taskId/deploy/staging`, `GET /projects/:id/tasks/:taskId/deploy/staging`, `POST /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/history`, `GET /projects/:id/deploy/history` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
-| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, pull request records, Docker registry push records, staging deployment records, deployment verification records, and deployment history are stored in the same database |
+| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, pull request records, Docker registry push records, staging deployment records, deployment verification records, deployment history, agent resource allocations, and queued workflow executions are stored in the same database |
 | Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 10.3 agent resource management |
+| Uncommitted work | TASK 10.4 execution queue |
 
 ## Completed
 
@@ -106,6 +106,7 @@ Last updated: 2026-12-10
 - TASK 10.1 lists isolated generated workspaces for each project and across projects.
 - TASK 10.2 executes workflows for multiple projects in parallel.
 - TASK 10.3 tracks agent resource allocations while agents run and reports idle, busy, and completed usage.
+- TASK 10.4 queues workflow executions and processes them in submission order.
 
 ## In progress
 
@@ -113,11 +114,11 @@ None.
 
 ## Next
 
-TASK 10.4 will add an execution queue. It starts only after confirmation.
+TASK 10.5 will add concurrency controls. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 10.3: Add agent resource management`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 10.4: Add an execution queue`.
 
 ## Environment recorded on 2026-12-10
 
@@ -260,6 +261,16 @@ curl http://127.0.0.1:3800/agents/architect/resources
 ```
 
 Each agent reports whether it is idle or busy, the active allocation count, the completed allocation count, and the project and task currently using it.
+
+Queue workflow executions:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/workflows/queue
+curl http://127.0.0.1:3800/workflows/queue
+curl -Method POST http://127.0.0.1:3800/workflows/queue/process
+```
+
+Queued workflows stay queued until the queue is processed. Processing runs the next queued workflow, or the remaining queued workflows when `all` is true.
 
 In a second PowerShell window:
 

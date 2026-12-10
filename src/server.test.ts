@@ -2321,6 +2321,151 @@ async function createWorkflowAtApproval(baseUrl: string): Promise<string> {
   return created.id;
 }
 
+test("POST workflow queue runs queued workflows in submission order", async () => {
+  await withServer(async (baseUrl) => {
+    const createReadyWorkflow = async (name: string) => {
+      const projectResponse = await fetch(`${baseUrl}/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name,
+          description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const project = (await projectResponse.json()) as { id: string };
+      const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const submitted = (await requirementResponse.json()) as { task: { id: string } };
+      const workflowResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workflow`,
+        { method: "POST" },
+      );
+      const workflow = (await workflowResponse.json()) as { id: string };
+      return { projectId: project.id, taskId: submitted.task.id, workflowId: workflow.id };
+    };
+
+    const emptyResponse = await fetch(`${baseUrl}/workflows/queue`);
+    const empty = (await emptyResponse.json()) as { items: unknown[] };
+    assert.equal(emptyResponse.status, 200);
+    assert.equal(empty.items.length, 0);
+
+    const invalidResponse = await fetch(`${baseUrl}/workflows/queue`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workflowIds: [] }),
+    });
+    const invalid = (await invalidResponse.json()) as { error: string };
+    assert.equal(invalidResponse.status, 400);
+    assert.equal(invalid.error, "invalid_workflow_queue");
+
+    const missingResponse = await fetch(`${baseUrl}/workflows/queue`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workflowId: "missing-workflow" }),
+    });
+    const missing = (await missingResponse.json()) as { error: string };
+    assert.equal(missingResponse.status, 404);
+    assert.equal(missing.error, "not_found");
+
+    const missingItemResponse = await fetch(`${baseUrl}/workflows/queue/missing-item`);
+    const missingItem = (await missingItemResponse.json()) as { error: string };
+    assert.equal(missingItemResponse.status, 404);
+    assert.equal(missingItem.error, "not_found");
+
+    const first = await createReadyWorkflow("Hello Factory Queue One");
+    const second = await createReadyWorkflow("Hello Factory Queue Two");
+    const queuedResponse = await fetch(`${baseUrl}/workflows/queue`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workflowIds: [first.workflowId, second.workflowId] }),
+    });
+    const queued = (await queuedResponse.json()) as {
+      items: Array<{ id: string; workflowId: string; status: string }>;
+    };
+    assert.equal(queuedResponse.status, 201);
+    assert.deepEqual(
+      queued.items.map((item) => item.workflowId),
+      [first.workflowId, second.workflowId],
+    );
+    assert.equal(queued.items.every((item) => item.status === "queued"), true);
+
+    const duplicateResponse = await fetch(`${baseUrl}/workflows/queue`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workflowId: first.workflowId }),
+    });
+    const duplicate = (await duplicateResponse.json()) as { error: string };
+    assert.equal(duplicateResponse.status, 409);
+    assert.equal(duplicate.error, "queue_item_active");
+
+    const listedResponse = await fetch(`${baseUrl}/workflows/queue`);
+    const listed = (await listedResponse.json()) as { items: Array<{ workflowId: string; status: string }> };
+    assert.equal(listed.items.filter((item) => item.status === "queued").length, 2);
+
+    const firstProcessResponse = await fetch(`${baseUrl}/workflows/queue/process`, { method: "POST" });
+    const firstProcess = (await firstProcessResponse.json()) as {
+      processed: Array<{ workflowId: string; status: string; resultStatus: string | null }>;
+      items: Array<{ workflowId: string; status: string }>;
+    };
+    assert.equal(firstProcessResponse.status, 200);
+    assert.equal(firstProcess.processed.length, 1);
+    assert.equal(firstProcess.processed[0]?.workflowId, first.workflowId);
+    assert.equal(firstProcess.processed[0]?.status, "completed");
+    assert.equal(firstProcess.processed[0]?.resultStatus, "waiting_for_approval");
+    assert.equal(
+      firstProcess.items.find((item) => item.workflowId === second.workflowId)?.status,
+      "queued",
+    );
+
+    const firstWorkflowResponse = await fetch(`${baseUrl}/workflows/${first.workflowId}`);
+    const firstWorkflow = (await firstWorkflowResponse.json()) as { state: string; approvalStatus: string };
+    assert.equal(firstWorkflow.state, "HUMAN_APPROVAL");
+    assert.equal(firstWorkflow.approvalStatus, "pending");
+    const secondBeforeResponse = await fetch(`${baseUrl}/workflows/${second.workflowId}`);
+    const secondBefore = (await secondBeforeResponse.json()) as { state: string };
+    assert.equal(secondBefore.state, "TASK_CREATED");
+
+    const secondProcessResponse = await fetch(`${baseUrl}/workflows/queue/process`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ all: true }),
+    });
+    const secondProcess = (await secondProcessResponse.json()) as {
+      processed: Array<{ workflowId: string; status: string; resultStatus: string | null }>;
+    };
+    assert.equal(secondProcessResponse.status, 200);
+    assert.equal(secondProcess.processed.length, 1);
+    assert.equal(secondProcess.processed[0]?.workflowId, second.workflowId);
+    assert.equal(secondProcess.processed[0]?.status, "completed");
+    assert.equal(secondProcess.processed[0]?.resultStatus, "waiting_for_approval");
+
+    const secondWorkflowResponse = await fetch(`${baseUrl}/workflows/${second.workflowId}`);
+    const secondWorkflow = (await secondWorkflowResponse.json()) as { state: string };
+    assert.equal(secondWorkflow.state, "HUMAN_APPROVAL");
+
+    const storedResponse = await fetch(`${baseUrl}/workflows/queue/${queued.items[0]?.id ?? ""}`);
+    const stored = (await storedResponse.json()) as { workflowId: string; status: string };
+    assert.equal(storedResponse.status, 200);
+    assert.equal(stored.workflowId, first.workflowId);
+    assert.equal(stored.status, "completed");
+
+    const idleProcessResponse = await fetch(`${baseUrl}/workflows/queue/process`, { method: "POST" });
+    const idleProcess = (await idleProcessResponse.json()) as { processed: unknown[] };
+    assert.equal(idleProcessResponse.status, 200);
+    assert.equal(idleProcess.processed.length, 0);
+
+    await removeWorkspaceContainer(containerNameFor(first.taskId));
+    await removeWorkspaceContainer(containerNameFor(second.taskId));
+    await removeWorkspaceImage(`maigha-factory-${first.taskId.toLowerCase()}:latest`);
+    await removeWorkspaceImage(`maigha-factory-${second.taskId.toLowerCase()}:latest`);
+  });
+});
+
 test("GET agent resources tracks allocations while workflows run", async () => {
   await withServer(async (baseUrl) => {
     const idleResponse = await fetch(`${baseUrl}/agents/resources`);

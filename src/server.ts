@@ -41,6 +41,7 @@ import {
   listRunningWorkflows,
   parseWorkflowIds,
 } from "./workflow/parallel.js";
+import { parseQueueProcessAll, parseQueueWorkflowIds, processWorkflowQueue } from "./workflow/queue.js";
 import {
   createGithubPullRequest,
   createGithubRepository,
@@ -463,6 +464,95 @@ async function handleRequest(
         return;
       }
       sendJson(response, 200, recorded.workflow);
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/workflows/queue") {
+      sendJson(response, 200, { items: projects.listWorkflowQueue() });
+      return;
+    }
+
+    if (method === "POST" && url.pathname === "/workflows/queue") {
+      const workflowIds = parseQueueWorkflowIds(await readJsonBody(request));
+      if (!workflowIds) {
+        sendJson(response, 400, {
+          error: "invalid_workflow_queue",
+          message: "workflowId or a non-empty list of unique workflowIds is required.",
+        });
+        return;
+      }
+
+      for (const workflowId of workflowIds) {
+        if (!projects.getWorkflow(workflowId)) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+      }
+      const active = projects.listWorkflowQueue().some(
+        (item) => workflowIds.includes(item.workflowId) && (item.status === "queued" || item.status === "running"),
+      );
+      if (active) {
+        sendJson(response, 409, {
+          error: "queue_item_active",
+          message: "The workflow is already queued or running.",
+        });
+        return;
+      }
+
+      const items = [];
+      for (const workflowId of workflowIds) {
+        const queued = projects.enqueueWorkflow(workflowId);
+        if (queued === "missing") {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        if (queued === "active") {
+          sendJson(response, 409, {
+            error: "queue_item_active",
+            message: "The workflow is already queued or running.",
+          });
+          return;
+        }
+        items.push(queued);
+      }
+      sendJson(response, 201, { items });
+      return;
+    }
+
+    if (method === "POST" && url.pathname === "/workflows/queue/process") {
+      const body = await readOptionalJsonBody(request);
+      const processed = await processWorkflowQueue(projects, config, parseQueueProcessAll(body));
+      if (processed.blocked === "processing") {
+        sendJson(response, 409, {
+          error: "queue_processing",
+          message: "The execution queue is already processing.",
+        });
+        return;
+      }
+      if (processed.blocked === "execution_in_progress") {
+        sendJson(response, 409, {
+          error: "execution_in_progress",
+          message: "A workflow is already executing.",
+          processed: processed.processed,
+        });
+        return;
+      }
+      const failed = processed.processed.some((item) => item.status === "failed");
+      sendJson(response, failed ? 502 : 200, {
+        processed: processed.processed,
+        items: projects.listWorkflowQueue(),
+      });
+      return;
+    }
+
+    const workflowQueueItemMatch = /^\/workflows\/queue\/([^/]+)$/.exec(url.pathname);
+    if (method === "GET" && workflowQueueItemMatch?.[1] && workflowQueueItemMatch[1] !== "process") {
+      const item = projects.getWorkflowQueueItem(decodeURIComponent(workflowQueueItemMatch[1]));
+      if (!item) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, item);
       return;
     }
 
