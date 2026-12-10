@@ -7,6 +7,7 @@ import {
   type AgentRunSummary,
   type RegisteredAgent,
 } from "./agents";
+import { PerformancePanel } from "./PerformancePanel";
 import { fetchProjects, type ProjectRecord } from "./projects";
 import { fetchTasks, type TaskRecord } from "./tasks";
 
@@ -75,6 +76,7 @@ export function AgentsPanel() {
   }
 
   return (
+    <>
     <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section aria-labelledby="agent-list-heading">
         <div className="flex items-center justify-between gap-3">
@@ -201,5 +203,7 @@ export function AgentsPanel() {
         ) : null}
       </section>
     </div>
+    <PerformancePanel projectId={selectedProject?.id ?? null} taskId={selectedTask?.id ?? null} />
+    </>
   );
 }

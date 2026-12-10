@@ -1377,4 +1377,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 12.2: Show model usage and cost` (`eb5ce69`).
+
+## TASK 12.3 — Show agent performance metrics
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added agent performance metrics to the Agents page. The page shows run count, success rate, average duration, tokens, estimated cost, and last status for each registered agent, and can show metrics for all projects, a selected project, or a selected task.
+- Evidence: `GET /agents/performance` reported Architect Agent with 1 run, success rate 1, average duration 7 ms, 241 tokens, estimated cost `0.00009825`, and last status `succeeded`. Developer, QA, and DevOps each reported 0 runs. The Agents page displayed Architect Agent with 1 run, 100% success, 7 ms average duration, 241 tokens, `$0.000098`, and last status `succeeded`. Selecting Architect Agent showed 1 succeeded run, 0 failed runs, total duration 7 ms, 1 project, 1 task, and last run `2026-12-10T11:02:24.470Z`. Selecting project `Usage dashboard check` showed project metrics, and selecting its task showed task metrics with Architect Agent status `succeeded`. Refresh performance reloaded the task metrics. Usage still showed 2 requests and 257 tokens. Settings still showed the mock provider and the concurrent workflow limit. `npm run typecheck` passed. `npm test` passed 190 of 190 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 52 of 52, and the dashboard build passed. Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
+- Files changed:
+  - `apps/dashboard/src/performance.ts`
+  - `apps/dashboard/src/performance.test.ts`
+  - `apps/dashboard/src/PerformancePanel.tsx`
+  - `apps/dashboard/src/AgentsPanel.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
