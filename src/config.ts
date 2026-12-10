@@ -21,6 +21,9 @@ export interface FactoryConfig {
   githubOwner: string;
   githubApiUrl: string;
   githubGitBaseUrl: string;
+  dockerRegistry: string;
+  dockerRegistryUsername: string;
+  dockerRegistryPassword: string;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -118,6 +121,16 @@ function readGithubApiUrl(value: string | undefined): string {
   return apiUrl.replace(/\/$/, "");
 }
 
+function readDockerRegistry(value: string | undefined): string {
+  if (value === undefined || value === "") {
+    return "";
+  }
+  if (!/^[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:\/[A-Za-z0-9._-]+)*$/.test(value)) {
+    throw new Error(`Invalid DOCKER_REGISTRY "${value}". Use a registry host, optional port, and optional path.`);
+  }
+  return value;
+}
+
 function readGithubGitBaseUrl(value: string | undefined): string {
   if (value === undefined || value === "") {
     return "https://github.com";
@@ -171,5 +184,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
     githubOwner: readGithubOwner(env.GITHUB_OWNER),
     githubApiUrl: readGithubApiUrl(env.GITHUB_API_URL),
     githubGitBaseUrl: readGithubGitBaseUrl(env.GITHUB_GIT_BASE_URL),
+    dockerRegistry: readDockerRegistry(env.DOCKER_REGISTRY),
+    dockerRegistryUsername:
+      env.DOCKER_REGISTRY_USERNAME && env.DOCKER_REGISTRY_USERNAME !== "" ? env.DOCKER_REGISTRY_USERNAME : "",
+    dockerRegistryPassword:
+      env.DOCKER_REGISTRY_PASSWORD && env.DOCKER_REGISTRY_PASSWORD !== "" ? env.DOCKER_REGISTRY_PASSWORD : "",
   };
 }

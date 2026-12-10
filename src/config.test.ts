@@ -22,6 +22,25 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.githubOwner, "MaighaInc");
   assert.equal(config.githubApiUrl, "https://api.github.com");
   assert.equal(config.githubGitBaseUrl, "https://github.com");
+  assert.equal(config.dockerRegistry, "");
+  assert.equal(config.dockerRegistryUsername, "");
+  assert.equal(config.dockerRegistryPassword, "");
+});
+
+test("loadConfig reads Docker registry settings", () => {
+  const config = loadConfig({
+    DOCKER_REGISTRY: "127.0.0.1:3803",
+    DOCKER_REGISTRY_USERNAME: "factory",
+    DOCKER_REGISTRY_PASSWORD: "secret",
+  });
+
+  assert.equal(config.dockerRegistry, "127.0.0.1:3803");
+  assert.equal(config.dockerRegistryUsername, "factory");
+  assert.equal(config.dockerRegistryPassword, "secret");
+});
+
+test("loadConfig rejects an invalid Docker registry", () => {
+  assert.throws(() => loadConfig({ DOCKER_REGISTRY: "bad registry" }), /Invalid DOCKER_REGISTRY/);
 });
 
 test("loadConfig reads GitHub settings", () => {

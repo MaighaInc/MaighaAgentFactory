@@ -173,6 +173,30 @@ export interface TaskPullRequestRecord {
   updatedAt: string;
 }
 
+export interface TaskRegistryPushRecord {
+  projectId: string;
+  taskId: string;
+  registry: string;
+  sourceImage: string;
+  registryImage: string;
+  imageId: string;
+  digest: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface TaskRegistryPushRow {
+  project_id: string;
+  task_id: string;
+  registry: string;
+  source_image: string;
+  registry_image: string;
+  image_id: string;
+  digest: string;
+  created_at: string;
+  updated_at: string;
+}
+
 interface TaskPullRequestRow {
   project_id: string;
   task_id: string;
@@ -233,6 +257,12 @@ export interface ProjectStore {
     pullRequest: Omit<TaskPullRequestRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
   ): TaskPullRequestRecord | undefined;
   getTaskPullRequest(taskId: string): TaskPullRequestRecord | undefined;
+  saveTaskRegistryPush(
+    projectId: string,
+    taskId: string,
+    push: Omit<TaskRegistryPushRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+  ): TaskRegistryPushRecord | undefined;
+  getTaskRegistryPush(taskId: string): TaskRegistryPushRecord | undefined;
   close(): void;
 }
 
@@ -345,6 +375,18 @@ export function openProjectStore(databasePath: string): ProjectStore {
       to_state TEXT NOT NULL,
       detail TEXT NOT NULL,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS task_registry_pushes (
+      task_id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      registry TEXT NOT NULL,
+      source_image TEXT NOT NULL,
+      registry_image TEXT NOT NULL,
+      image_id TEXT NOT NULL,
+      digest TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS task_pull_requests (
@@ -552,6 +594,37 @@ export function openProjectStore(databasePath: string): ProjectStore {
     FROM task_pull_requests
     WHERE task_id = ?
   `);
+
+  const upsertTaskRegistryPush = database.prepare(`
+    INSERT INTO task_registry_pushes (
+      task_id, project_id, registry, source_image, registry_image, image_id, digest, created_at, updated_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(task_id) DO UPDATE SET
+      registry = excluded.registry,
+      source_image = excluded.source_image,
+      registry_image = excluded.registry_image,
+      image_id = excluded.image_id,
+      digest = excluded.digest,
+      updated_at = excluded.updated_at
+  `);
+  const selectTaskRegistryPush = database.prepare(`
+    SELECT project_id, task_id, registry, source_image, registry_image, image_id, digest, created_at, updated_at
+    FROM task_registry_pushes
+    WHERE task_id = ?
+  `);
+
+  const mapTaskRegistryPush = (row: TaskRegistryPushRow): TaskRegistryPushRecord => ({
+    projectId: row.project_id,
+    taskId: row.task_id,
+    registry: row.registry,
+    sourceImage: row.source_image,
+    registryImage: row.registry_image,
+    imageId: row.image_id,
+    digest: row.digest,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
 
   const mapTaskPullRequest = (row: TaskPullRequestRow): TaskPullRequestRecord => ({
     projectId: row.project_id,
@@ -970,6 +1043,35 @@ export function openProjectStore(databasePath: string): ProjectStore {
     getTaskPullRequest(taskId: string): TaskPullRequestRecord | undefined {
       const row = selectTaskPullRequest.get(taskId) as unknown as TaskPullRequestRow | undefined;
       return row ? mapTaskPullRequest(row) : undefined;
+    },
+    saveTaskRegistryPush(
+      projectId: string,
+      taskId: string,
+      push: Omit<TaskRegistryPushRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+    ): TaskRegistryPushRecord | undefined {
+      const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
+      if (!task || task.project_id !== projectId) {
+        return undefined;
+      }
+      const existing = selectTaskRegistryPush.get(taskId) as unknown as TaskRegistryPushRow | undefined;
+      const now = new Date().toISOString();
+      upsertTaskRegistryPush.run(
+        taskId,
+        projectId,
+        push.registry,
+        push.sourceImage,
+        push.registryImage,
+        push.imageId,
+        push.digest,
+        existing?.created_at ?? now,
+        now,
+      );
+      const stored = selectTaskRegistryPush.get(taskId) as unknown as TaskRegistryPushRow | undefined;
+      return stored ? mapTaskRegistryPush(stored) : undefined;
+    },
+    getTaskRegistryPush(taskId: string): TaskRegistryPushRecord | undefined {
+      const row = selectTaskRegistryPush.get(taskId) as unknown as TaskRegistryPushRow | undefined;
+      return row ? mapTaskRegistryPush(row) : undefined;
     },
     listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
       return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({

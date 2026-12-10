@@ -1012,4 +1012,26 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification API was stopped afterward, and the verification database and workspace were removed.
+- Note: Committed as `TASK 9.3: Open a pull request for a published feature branch` (`7385e50`). The verification API was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 9.4 — Add Docker registry support
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added Docker registry support. `POST /projects/:id/tasks/:taskId/docker/push` tags a successfully built application image for `DOCKER_REGISTRY` and pushes it. `GET /projects/:id/tasks/:taskId/docker/push` returns the stored registry, source image, registry image, image id, and digest. A task without a successful image build returns `image_required`. A missing registry returns `registry_unavailable`. A task with no stored push returns `registry_push_not_found`. Registry credentials are not stored in the push record. Staging deployment is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 153 of 153 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. A local registry ran on `127.0.0.1:3803`. Pushing before an image build returned HTTP 409 with `image_required`. GET before a push existed returned HTTP 404 with `registry_push_not_found`. After the Developer Agent and DevOps Agent succeeded, task `a92463dd-7638-421e-bb8a-edc08ed1618f` built image `maigha-factory-a92463dd-7638-421e-bb8a-edc08ed1618f:latest` with id `sha256:b19558298f4c2336a548c69c069de6c06cc0294637678be196a2f77b786878ae`. The push returned HTTP 200 with registry `127.0.0.1:3803`, registry image `127.0.0.1:3803/maigha-factory-a92463dd-7638-421e-bb8a-edc08ed1618f:latest`, the same image id, and digest `127.0.0.1:3803/maigha-factory-a92463dd-7638-421e-bb8a-edc08ed1618f@sha256:b19558298f4c2336a548c69c069de6c06cc0294637678be196a2f77b786878ae`. GET returned the same stored record and did not include a password. The registry listed tag `latest` for `maigha-factory-a92463dd-7638-421e-bb8a-edc08ed1618f`. Pulling that registry image returned digest `sha256:b19558298f4c2336a548c69c069de6c06cc0294637678be196a2f77b786878ae`. After restart, the stored push record was still returned. `GET /health` returned status `ok`.
+- Files changed:
+  - `.env.example`
+  - `package.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/projects/docker-registry.ts`
+  - `src/projects/docker-registry.test.ts`
+  - `src/projects/store.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification API and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed. Local registry port 3803 was recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`, which is outside this repository.

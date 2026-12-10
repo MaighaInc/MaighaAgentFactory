@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { removeWorkspaceImage } from "./projects/docker-build.js";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 import { containerNameFor, removeWorkspaceContainer } from "./projects/docker-start.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1241,6 +1245,173 @@ test("POST docker build creates an image from the generated workspace", async ()
       const listed = (await listedResponse.json()) as { runs: Array<{ id: string }> };
       assert.equal(listedResponse.status, 200);
       assert.equal(listed.runs.some((run) => run.id === body.id), true);
+    } finally {
+      await removeWorkspaceImage(imageTag);
+    }
+  });
+});
+
+test("POST docker push sends a built image to the configured registry", async () => {
+  const registryPort = await freePort();
+  const registryName = `maigha-factory-registry-${registryPort}`;
+  const registry = `127.0.0.1:${registryPort}`;
+  await execFileAsync("docker", ["rm", "-f", registryName], { windowsHide: true }).catch(() => undefined);
+  await execFileAsync(
+    "docker",
+    ["run", "-d", "--name", registryName, "-p", `127.0.0.1:${registryPort}:5000`, "registry:2"],
+    { windowsHide: true, timeout: 180_000 },
+  );
+
+  let imageTag = "";
+  let registryImage = "";
+  try {
+    let ready = false;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      try {
+        const response = await fetch(`http://${registry}/v2/`);
+        if (response.ok) {
+          ready = true;
+          break;
+        }
+      } catch {
+        // The registry container may still be starting.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    assert.equal(ready, true);
+
+    await withServer(async (baseUrl) => {
+      const projectResponse = await fetch(`${baseUrl}/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Hello Factory",
+          description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const project = (await projectResponse.json()) as { id: string };
+      const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const submitted = (await requirementResponse.json()) as { task: { id: string } };
+
+      const missingImage = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/push`,
+        { method: "POST" },
+      );
+      const missingImageBody = (await missingImage.json()) as { error: string };
+      assert.equal(missingImage.status, 409);
+      assert.equal(missingImageBody.error, "image_required");
+
+      const missingPush = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/push`);
+      const missingPushBody = (await missingPush.json()) as { error: string };
+      assert.equal(missingPush.status, 404);
+      assert.equal(missingPushBody.error, "registry_push_not_found");
+
+      const developerResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+        { method: "POST" },
+      );
+      assert.equal(developerResponse.status, 200);
+      const devopsResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/devops`, {
+        method: "POST",
+      });
+      assert.equal(devopsResponse.status, 200);
+
+      imageTag = `maigha-factory-${submitted.task.id.toLowerCase()}:latest`;
+      registryImage = `${registry}/${imageTag}`;
+      const buildResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/build`,
+        { method: "POST" },
+      );
+      assert.equal(buildResponse.status, 200);
+
+      const pushResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/push`,
+        { method: "POST" },
+      );
+      const pushed = (await pushResponse.json()) as {
+        registry: string;
+        sourceImage: string;
+        registryImage: string;
+        imageId: string;
+        digest: string;
+      };
+      assert.equal(pushResponse.status, 200);
+      assert.equal(pushed.registry, registry);
+      assert.equal(pushed.sourceImage, imageTag);
+      assert.equal(pushed.registryImage, registryImage);
+      assert.equal(pushed.imageId.length > 0, true);
+      assert.equal(pushed.digest.includes("sha256:"), true);
+
+      const tagsResponse = await fetch(`http://${registry}/v2/maigha-factory-${submitted.task.id.toLowerCase()}/tags/list`);
+      const tags = (await tagsResponse.json()) as { name: string; tags: string[] };
+      assert.equal(tagsResponse.status, 200);
+      assert.equal(tags.tags.includes("latest"), true);
+
+      const readResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/push`);
+      const read = (await readResponse.json()) as { registryImage: string; digest: string };
+      assert.equal(readResponse.status, 200);
+      assert.equal(read.registryImage, registryImage);
+      assert.equal(read.digest, pushed.digest);
+    }, "300000", { DOCKER_REGISTRY: registry });
+  } finally {
+    if (imageTag !== "") {
+      await removeWorkspaceImage(imageTag);
+    }
+    if (registryImage !== "") {
+      await removeWorkspaceImage(registryImage);
+    }
+    await execFileAsync("docker", ["rm", "-f", registryName], { windowsHide: true }).catch(() => undefined);
+  }
+});
+
+test("POST docker push requires a configured registry after an image exists", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const developerResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+      { method: "POST" },
+    );
+    assert.equal(developerResponse.status, 200);
+    const devopsResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/devops`, {
+      method: "POST",
+    });
+    assert.equal(devopsResponse.status, 200);
+    const imageTag = `maigha-factory-${submitted.task.id.toLowerCase()}:latest`;
+    try {
+      const buildResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/build`,
+        { method: "POST" },
+      );
+      assert.equal(buildResponse.status, 200);
+      const pushResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/push`,
+        { method: "POST" },
+      );
+      const body = (await pushResponse.json()) as { error: string };
+      assert.equal(pushResponse.status, 503);
+      assert.equal(body.error, "registry_unavailable");
     } finally {
       await removeWorkspaceImage(imageTag);
     }

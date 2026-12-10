@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 9 — GitHub and deployment |
-| Last completed task | 9.3 — Open a pull request for a published feature branch |
-| Next task | 9.4 — Add Docker registry support |
+| Last completed task | 9.4 — Add Docker registry support |
+| Next task | 9.5 — Add staging deployment |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -18,7 +18,7 @@ Last updated: 2026-12-10
 | Milestone 6 complete | Yes |
 | Milestone 7 complete | Yes |
 | Milestone 8 complete | Yes |
-| Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802` |
+| Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802`. Local Docker registry verification uses `127.0.0.1:3803` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id` |
 | Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover`, `GET /workflows/:id/approval`, `POST /workflows/:id/approve`, `POST /workflows/:id/reject`, `POST /workflows/:id/execute` |
@@ -29,15 +29,15 @@ Last updated: 2026-12-10
 | Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
 | Developer API | `POST /projects/:id/tasks/:taskId/developer`, `GET /projects/:id/tasks/:taskId/workspace`, `POST /projects/:id/tasks/:taskId/run` |
 | QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa`, `POST /projects/:id/tasks/:taskId/qa/execute`, `GET /projects/:id/tasks/:taskId/qa/execute`, `POST /projects/:id/tasks/:taskId/qa/report`, `GET /projects/:id/tasks/:taskId/qa/report`, `POST /projects/:id/tasks/:taskId/qa/defects`, `GET /projects/:id/tasks/:taskId/qa/defects`, `POST /projects/:id/tasks/:taskId/qa/repair`, `GET /projects/:id/tasks/:taskId/qa/repair` |
-| DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs` |
+| DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs`, `POST /projects/:id/tasks/:taskId/docker/push`, `GET /projects/:id/tasks/:taskId/docker/push` |
 | GitHub API | `GET /github/status`, `GET /github/repositories`, `POST /projects/:id/github`, `GET /projects/:id/github`, `POST /projects/:id/github/create`, `POST /projects/:id/tasks/:taskId/github/branch`, `GET /projects/:id/tasks/:taskId/github/branch`, `POST /projects/:id/tasks/:taskId/github/pull-request`, `GET /projects/:id/tasks/:taskId/github/pull-request` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
-| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, and pull request records are stored in the same database |
+| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, pull request records, and Docker registry push records are stored in the same database |
 | Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 9.3 pull request creation |
+| Uncommitted work | TASK 9.4 Docker registry support |
 
 ## Completed
 
@@ -95,6 +95,7 @@ Last updated: 2026-12-10
 - TASK 9.1 integrates GitHub repositories by reporting status, listing repositories, linking an existing repository to a project, and creating a repository for a project.
 - TASK 9.2 publishes generated work to the linked GitHub repository on `feature/<taskId>` and stores the branch, commit, and remote URL.
 - TASK 9.3 opens a pull request from a published feature branch into the linked repository default branch and stores the pull request number, URL, state, head, base, and commit.
+- TASK 9.4 pushes a built application image to the configured Docker registry and stores the registry, source image, registry image, image id, and digest.
 
 ## In progress
 
@@ -102,11 +103,11 @@ None.
 
 ## Next
 
-TASK 9.4 will add Docker registry support. It starts only after confirmation.
+TASK 9.5 will add staging deployment. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 9.3: Open a pull request for a published feature branch`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 9.4: Add Docker registry support`.
 
 ## Environment recorded on 2026-12-10
 
@@ -128,7 +129,7 @@ Commit messages use the task number and describe what the commit contains, for e
 |---|---|---|
 | ENV-001 | No process-level LLM API key is set. Required before a real model call. The mock provider works without a key. | Open, deferred |
 | ENV-005 | The GitHub login can create repositories but cannot delete them because the token lacks the `delete_repo` scope. Private repository `MaighaInc/maigha-factory-task-91-verify` remains from TASK 9.1 verification. It holds the TASK 9.2 feature branch `feature/1bcb90b9-c0a1-450c-9b75-3d542ea3ac6a`, the TASK 9.3 feature branch `feature/88544538-a163-449c-8512-aa7eade0d1d8`, and closed pull request 1. | Open |
-| ENV-002 | API port 3800, dashboard port 3801, and generated application port 3802 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
+| ENV-002 | API port 3800, dashboard port 3801, generated application port 3802, and local Docker registry port 3803 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
 | ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, architect output, and reopen checks passed on Node v22.13.0. | Open, watch |
 | DOC-001 | Architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog documents are not written yet. | Open |
@@ -186,6 +187,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/pull-request
 ```
 
 The feature branch must already be published. The pull request targets the linked repository default branch.
+
+Push a built application image to a Docker registry:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/push
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/push
+```
+
+Set `DOCKER_REGISTRY` before the push. A successful image build is required first.
 
 In a second PowerShell window:
 
