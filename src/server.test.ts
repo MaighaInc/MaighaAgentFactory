@@ -1600,6 +1600,79 @@ test("POST docker start requires a successful image build", async () => {
   });
 });
 
+test("POST workflow creates TASK_CREATED state for a project task", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as {
+      id: string;
+      projectId: string;
+      taskId: string;
+      state: string;
+    };
+    assert.equal(createdResponse.status, 201);
+    assert.equal(created.projectId, project.id);
+    assert.equal(created.taskId, task.id);
+    assert.equal(created.state, "TASK_CREATED");
+
+    const repeatedResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const repeated = (await repeatedResponse.json()) as { id: string; state: string };
+    assert.equal(repeatedResponse.status, 200);
+    assert.equal(repeated.id, created.id);
+    assert.equal(repeated.state, "TASK_CREATED");
+
+    const loadedResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`);
+    const loaded = (await loadedResponse.json()) as { id: string; state: string };
+    assert.equal(loadedResponse.status, 200);
+    assert.equal(loaded.id, created.id);
+    assert.equal(loaded.state, "TASK_CREATED");
+
+    const byIdResponse = await fetch(`${baseUrl}/workflows/${created.id}`);
+    const byId = (await byIdResponse.json()) as { id: string; state: string };
+    assert.equal(byIdResponse.status, 200);
+    assert.equal(byId.id, created.id);
+    assert.equal(byId.state, "TASK_CREATED");
+  });
+});
+
+test("GET workflow returns 404 before a workflow is created", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`);
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
+  });
+});
+
 test("GET /agents lists the four workflow agents", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/agents`);

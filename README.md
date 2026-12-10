@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 7 is in progress. The Architect, Developer, QA, and DevOps agents are registered as workflow participants. Workflow state management has not started.
+Milestone 7 is in progress. The Architect, Developer, QA, and DevOps agents are registered as workflow participants, and a project task can store workflow state starting at TASK_CREATED. Workflow dependencies have not started.
 
 See:
 
@@ -188,6 +188,16 @@ curl http://127.0.0.1:3800/agents/architect
 
 The registry lists the Architect, Developer, QA, and DevOps agents with their workflow stages.
 
+Create and read workflow state for a project task:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workflow
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workflow
+curl http://127.0.0.1:3800/workflows/WORKFLOW_ID
+```
+
+A new workflow starts in `TASK_CREATED` and remains available after restart.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -215,7 +225,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 7.1: Integrate the Architect, Developer, QA, and DevOps agents
+TASK 7.2: Add workflow state management
 
-Register the four workflow agents and expose them through the agent API.
+Create and store workflow state for a project task, starting at TASK_CREATED.
 ```

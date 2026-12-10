@@ -628,4 +628,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 7.1: Integrate the Architect, Developer, QA, and DevOps agents` (`fd749a3`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 7.2 — Add workflow state management
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added workflow state storage for a project task. A new workflow starts in `TASK_CREATED` and can be read by task or by workflow id. Creating the same task workflow again returns the existing record. Workflow dependencies are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 99 of 99 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. `GET` workflow before creation returned HTTP 404. `POST` workflow returned HTTP 201 with id `75b168c5-0a61-4fd3-b6b3-2bd09a20c0f9`, project `53cddc21-9d4d-4130-99a8-9372ffb234f5`, task `16192c28-e370-4011-8708-f3163153c46c`, and state `TASK_CREATED`. A second `POST` returned HTTP 200 with the same id and state. `GET` workflow and `GET /workflows/:id` both returned HTTP 200 with state `TASK_CREATED`. After the API restarted, both reads still returned the same workflow id and state `TASK_CREATED`. A missing task returned HTTP 404. A missing workflow id returned HTTP 404. `GET /health` still returned status `ok`.
+- Files changed:
+  - `package.json`
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/workflow/states.ts`
+  - `src/workflow/states.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

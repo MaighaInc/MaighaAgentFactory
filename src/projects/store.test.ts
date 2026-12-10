@@ -126,3 +126,34 @@ test("task store persists tasks and status across reopen", () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("workflow store persists TASK_CREATED across reopen", () => {
+  const directory = mkdtempSync(join(tmpdir(), "maigha-workflows-"));
+  const databasePath = join(directory, "factory.sqlite");
+
+  try {
+    const first = openProjectStore(databasePath);
+    const project = first.createProject({ name: "Hello Factory", description: "" });
+    const task = first.createTask(project.id, {
+      title: "Write the greeting",
+      description: "Show Hello Maigha AI Factory",
+    });
+    const created = first.createWorkflow(project.id, task?.id ?? "");
+    const repeated = first.createWorkflow(project.id, task?.id ?? "");
+    assert.equal(created?.created, true);
+    assert.equal(created?.workflow.state, "TASK_CREATED");
+    assert.equal(repeated?.created, false);
+    assert.equal(repeated?.workflow.id, created?.workflow.id);
+    first.close();
+
+    const second = openProjectStore(databasePath);
+    const loaded = second.getWorkflow(created?.workflow.id ?? "");
+    const loadedForTask = second.getWorkflowForTask(task?.id ?? "");
+    second.close();
+
+    assert.equal(loaded?.state, "TASK_CREATED");
+    assert.equal(loadedForTask?.id, created?.workflow.id);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

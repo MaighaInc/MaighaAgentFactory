@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 7 — Full agent orchestration |
-| Last completed task | 7.1 — Integrate the Architect, Developer, QA, and DevOps agents |
-| Next task | 7.2 — Add workflow state management |
+| Last completed task | 7.2 — Add workflow state management |
+| Next task | 7.3 — Add workflow dependencies |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -20,6 +20,7 @@ Last updated: 2026-12-10
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id` |
+| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
@@ -29,12 +30,12 @@ Last updated: 2026-12-10
 | QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa`, `POST /projects/:id/tasks/:taskId/qa/execute`, `GET /projects/:id/tasks/:taskId/qa/execute`, `POST /projects/:id/tasks/:taskId/qa/report`, `GET /projects/:id/tasks/:taskId/qa/report`, `POST /projects/:id/tasks/:taskId/qa/defects`, `GET /projects/:id/tasks/:taskId/qa/defects`, `POST /projects/:id/tasks/:taskId/qa/repair`, `GET /projects/:id/tasks/:taskId/qa/repair` |
 | DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
-| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there |
+| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state is stored in the same database |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 7.1 workflow agent registry |
+| Uncommitted work | TASK 7.2 workflow state management |
 
 ## Completed
 
@@ -70,6 +71,7 @@ Last updated: 2026-12-10
 - TASK 6.5 verifies that the generated application container is running and serves Hello Maigha AI Factory.
 - TASK 6.6 captures Docker logs from the generated application container and records the image tag with them.
 - TASK 7.1 registers the Architect, Developer, QA, and DevOps agents as workflow participants.
+- TASK 7.2 creates and stores workflow state for a project task, starting at `TASK_CREATED`.
 
 ## In progress
 
@@ -77,11 +79,11 @@ None.
 
 ## Next
 
-TASK 7.2 will add workflow state management. It starts only after confirmation.
+TASK 7.3 will add workflow dependencies. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 7.1: Integrate the Architect, Developer, QA, and DevOps agents`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 7.2: Add workflow state management`.
 
 ## Environment recorded on 2026-12-10
 
@@ -122,14 +124,15 @@ npm run build
 npm start
 ```
 
-List the registered workflow agents:
+Create and read workflow state for a project task:
 
 ```powershell
-curl http://127.0.0.1:3800/agents
-curl http://127.0.0.1:3800/agents/architect
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workflow
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workflow
+curl http://127.0.0.1:3800/workflows/WORKFLOW_ID
 ```
 
-The registry lists the Architect, Developer, QA, and DevOps agents with their workflow stages.
+A new workflow starts in `TASK_CREATED` and remains available after restart.
 
 In a second PowerShell window:
 

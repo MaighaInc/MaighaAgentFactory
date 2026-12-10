@@ -111,6 +111,49 @@ async function handleRequest(
       return;
     }
 
+    const workflowMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/workflow$/.exec(url.pathname);
+    if (workflowMatch?.[1] && workflowMatch[2]) {
+      const projectId = decodeURIComponent(workflowMatch[1]);
+      const taskId = decodeURIComponent(workflowMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "POST") {
+        const created = projects.createWorkflow(project.id, task.id);
+        if (!created) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        sendJson(response, created.created ? 201 : 200, created.workflow);
+        return;
+      }
+
+      if (method === "GET") {
+        const workflow = projects.getWorkflowForTask(task.id);
+        if (!workflow || workflow.projectId !== project.id) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        sendJson(response, 200, workflow);
+        return;
+      }
+    }
+
+    const workflowByIdMatch = /^\/workflows\/([^/]+)$/.exec(url.pathname);
+    if (method === "GET" && workflowByIdMatch?.[1]) {
+      const workflow = projects.getWorkflow(decodeURIComponent(workflowByIdMatch[1]));
+      if (!workflow) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, workflow);
+      return;
+    }
+
     if (method === "GET" && url.pathname === "/llm/status") {
       sendJson(response, 200, describeLlmStatus(config));
       return;

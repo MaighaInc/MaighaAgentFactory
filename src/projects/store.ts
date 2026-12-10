@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { AgentRunResult } from "../agents/architect.js";
+import { isWorkflowState, type WorkflowState } from "../workflow/states.js";
 import type { CreateTaskInput, TaskStatus } from "./task-validation.js";
 import type { CreateProjectInput } from "./validation.js";
 
@@ -53,6 +54,24 @@ export interface AgentRunRecord {
   createdAt: string;
 }
 
+export interface WorkflowRecord {
+  id: string;
+  projectId: string;
+  taskId: string;
+  state: WorkflowState;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface WorkflowRow {
+  id: string;
+  project_id: string;
+  task_id: string;
+  state: string;
+  created_at: string;
+  updated_at: string;
+}
+
 interface AgentRunRow {
   id: string;
   project_id: string;
@@ -74,7 +93,21 @@ export interface ProjectStore {
   saveAgentRun(projectId: string, taskId: string, result: AgentRunResult): AgentRunRecord;
   listAgentRuns(taskId: string): AgentRunRecord[];
   getAgentRun(id: string): AgentRunRecord | undefined;
+  createWorkflow(projectId: string, taskId: string): { workflow: WorkflowRecord; created: boolean } | undefined;
+  getWorkflowForTask(taskId: string): WorkflowRecord | undefined;
+  getWorkflow(id: string): WorkflowRecord | undefined;
   close(): void;
+}
+
+function mapWorkflow(row: WorkflowRow): WorkflowRecord {
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    taskId: row.task_id,
+    state: isWorkflowState(row.state) ? row.state : "TASK_CREATED",
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
 }
 
 function mapAgentRun(row: AgentRunRow): AgentRunRecord {
@@ -147,6 +180,15 @@ export function openProjectStore(databasePath: string): ProjectStore {
       result_json TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS workflows (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      task_id TEXT NOT NULL UNIQUE,
+      state TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
 
   const insertProject = database.prepare(`
@@ -196,6 +238,20 @@ export function openProjectStore(databasePath: string): ProjectStore {
   const selectAgentRun = database.prepare(`
     SELECT id, project_id, task_id, agent_id, status, result_json, created_at
     FROM agent_runs
+    WHERE id = ?
+  `);
+  const insertWorkflow = database.prepare(`
+    INSERT INTO workflows (id, project_id, task_id, state, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  const selectWorkflowForTask = database.prepare(`
+    SELECT id, project_id, task_id, state, created_at, updated_at
+    FROM workflows
+    WHERE task_id = ?
+  `);
+  const selectWorkflow = database.prepare(`
+    SELECT id, project_id, task_id, state, created_at, updated_at
+    FROM workflows
     WHERE id = ?
   `);
 
@@ -305,6 +361,45 @@ export function openProjectStore(databasePath: string): ProjectStore {
     getAgentRun(id: string): AgentRunRecord | undefined {
       const row = selectAgentRun.get(id) as unknown as AgentRunRow | undefined;
       return row ? mapAgentRun(row) : undefined;
+    },
+    createWorkflow(projectId: string, taskId: string): { workflow: WorkflowRecord; created: boolean } | undefined {
+      const project = selectProject.get(projectId) as unknown as ProjectRow | undefined;
+      const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
+      if (!project || !task || task.project_id !== projectId) {
+        return undefined;
+      }
+
+      const existing = selectWorkflowForTask.get(taskId) as unknown as WorkflowRow | undefined;
+      if (existing) {
+        return { workflow: mapWorkflow(existing), created: false };
+      }
+
+      const now = new Date().toISOString();
+      const workflow: WorkflowRecord = {
+        id: crypto.randomUUID(),
+        projectId,
+        taskId,
+        state: "TASK_CREATED",
+        createdAt: now,
+        updatedAt: now,
+      };
+      insertWorkflow.run(
+        workflow.id,
+        workflow.projectId,
+        workflow.taskId,
+        workflow.state,
+        workflow.createdAt,
+        workflow.updatedAt,
+      );
+      return { workflow, created: true };
+    },
+    getWorkflowForTask(taskId: string): WorkflowRecord | undefined {
+      const row = selectWorkflowForTask.get(taskId) as unknown as WorkflowRow | undefined;
+      return row ? mapWorkflow(row) : undefined;
+    },
+    getWorkflow(id: string): WorkflowRecord | undefined {
+      const row = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
+      return row ? mapWorkflow(row) : undefined;
     },
     close(): void {
       database.close();
