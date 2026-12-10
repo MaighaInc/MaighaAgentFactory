@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { AgentsPanel } from "./AgentsPanel";
+import { ArtifactsPanel } from "./ArtifactsPanel";
 import { CurrentTasksPanel } from "./CurrentTasksPanel";
 import { HealthPanel } from "./HealthPanel";
 import { LogsPanel } from "./LogsPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
 
-type ViewId = "dashboard" | "projects" | "agents" | "workflows" | "logs";
+type ViewId = "dashboard" | "projects" | "agents" | "workflows" | "logs" | "artifacts";
 
 const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "dashboard", label: "Dashboard" },
@@ -14,6 +15,7 @@ const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "agents", label: "Agents" },
   { id: "workflows", label: "Workflows" },
   { id: "logs", label: "Logs" },
+  { id: "artifacts", label: "Artifacts" },
 ];
 
 export function App() {
@@ -103,6 +105,15 @@ export function App() {
                 Select a project task to view stored agent logs.
               </p>
               <LogsPanel />
+            </>
+          ) : null}
+          {view === "artifacts" ? (
+            <>
+              <h2 className="text-lg font-semibold">Artifacts</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Select a project task to view generated artifacts.
+              </p>
+              <ArtifactsPanel />
             </>
           ) : null}
         </main>

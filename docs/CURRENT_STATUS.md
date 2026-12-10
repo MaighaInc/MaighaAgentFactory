@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 8 — Dashboard integration |
-| Last completed task | 8.4 — Show agent logs on the dashboard |
-| Next task | 8.5 — Show generated artifacts on the dashboard |
+| Last completed task | 8.5 — Show generated artifacts on the dashboard |
+| Next task | 8.6 — Show test results on the dashboard |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -31,11 +31,11 @@ Last updated: 2026-12-10
 | DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state and history are stored in the same database |
-| Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows agent status, shows current tasks, and shows agent logs |
+| Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, and shows generated artifacts |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 8.4 agent logs on the dashboard |
+| Uncommitted work | TASK 8.5 generated artifacts on the dashboard |
 
 ## Completed
 
@@ -84,6 +84,7 @@ Last updated: 2026-12-10
 - TASK 8.2 shows registered agents and the latest run status for a selected project task.
 - TASK 8.3 shows unfinished development tasks across projects on the dashboard.
 - TASK 8.4 shows stored agent logs for a selected project task.
+- TASK 8.5 shows generated artifacts and their content for a selected project task.
 
 ## In progress
 
@@ -91,11 +92,11 @@ None.
 
 ## Next
 
-TASK 8.5 will show generated artifacts on the dashboard. It starts only after confirmation.
+TASK 8.6 will show test results on the dashboard. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 8.4: Show agent logs on the dashboard`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 8.5: Show generated artifacts on the dashboard`.
 
 ## Environment recorded on 2026-12-10
 
@@ -154,6 +155,6 @@ cd E:\MaiGit\MaighaAgentFactory
 npm run dev:dashboard
 ```
 
-Open `http://127.0.0.1:3801` and review current tasks on Dashboard. Choose Projects, create or open a project, then create a development task and change its status. Choose Agents, select a project and task, and review each agent's latest run status. Choose Workflows, select the project and task, and review the current state and stage progress. Choose Logs, select a project and task, and review stored agent logs.
+Open `http://127.0.0.1:3801` and review current tasks on Dashboard. Choose Projects, create or open a project, then create a development task and change its status. Choose Agents, select a project and task, and review each agent's latest run status. Choose Workflows, select the project and task, and review the current state and stage progress. Choose Logs, select a project and task, and review stored agent logs. Choose Artifacts, select a project and task, and review generated artifacts and their content.
 
 Public repository: https://github.com/MaighaInc/MaighaAgentFactory

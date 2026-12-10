@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, and shows agent logs. The API can use a mock LLM provider or an OpenAI-compatible model endpoint.
+The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, and shows generated artifacts. The API can use a mock LLM provider or an OpenAI-compatible model endpoint.
 
 ## Current position
 
-Milestone 8 is in progress. The dashboard shows workflow progress for a project task, shows registered agents with the latest run status for a selected task, lists unfinished development tasks across projects, and shows stored agent logs for a selected task. Generated artifacts are left for a later task.
+Milestone 8 is in progress. The dashboard shows workflow progress for a project task, shows registered agents with the latest run status for a selected task, lists unfinished development tasks across projects, shows stored agent logs for a selected task, and shows generated artifacts and their content. Test results are left for a later task.
 
 See:
 
@@ -275,9 +275,9 @@ npm run dev:dashboard
 
 Open `http://127.0.0.1:3801`.
 
-Use Dashboard for backend health and the current unfinished development tasks across projects. Use Projects to create a project, review the list, open project details, create development tasks, and update task status. Use Agents to review the registered agents and the latest run status for a selected project task. Use Workflows to select a project task, create a workflow when one does not exist, and view the current state and stage progress. Use Logs to select a project task and review stored agent logs.
+Use Dashboard for backend health and the current unfinished development tasks across projects. Use Projects to create a project, review the list, open project details, create development tasks, and update task status. Use Agents to review the registered agents and the latest run status for a selected project task. Use Workflows to select a project task, create a workflow when one does not exist, and view the current state and stage progress. Use Logs to select a project task and review stored agent logs. Use Artifacts to select a project task and review generated artifacts and their content.
 
-The dashboard requests `/api/health`, `/api/projects`, `/api/agents`, project task routes, task agent-run routes, and task workflow routes, which the Vite server proxies to the API on port 3800.
+The dashboard requests `/api/health`, `/api/projects`, `/api/agents`, project task routes, task agent-run routes, task workspace routes, and task workflow routes, which the Vite server proxies to the API on port 3800.
 
 Copy `.env.example` to `.env` only when local overrides are needed. Do not commit `.env`.
 
@@ -288,7 +288,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 8.4: Show agent logs on the dashboard
+TASK 8.5: Show generated artifacts on the dashboard
 
-Display stored agent run logs for a selected project task.
+Display generated artifacts and their content for a selected project task.
 ```

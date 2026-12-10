@@ -856,4 +856,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 8.4: Show agent logs on the dashboard` (`9463ebf`). The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
+
+## TASK 8.5 — Show generated artifacts on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added an Artifacts page to the dashboard. It lists projects and tasks, then shows generated artifacts for the selected task, including workspace files and stored agent output artifacts such as `architecture.md`. Selecting an artifact shows its content. A task with no artifacts shows that none exist yet. Test results are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 132 of 132 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 25 of 25, and the dashboard build passed. The dashboard at `http://127.0.0.1:3801` showed Dashboard, Projects, Agents, Workflows, Logs, and Artifacts navigation. Selecting Hello Factory and Generated artifact task listed `.dockerignore`, `architecture.md`, `Dockerfile`, `package.json`, `README.md`, and `server.js`. The first artifact content showed `.dockerignore` with `node_modules` and `.git`. Selecting `server.js` showed the generated server that writes Hello Maigha AI Factory. Selecting `architecture.md` showed the architecture summary and acceptance criteria. Selecting Empty artifact task showed `No generated artifacts yet for Empty artifact task.` Logs still showed architect, developer, and DevOps success entries for the generated task. Projects still listed Hello Factory and both tasks with status pending. Dashboard health showed status `ok`, and current tasks listed both pending tasks. At a 390 by 844 viewport, the Artifacts page listed the same files and did not overflow horizontally. `GET /health` and the dashboard proxy both returned status `ok`. The generated workspace contained `.dockerignore`, `Dockerfile`, `package.json`, `README.md`, and `server.js`. The empty task workspace returned HTTP 404.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/ArtifactsPanel.tsx`
+  - `apps/dashboard/src/artifacts.ts`
+  - `apps/dashboard/src/artifacts.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
