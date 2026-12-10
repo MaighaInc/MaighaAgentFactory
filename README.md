@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 6 is complete. The DevOps Agent generates Docker files, saves them into the project workspace, and the API can build the image, start the generated application container, verify that it serves the greeting, and capture its logs. Milestone 7, full agent orchestration, has not started.
+Milestone 7 is in progress. The Architect, Developer, QA, and DevOps agents are registered as workflow participants. Workflow state management has not started.
 
 See:
 
@@ -179,6 +179,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/logs
 
 The log capture stores the container output and the image tag.
 
+List the registered workflow agents:
+
+```powershell
+curl http://127.0.0.1:3800/agents
+curl http://127.0.0.1:3800/agents/architect
+```
+
+The registry lists the Architect, Developer, QA, and DevOps agents with their workflow stages.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -206,7 +215,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 6.6: Capture Docker logs from the generated application container
+TASK 7.1: Integrate the Architect, Developer, QA, and DevOps agents
 
-Capture the generated application container logs and store them with the image tag.
+Register the four workflow agents and expose them through the agent API.
 ```

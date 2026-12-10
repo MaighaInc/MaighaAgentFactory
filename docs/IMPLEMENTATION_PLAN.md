@@ -113,6 +113,10 @@ Planned work: DevOps Agent, Dockerfile generation, image build, container start,
 
 Acceptance: a complete software development workflow can execute through the orchestration engine.
 
+| Task | Name | Status |
+|---|---|---|
+| 7.1 | Integrate the Architect, Developer, QA, and DevOps agents | Done |
+
 Planned work: integrate all four agents, workflow state management, dependencies, retries, timeouts, execution history, workflow recovery, human approval gates.
 
 Initial workflow:

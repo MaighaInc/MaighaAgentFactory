@@ -6,9 +6,9 @@ Last updated: 2026-12-10
 
 | Item | Value |
 |---|---|
-| Milestone | 6 — Docker and DevOps Agent |
-| Last completed task | 6.6 — Capture Docker logs from the generated application container |
-| Next task | 7.1 — Integrate the Architect, Developer, QA, and DevOps agents |
+| Milestone | 7 — Full agent orchestration |
+| Last completed task | 7.1 — Integrate the Architect, Developer, QA, and DevOps agents |
+| Next task | 7.2 — Add workflow state management |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -16,8 +16,10 @@ Last updated: 2026-12-10
 | Milestone 4 complete | Yes |
 | Milestone 5 complete | Yes |
 | Milestone 6 complete | Yes |
+| Milestone 7 complete | No |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802` |
 | Health endpoint | `GET /health` |
+| Agent API | `GET /agents`, `GET /agents/:id` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
@@ -32,7 +34,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 6.6 generated application container log capture |
+| Uncommitted work | TASK 7.1 workflow agent registry |
 
 ## Completed
 
@@ -67,6 +69,7 @@ Last updated: 2026-12-10
 - TASK 6.4 starts the generated application container and publishes it on the generated application port.
 - TASK 6.5 verifies that the generated application container is running and serves Hello Maigha AI Factory.
 - TASK 6.6 captures Docker logs from the generated application container and records the image tag with them.
+- TASK 7.1 registers the Architect, Developer, QA, and DevOps agents as workflow participants.
 
 ## In progress
 
@@ -74,11 +77,11 @@ None.
 
 ## Next
 
-TASK 7.1 will integrate the Architect, Developer, QA, and DevOps agents. It starts only after confirmation.
+TASK 7.2 will add workflow state management. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 6.6: Capture Docker logs from the generated application container`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 7.1: Integrate the Architect, Developer, QA, and DevOps agents`.
 
 ## Environment recorded on 2026-12-10
 
@@ -119,17 +122,14 @@ npm run build
 npm start
 ```
 
-Capture logs from the generated application container after it is started:
+List the registered workflow agents:
 
 ```powershell
-curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/build
-curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/start
-curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/health
-curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/logs
-curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/logs
+curl http://127.0.0.1:3800/agents
+curl http://127.0.0.1:3800/agents/architect
 ```
 
-The log capture stores the container output and the image tag.
+The registry lists the Architect, Developer, QA, and DevOps agents with their workflow stages.
 
 In a second PowerShell window:
 

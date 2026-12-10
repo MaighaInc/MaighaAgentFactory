@@ -610,4 +610,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 6.6: Capture Docker logs from the generated application container` (`252c8cc`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 7.1 — Integrate the Architect, Developer, QA, and DevOps agents
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a workflow agent registry that lists the Architect, Developer, QA, and DevOps agents with the stage each one owns. `GET /agents` returns the registry, and `GET /agents/:id` returns one registered agent. Workflow execution is left for later tasks.
+- Evidence: `npm run typecheck` passed. `npm test` passed 94 of 94 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. `GET /agents` returned HTTP 200 with architect, developer, qa, and devops in that order. Their stages were `ARCHITECTURE`, `DEVELOPMENT`, `TESTING`, and `DOCKER_BUILD`. `GET /agents/architect`, `GET /agents/developer`, `GET /agents/qa`, and `GET /agents/devops` each returned HTTP 200 with the matching agent. `GET /agents/unknown` returned HTTP 404. `GET /health` still returned status `ok`.
+- Files changed:
+  - `package.json`
+  - `src/agents/registry.ts`
+  - `src/agents/registry.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

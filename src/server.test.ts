@@ -1600,6 +1600,34 @@ test("POST docker start requires a successful image build", async () => {
   });
 });
 
+test("GET /agents lists the four workflow agents", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/agents`);
+    const body = (await response.json()) as {
+      agents: Array<{ id: string; stage: string; name: string }>;
+    };
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(
+      body.agents.map((agent) => agent.id),
+      ["architect", "developer", "qa", "devops"],
+    );
+    assert.equal(body.agents[0]?.stage, "ARCHITECTURE");
+    assert.equal(body.agents[3]?.name, "DevOps Agent");
+
+    const detailResponse = await fetch(`${baseUrl}/agents/developer`);
+    const detail = (await detailResponse.json()) as { id: string; stage: string };
+    assert.equal(detailResponse.status, 200);
+    assert.equal(detail.id, "developer");
+    assert.equal(detail.stage, "DEVELOPMENT");
+
+    const missingResponse = await fetch(`${baseUrl}/agents/unknown`);
+    const missing = (await missingResponse.json()) as { error: string };
+    assert.equal(missingResponse.status, 404);
+    assert.equal(missing.error, "not_found");
+  });
+});
+
 test("unknown routes return 404", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/missing`);

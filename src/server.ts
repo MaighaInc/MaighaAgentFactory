@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { runArchitectAgent } from "./agents/architect.js";
+import { findRegisteredAgent, listRegisteredAgents } from "./agents/registry.js";
 import { runDeveloperAgent, runDeveloperRepair } from "./agents/developer.js";
 import { runDevopsAgent } from "./agents/devops.js";
 import { executeQaTestPlan, qaExecutionRun } from "./agents/qa-execute.js";
@@ -91,6 +92,22 @@ async function handleRequest(
   try {
     if (method === "GET" && url.pathname === "/health") {
       sendJson(response, 200, buildHealthResponse(config.factoryName));
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/agents") {
+      sendJson(response, 200, { agents: listRegisteredAgents() });
+      return;
+    }
+
+    const agentMatch = /^\/agents\/([^/]+)$/.exec(url.pathname);
+    if (method === "GET" && agentMatch?.[1]) {
+      const agent = findRegisteredAgent(decodeURIComponent(agentMatch[1]));
+      if (!agent) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, agent);
       return;
     }
 
