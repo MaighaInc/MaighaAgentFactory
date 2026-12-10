@@ -1820,4 +1820,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `dc971f0`.
+
+## TASK 12.24 — Show queued workflow executions on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows queued workflow executions in submission order, including project, status, workflow id, result, error, and timing. The page can queue the selected task workflow, process the next queued workflow, process all queued workflows, refresh the queue, and show details for a selected queue item. A task without a workflow reports that a workflow must be created first. A workflow that is already queued or running reports that it is already queued or running.
+- Evidence: The Workflows page first showed `No queued workflow executions.`. Queueing a task without a workflow showed `Create a workflow before queueing it.`. `Workflow queue check one` (`6c0af10a-6eff-4b69-95e3-e48d1a3b6165`, task `545ba09e-194c-42e5-844b-a5b059863924`, workflow `ea9e0cd0-0ab0-4c0b-8e23-ac826a6d9a1a`) appeared as Queued, queued `2026-12-10T17:27:49.704Z`, result Not recorded, started Not started, and finished Not finished. `Workflow queue check two` (`68f180e9-eaf9-4498-bf63-5d21147c2e25`, task `6affafe9-48a9-4e95-bae2-d623acc30d3c`, workflow `0783d491-41d0-4f0c-a894-9a49b0223dfd`) then appeared after it as Queued, queued `2026-12-10T17:27:59.614Z`. Queueing the second workflow again showed `The workflow is already queued or running.`, and both items remained Queued. Process next queued workflow completed the first item with status Completed and result `waiting_for_approval`, started `2026-12-10T17:28:08.379Z`, finished `2026-12-10T17:28:14.723Z`, while the second item remained Queued. Process all queued workflows completed the second item with status Completed and result `waiting_for_approval`, started `2026-12-10T17:28:21.417Z`, finished `2026-12-10T17:28:25.997Z`. Refresh kept both completed statuses and the selected second item details. Queueing the first workflow again added a Queued item at `2026-12-10T17:28:43.904Z`, and processing it completed with result `waiting_for_approval`, started `2026-12-10T17:28:48.191Z`, finished `2026-12-10T17:28:48.202Z`. `GET /workflows/queue` returned the three completed items in that order. Agents showed idle resource counts after the runs: Architect completed 53, Developer 38, QA 23, and DevOps 61. Projects listed only the workspace for `Workflow queue check one` when that project was selected. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, maximum concurrent workflows 2, and 0 running workflows. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with the queued execution list, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 119 of 119, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowQueue.ts`
+  - `apps/dashboard/src/workflowQueue.test.ts`
+  - `apps/dashboard/src/WorkflowQueuePanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

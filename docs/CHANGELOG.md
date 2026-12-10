@@ -91,6 +91,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed published feature branch and pull request status on the GitHub page, and allowed publishing a feature branch and opening a pull request.
 - Showed isolated generated workspaces on the Projects page for each project and across projects.
 - Showed agent resource usage on the Agents page, including idle or busy status, active allocations, and completed usage.
+- Showed queued workflow executions on the Workflows page, and allowed queueing or processing workflows from the dashboard.
 
 ### Current limits
 

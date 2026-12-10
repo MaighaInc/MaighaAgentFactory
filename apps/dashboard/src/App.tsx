@@ -22,6 +22,7 @@ import { RegistryPushPanel } from "./RegistryPushPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { TestResultsPanel } from "./TestResultsPanel";
 import { UsagePanel } from "./UsagePanel";
+import { WorkflowQueuePanel } from "./WorkflowQueuePanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
 import { WorkspacesPanel } from "./WorkspacesPanel";
 
@@ -135,9 +136,10 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Workflows</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to view live workflow status, workflow progress, and execute the workflow.
+                Select a project task to view live workflow status, workflow progress, execute the workflow, and review queued workflow executions.
               </p>
               <WorkflowsPanel />
+              <WorkflowQueuePanel />
             </>
           ) : null}
           {view === "logs" ? (
