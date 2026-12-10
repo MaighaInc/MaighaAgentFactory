@@ -2020,4 +2020,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `602840d`.
+
+## TASK 12.34 — Advance a selected workflow from the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now advances a selected workflow to the next state when that move is allowed. It shows the current state, the next state, whether the workflow can advance, and the approval status. A pending approval blocks advance. A completed workflow cannot advance. A task without a workflow reports that a workflow must be created first. Advance status can be refreshed.
+- Evidence: The Workflows page showed `Select a task to advance its workflow.` before a task was selected. `Workflow advance check created` (`90237fce-4f7d-4467-98f8-4d00a65f7c51`, task `26680d40-b9b3-4d37-a1a3-07cdcbacb2cf`, workflow `38cdd9ac-ab9a-46b9-818b-e6b4d0438311`) showed state `TASK_CREATED`, next state `ARCHITECTURE`, and can advance Yes. After Advance selected workflow, it showed state `ARCHITECTURE`, next state `DEVELOPMENT`, and can advance Yes. Refresh kept `ARCHITECTURE`. `Workflow advance check advanced` (`fbb2fd49-583e-4359-8429-9bc85f092138`, task `08aa54a4-4dbe-4961-9da1-9242c636199c`, workflow `10eed59b-a842-4062-9397-f6252ccd7936`) showed `ARCHITECTURE`, then `DEVELOPMENT` with next state `TESTING` after advance. `Workflow advance check pending` (`6b0c9dfb-dcc3-454c-b286-763e6ab8c805`, task `11be51c0-8972-4e93-b35a-533733ccfd4f`, workflow `00b348b5-f00b-4a97-a753-707e18c86b2d`) showed `HUMAN_APPROVAL` and approval pending. Advance showed `Human approval is required before the workflow can continue.` and kept `HUMAN_APPROVAL`. `Workflow advance check approved` (`ba2c951e-2c31-495d-9193-fb30b1e58547`, task `914a30e4-47fe-419b-97e7-7c8f060059fc`, workflow `bbec29e1-35c6-420a-9ccb-6c51c2188d85`) showed `HUMAN_APPROVAL` and approval approved, then `DEPLOYMENT` with next state `COMPLETED` after advance. `Workflow advance check completed` (`ec349b5b-a3d0-42d4-8bc7-6bd21cf0d323`, task `f2641d9a-d1ef-4373-a43b-f3b3b6d9fcd7`, workflow `5ed0c83b-dcd4-4bf7-8b62-7936b86530b1`) showed `COMPLETED`, next state None, and can advance No. Advance showed `The workflow can advance only to the next state.` and kept `COMPLETED`. `Workflow advance check missing` showed `Create a workflow before advancing it.`. `GET /workflows/38cdd9ac-ab9a-46b9-818b-e6b4d0438311` returned state `ARCHITECTURE`. `GET /workflows/00b348b5-f00b-4a97-a753-707e18c86b2d` returned state `HUMAN_APPROVAL` and approvalStatus `pending`. `GET /workflows/bbec29e1-35c6-420a-9ccb-6c51c2188d85` returned state `DEPLOYMENT` and approvalStatus `approved`. Agents showed idle resource counts: Architect completed 99, Developer 58, QA 43, and DevOps 101. Projects listed isolated workspaces, and `GET /projects/6b0c9dfb-dcc3-454c-b286-763e6ab8c805/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with workflow advance, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 174 of 174, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowAdvance.ts`
+  - `apps/dashboard/src/workflowAdvance.test.ts`
+  - `apps/dashboard/src/WorkflowAdvancePanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

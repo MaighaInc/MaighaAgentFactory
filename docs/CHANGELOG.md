@@ -101,6 +101,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed running workflow executions on the Workflows page, including the current state, project, and task.
 - Showed one workflow record by id on the Workflows page, including the stored state, project, task, retries, and approval.
 - Showed workflow retry status on the Workflows page, including the retry count, remaining retries, and whether another retry is allowed.
+- Advanced a selected workflow from the Workflows page to the next state when that move is allowed.
 
 ### Current limits
 
