@@ -2000,4 +2000,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `55e0a13`.
+
+## TASK 12.33 — Show workflow retry status on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows workflow retry status for a selected project task, including the retry count, retry limit, remaining retries, and whether another retry is allowed. The selected workflow can be retried from the dashboard. A task without a workflow reports that a workflow must be created first. Retry status can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view workflow retry status.` before a task was selected. `Workflow retry check unused` (`91694596-3280-451a-b65c-c5e5a8702706`, task `fdfbe966-141d-4cdd-83fa-1caf8e3c051d`, workflow `5f5c1a91-1de9-4571-82f0-6d8b196e31b9`) showed state `TASK_CREATED`, retry count 0, retry limit 3, remaining retries 3, retry allowed Yes, human intervention No, and timed out No. `Workflow retry check retried` (`a07bd3d8-3fd3-4436-bc9e-2dd6beea7cb3`, task `e6451c05-cbc6-45eb-9894-0de9d5542a28`, workflow `10acf6e0-8ad4-4791-ac0a-fad61d07c5aa`) showed retry count 1, remaining retries 2, and retry allowed Yes. `Workflow retry check limited` (`b045ac13-c70f-4932-8139-5d425c968888`, task `03841a73-b4c9-41e4-a780-2b989d46a058`, workflow `96b4fc39-ac0b-45ed-b170-893072274cad`) showed retry count 3, remaining retries 0, retry allowed No, and human intervention Yes. Retrying that workflow showed `The workflow retry limit is reached. Human intervention is required.` and kept retry count 3. `Workflow retry check action` (`e3d8e5cd-fb70-46cd-bba2-3e0536ee12d3`, task `2cfd9974-f6bf-4462-a68d-57c157ef12cf`, workflow `c8a6a6ad-63d0-44af-9b80-01c24b045ff2`) showed retry count 0, then retry count 1 and remaining retries 2 after Retry selected workflow. Refresh kept retry count 1. `Workflow retry check missing` showed `Create a workflow before viewing retry status.`. `GET /workflows/96b4fc39-ac0b-45ed-b170-893072274cad` returned retryCount 3 and humanInterventionRequired true. `GET /workflows/c8a6a6ad-63d0-44af-9b80-01c24b045ff2` returned retryCount 1. Agents showed idle resource counts: Architect completed 96, Developer 55, QA 40, and DevOps 95. Projects listed isolated workspaces, and `GET /projects/8fb88f05-7b26-40f6-8088-29c755df4df5/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, workflow timeout 300000 ms, and max workflow retries 3. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with workflow retry status, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 169 of 169, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowRetry.ts`
+  - `apps/dashboard/src/workflowRetry.test.ts`
+  - `apps/dashboard/src/WorkflowRetryPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
