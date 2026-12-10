@@ -38,6 +38,7 @@ import { WorkflowTimedOutPanel } from "./WorkflowTimedOutPanel";
 import { WorkflowCompletedPanel } from "./WorkflowCompletedPanel";
 import { WorkflowWaitingApprovalPanel } from "./WorkflowWaitingApprovalPanel";
 import { WorkflowApprovedPanel } from "./WorkflowApprovedPanel";
+import { WorkflowRejectedPanel } from "./WorkflowRejectedPanel";
 import { WorkflowStagePanel } from "./WorkflowStagePanel";
 import { WorkflowRecoveryPanel } from "./WorkflowRecoveryPanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
@@ -153,7 +154,7 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Workflows</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to view live workflow status, workflow progress, execute the workflow, review queued workflow executions, review concurrent workflow capacity, review workflow recovery status, review workflow execution history, review workflow timeout status, review workflow dependency status, review workflow approval status, review running workflow executions, review one workflow record by id, review workflow retry status, advance a selected workflow, review the stage start time, and review whether a selected workflow requires human intervention, review the retry count for a selected workflow, review whether a selected workflow has timed out, review whether a selected workflow is completed, and review whether a selected workflow is waiting for human approval, and review whether a selected workflow has been approved.
+                Select a project task to view live workflow status, workflow progress, execute the workflow, review queued workflow executions, review concurrent workflow capacity, review workflow recovery status, review workflow execution history, review workflow timeout status, review workflow dependency status, review workflow approval status, review running workflow executions, review one workflow record by id, review workflow retry status, advance a selected workflow, review the stage start time, and review whether a selected workflow requires human intervention, review the retry count for a selected workflow, review whether a selected workflow has timed out, review whether a selected workflow is completed, and review whether a selected workflow is waiting for human approval, and review whether a selected workflow has been approved, and review whether a selected workflow has been rejected.
               </p>
               <WorkflowsPanel />
               <WorkflowConcurrencyPanel />
@@ -174,6 +175,7 @@ export function App() {
               <WorkflowCompletedPanel />
               <WorkflowWaitingApprovalPanel />
               <WorkflowApprovedPanel />
+              <WorkflowRejectedPanel />
             </>
           ) : null}
           {view === "logs" ? (

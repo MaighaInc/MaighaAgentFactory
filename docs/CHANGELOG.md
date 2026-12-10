@@ -109,6 +109,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed whether a selected workflow is completed on the Workflows page, including the current state and approval status.
 - Showed whether a selected workflow is waiting for human approval on the Workflows page, including the current state and approval decision.
 - Showed whether a selected workflow has been approved on the Workflows page, including the current state and approval decision.
+- Showed whether a selected workflow has been rejected on the Workflows page, including the current state and approval decision.
 
 ### Current limits
 
