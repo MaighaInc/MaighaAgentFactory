@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 5 is in progress. The QA Agent stores a test plan, executes it, records a failure report, and can return defects to the Developer Agent for repair.
+Milestone 5 is complete. The QA Agent can test a generated application, identify a basic defect, and repair it through controlled repair cycles.
 
 See:
 
@@ -125,6 +125,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/defects
 
 The Developer Agent repairs the generated files, writes them to the task workspace, and commits the repair on `feature/generated-application`.
 
+Run controlled repair cycles:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/repair
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/repair
+```
+
+The cycle tests the application, repairs defects, and retests, with at most three automated repairs. The result is stored as `repair-cycles.json` and `repair-cycles.md`.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -152,7 +161,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 5.4: Return QA defects to the Developer Agent
+TASK 5.5: Run controlled repair cycles
 
-Send the latest QA defects to the Developer Agent and store the repaired application files.
+Test the generated application, repair defects, and retest, with at most three automated repairs.
 ```

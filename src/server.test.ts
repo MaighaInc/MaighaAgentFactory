@@ -973,6 +973,92 @@ test("POST qa defects requires a stored failure report", async () => {
   });
 });
 
+test("POST qa repair fixes a basic application defect", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const developerResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+      { method: "POST" },
+    );
+    const developed = (await developerResponse.json()) as { workspacePath: string };
+    assert.equal(developerResponse.status, 200);
+    const qaResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/qa`, {
+      method: "POST",
+    });
+    assert.equal(qaResponse.status, 200);
+
+    const serverPath = join(developed.workspacePath, "server.js");
+    writeFileSync(serverPath, readFileSync(serverPath, "utf8").replaceAll("Hello Maigha AI Factory", "Hello elsewhere"));
+
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/qa/repair`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as {
+      id: string;
+      agentId: string;
+      status: string;
+      result: {
+        repairCycle?: { passed: boolean; cyclesUsed: number; humanInterventionRequired: boolean };
+        outputArtifacts: Array<{ name: string }>;
+      };
+    };
+
+    assert.equal(response.status, 200);
+    assert.equal(body.agentId, "qa-repair");
+    assert.equal(body.status, "succeeded");
+    assert.equal(body.result.repairCycle?.passed, true);
+    assert.equal(body.result.repairCycle?.cyclesUsed, 1);
+    assert.equal(body.result.repairCycle?.humanInterventionRequired, false);
+    assert.equal(body.result.outputArtifacts.some((artifact) => artifact.name === "repair-cycles.md"), true);
+    assert.equal(readFileSync(serverPath, "utf8").includes("Hello Maigha AI Factory"), true);
+
+    const listedResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/qa/repair`);
+    const listed = (await listedResponse.json()) as { runs: Array<{ id: string }> };
+    assert.equal(listedResponse.status, 200);
+    assert.equal(listed.runs.some((run) => run.id === body.id), true);
+  });
+});
+
+test("POST qa repair requires a stored test plan", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/qa/repair`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 409);
+    assert.equal(body.error, "test_plan_required");
+  });
+});
+
 test("unknown routes return 404", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/missing`);

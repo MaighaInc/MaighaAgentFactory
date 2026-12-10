@@ -86,6 +86,9 @@ Acceptance: AI can build, test, identify, and repair a basic application defect.
 | 5.2 | Execute the QA test plan | Done |
 | 5.3 | Create QA failure reports | Done |
 | 5.4 | Return QA defects to the Developer Agent | Done |
+| 5.5 | Run controlled repair cycles | Done |
+
+Milestone 5 acceptance passed: a basic greeting defect is identified, repaired, and verified by QA.
 
 Planned work: QA Agent, test plans, test execution, result capture, failure reports, defect return to the Developer Agent, controlled repair cycles.
 

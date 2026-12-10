@@ -45,6 +45,12 @@ export interface AgentRunResult {
     defectCount: number;
     defects: Array<{ caseId: string; name: string; expected: string; actual: string; severity: "high" }>;
   } | null;
+  repairCycle?: {
+    passed: boolean;
+    cyclesUsed: number;
+    humanInterventionRequired: boolean;
+    attempts: Array<{ cycle: number; passed: boolean; defectCount: number }>;
+  } | null;
   errors: string[];
   durationMs: number;
   modelUsage: { provider: string; model: string } | null;

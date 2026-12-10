@@ -3,6 +3,7 @@ import { runArchitectAgent } from "./agents/architect.js";
 import { runDeveloperAgent, runDeveloperRepair } from "./agents/developer.js";
 import { executeQaTestPlan, qaExecutionRun } from "./agents/qa-execute.js";
 import { createQaFailureReport, qaFailureReportRun } from "./agents/qa-report.js";
+import { qaRepairCycleRun, runControlledRepairCycles } from "./agents/qa-repair.js";
 import { runQaAgent } from "./agents/qa.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
@@ -254,6 +255,147 @@ async function handleRequest(
       const git = commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
       sendJson(response, 200, { ...stored, workspacePath, git });
       return;
+    }
+
+    const qaRepairMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/qa\/repair$/.exec(url.pathname);
+    if (qaRepairMatch?.[1] && qaRepairMatch[2]) {
+      const projectId = decodeURIComponent(qaRepairMatch[1]);
+      const taskId = decodeURIComponent(qaRepairMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, {
+          runs: projects.listAgentRuns(taskId).filter((run) => run.agentId === "qa-repair"),
+        });
+        return;
+      }
+
+      if (method === "POST") {
+        const initialRuns = projects.listAgentRuns(taskId);
+        const qaRun = [...initialRuns]
+          .reverse()
+          .find((run) => run.agentId === "qa" && run.status === "succeeded" && run.result.testPlan);
+        if (!qaRun?.result.testPlan) {
+          sendJson(response, 409, {
+            error: "test_plan_required",
+            message: "A successful QA Agent test plan is required.",
+          });
+          return;
+        }
+
+        const architectureRun = [...initialRuns]
+          .reverse()
+          .find((run) => run.agentId === "architect" && run.status === "succeeded" && run.result.architecture);
+        if (!architectureRun?.result.architecture) {
+          sendJson(response, 409, {
+            error: "architecture_required",
+            message: "A successful Architect Agent run is required.",
+          });
+          return;
+        }
+
+        const workspacePath = workspacePathFor(config.workspaceRoot, project.id, task.id);
+        if (!existsSync(workspacePath)) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+
+        const alreadyUsed = initialRuns.filter(
+          (run) =>
+            run.agentId === "developer" &&
+            run.result.inputReferences.some((reference) => reference.startsWith("qa-report-run:")),
+        ).length;
+        const architectureMarkdown =
+          architectureRun.result.outputArtifacts.find((artifact) => artifact.name === "architecture.md")?.content ??
+          architectureRun.result.architecture.architecture;
+        const started = Date.now();
+        const testPlan = qaRun.result.testPlan;
+        const architecture = architectureRun.result.architecture;
+
+        const cycle = await runControlledRepairCycles({
+          alreadyUsed,
+          execute: async () => {
+            const execution = await executeQaTestPlan(workspacePath, testPlan, config.generatedAppPort);
+            const executionStored = projects.saveAgentRun(
+              project.id,
+              task.id,
+              qaExecutionRun({
+                taskId: task.id,
+                qaRunId: qaRun.id,
+                architecture,
+                execution,
+                durationMs: 0,
+              }),
+            );
+            const report = createQaFailureReport(execution, testPlan);
+            projects.saveAgentRun(
+              project.id,
+              task.id,
+              qaFailureReportRun({
+                taskId: task.id,
+                executionRunId: executionStored.id,
+                architecture,
+                report,
+                durationMs: 0,
+              }),
+            );
+            return { passed: execution.passed, defectCount: report.defectCount };
+          },
+          repair: async () => {
+            const reportRun = [...projects.listAgentRuns(taskId)]
+              .reverse()
+              .find((run) => run.agentId === "qa-report" && run.status === "succeeded" && run.result.failureReport);
+            const workspace = listWorkspaceFiles(config.workspaceRoot, project.id, task.id);
+            if (!reportRun?.result.failureReport || reportRun.result.failureReport.defectCount === 0 || !workspace) {
+              return false;
+            }
+
+            const result = await runDeveloperRepair(createLlmProvider(config), {
+              projectId: project.id,
+              taskId: task.id,
+              taskTitle: task.title,
+              taskDescription: task.description,
+              architectureRunId: architectureRun.id,
+              architecture,
+              architectureMarkdown,
+              failureReportRunId: reportRun.id,
+              failureReport: reportRun.result.failureReport,
+              currentFiles: workspace.files.map((file) => ({ name: file.path, content: file.content })),
+            });
+            projects.saveAgentRun(project.id, task.id, result);
+            if (result.status !== "succeeded") {
+              return false;
+            }
+
+            const repairedPath = writeWorkspaceFiles(
+              config.workspaceRoot,
+              project.id,
+              task.id,
+              result.files ?? result.outputArtifacts,
+            );
+            commitWorkspaceFiles(repairedPath, `Repair application defects for task ${task.id}`);
+            return true;
+          },
+        });
+
+        const stored = projects.saveAgentRun(
+          project.id,
+          task.id,
+          qaRepairCycleRun({
+            taskId: task.id,
+            architecture,
+            result: cycle,
+            durationMs: Date.now() - started,
+          }),
+        );
+        sendJson(response, 200, stored);
+        return;
+      }
     }
 
     const qaDefectMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/qa\/defects$/.exec(url.pathname);

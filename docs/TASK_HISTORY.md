@@ -478,4 +478,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 5.4: Return QA defects to the Developer Agent` (`d56d78c`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 5.5 — Run controlled repair cycles
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added controlled repair cycles. QA execution, failure reporting, defect return, repair, and retesting run together, with at most three automated repairs. A passing application uses no repair cycle. A remaining failure after the limit requests human intervention.
+- Evidence: `npm run typecheck` passed. `npm test` passed 70 of 70 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. A passing Hello World application returned HTTP 200 with cycles used 0, passed true, and human intervention false. After the generated greeting was changed to `Hello elsewhere`, `POST` QA repair returned HTTP 200 with agent `qa-repair`, status `succeeded`, and stored run `7d05342a-a1d3-4494-9a21-ba41cdeec6a7`. Cycle 0 failed with one defect, and cycle 1 passed with zero defects. Cycles used was 1, and human intervention was false. Workspace `server.js` contained `Hello Maigha AI Factory` and no longer contained `Hello elsewhere`. Failure reports recorded `QA execution failed. 1 defect requires repair.` and then `QA execution passed. No defects were found.` A later QA execution passed both cases. The stored repair run was retrievable, and `GET` QA repair listed that run. Repair without a test plan returned HTTP 409 with `test_plan_required`. A missing task returned HTTP 404. `GET /health` still returned status `ok`. A unit test confirmed that three unsuccessful repairs stop and request human intervention.
+- Files changed:
+  - `package.json`
+  - `src/agents/architect.ts`
+  - `src/agents/qa-repair.ts`
+  - `src/agents/qa-repair.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Milestone 5 is complete.
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.
