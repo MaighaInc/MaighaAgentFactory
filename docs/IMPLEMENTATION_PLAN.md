@@ -13,7 +13,7 @@ Acceptance: a clean, working project foundation.
 | 0.1 | Inspect workspace and Windows development environment | Done |
 | 0.2 | Create the project folder and documentation for plan and status tracking | Done |
 | 0.3 | Initialize the Git repository | Done |
-| 0.4 | Scaffold the TypeScript project foundation | Not started |
+| 0.4 | Scaffold the TypeScript project foundation | Done |
 | 0.5 | Verify that the initial application starts | Not started |
 
 ## Milestone 1 — Basic dashboard and API

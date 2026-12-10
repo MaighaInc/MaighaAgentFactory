@@ -7,13 +7,14 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 0 — Environment and project foundation |
-| Last completed task | 0.3 — Initialize the Git repository |
-| Next task | 0.4 — Scaffold the TypeScript project foundation |
+| Last completed task | 0.4 — Scaffold the TypeScript project foundation |
+| Next task | 0.5 — Verify that the initial application starts |
 | Milestone 0 complete | No |
-| Application runnable | No |
+| Application runnable | Foundation entry point runs and exits |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
+| Uncommitted work | TASK 0.4 foundation files, plus the commit-message convention notes |
 
 ## Completed
 
@@ -23,6 +24,7 @@ Last updated: 2026-12-10
 - TASK 0.2 created this project folder and the plan and status documents.
 - TASK 0.3 initialized an independent Git repository on branch `main` and added `.gitignore`.
 - The repository was published as public at `https://github.com/MaighaInc/MaighaAgentFactory`.
+- TASK 0.4 added the TypeScript foundation, configuration loader, structured logger, and configuration tests.
 
 ## In progress
 
@@ -30,7 +32,9 @@ None.
 
 ## Next
 
-TASK 0.4 will scaffold the TypeScript project foundation. It starts only after confirmation.
+TASK 0.5 will verify that the initial application starts. It starts only after confirmation.
+
+Commit messages use the task number and describe what the commit contains, for example `TASK 0.4: Scaffold the TypeScript project foundation`.
 
 ## Environment recorded on 2026-12-10
 
@@ -57,17 +61,18 @@ TASK 0.4 will scaffold the TypeScript project foundation. It starts only after c
 
 ## Outstanding defects
 
-None. Application code has not been created.
+None.
 
 ## How to review this project
 
-Open `E:\MaiGit\MaighaAgentFactory` and read the documents in `docs/`. There is no application start command yet.
-
-Public repository: https://github.com/MaighaInc/MaighaAgentFactory
-
 ```powershell
 cd E:\MaiGit\MaighaAgentFactory
-git status
-git branch --show-current
-git remote -v
+npm install
+npm run typecheck
+npm run build
+npm test
+npm run dev
+npm start
 ```
+
+Public repository: https://github.com/MaighaInc/MaighaAgentFactory

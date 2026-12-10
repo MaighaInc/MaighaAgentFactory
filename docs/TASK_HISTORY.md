@@ -55,3 +55,34 @@
   - `README.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+
+## Convention — Commit messages include the task number
+
+- Date: 2026-12-10
+- Result: Recorded
+- Summary: Future commits include the task number and a description of what the commit contains.
+- Files changed:
+  - `README.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+
+## TASK 0.4 — Scaffold the TypeScript project foundation
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a strict TypeScript Node.js foundation with environment-based configuration, structured JSON logging, and configuration tests.
+- Evidence: `npm run typecheck` passed. `npm run build` passed. `npm test` passed 3 of 3 tests. `npm run dev` and `npm start` both printed `factory foundation ready`.
+- Files changed:
+  - `.env.example`
+  - `package.json`
+  - `package-lock.json`
+  - `tsconfig.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/index.ts`
+  - `src/logger.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit.
