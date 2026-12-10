@@ -1,0 +1,45 @@
+# Task history
+
+## TASK 0.1 — Inspect workspace and Windows development environment
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Inspected `E:\MaiGit` and confirmed that MaiDesk, OpenStall, the parent workspace, and the Maigha Platform design trail should not be reused. Recommended a new project at `E:\MaiGit\MaighaAgentFactory`.
+- Evidence: Node.js v22.13.0, npm 11.14.1, Git 2.43.0.windows.1, Cursor 3.33.34, Docker 29.9.1, Docker Compose v5.6.0, WSL2 available. `docker run --rm hello-world` printed `Hello from Docker!`.
+- Files changed: None
+
+## Housekeeping — Stop running execution and clean Docker images
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Stopped the OpenStall development server, the MaiDesk bridge on port 3700, and the `server.mjs` process on port 8787. Stopped and removed Docker containers. Removed all local Docker images.
+- Evidence: No remaining non-Cursor Node processes. `docker ps -a` empty. `docker images -a` empty.
+- Files changed: None
+- Note: Six unused Docker volumes were left in place.
+
+## TASK 0.2 — Create the project folder and documentation for plan and status tracking
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Created `E:\MaiGit\MaighaAgentFactory` with a README and a `docs` folder for overview, implementation plan, current status, and task history.
+- Evidence: Folder and documents exist and describe Milestone 0 position, the roadmap, completed tasks, and open issues.
+- Files changed:
+  - `README.md`
+  - `docs/PROJECT_OVERVIEW.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+
+## TASK 0.3 — Initialize the Git repository
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Initialized an independent Git repository in `E:\MaiGit\MaighaAgentFactory` on branch `main`, separate from the parent `E:\MaiGit` repository. Added `.gitignore` for dependencies, build output, local secrets, SQLite data, and logs.
+- Evidence: `git rev-parse --show-toplevel` resolves to the Agent Factory folder. `git branch --show-current` returns `main`. `git status` shows untracked project files and no commits.
+- Files changed:
+  - `.gitignore`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: The repository was initialized with no commit. The first commit is created when the repository is published.

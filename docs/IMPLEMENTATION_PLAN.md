@@ -1,0 +1,147 @@
+# Implementation plan
+
+Build one small, working piece at a time. Each task is explained, implemented, run, verified, documented, and then stopped until confirmation.
+
+A milestone is complete only when its acceptance criteria pass.
+
+## Milestone 0 — Environment and project foundation
+
+Acceptance: a clean, working project foundation.
+
+| Task | Name | Status |
+|---|---|---|
+| 0.1 | Inspect workspace and Windows development environment | Done |
+| 0.2 | Create the project folder and documentation for plan and status tracking | Done |
+| 0.3 | Initialize the Git repository | Done |
+| 0.4 | Scaffold the TypeScript project foundation | Not started |
+| 0.5 | Verify that the initial application starts | Not started |
+
+## Milestone 1 — Basic dashboard and API
+
+Acceptance: a working dashboard displaying backend health.
+
+Planned work: React dashboard, Node.js backend, REST API, health endpoint, basic navigation, dashboard connected to the backend.
+
+## Milestone 2 — Project management
+
+Acceptance: a software project can be created and managed from the dashboard.
+
+Planned work: create projects, list projects, view project details, create development tasks, persist information in SQLite, display task status.
+
+## Milestone 3 — First AI agent
+
+Acceptance: an actual AI agent receives a task and produces usable architecture documentation.
+
+Planned work: LLM provider abstraction, model configuration, Architect Agent, requirement submission, architecture and acceptance criteria generation, stored agent outputs.
+
+## Milestone 4 — Developer Agent
+
+Acceptance: AI generates a working Hello World application.
+
+Planned work: Developer Agent, isolated project workspace, read architect deliverables, generate source code and package configuration, save code artifacts, integrate Git.
+
+## Milestone 5 — QA Agent
+
+Acceptance: AI can build, test, identify, and repair a basic application defect.
+
+Planned work: QA Agent, test plans, test execution, result capture, failure reports, defect return to the Developer Agent, controlled repair cycles.
+
+## Milestone 6 — Docker and DevOps Agent
+
+Acceptance: Hello World runs successfully inside Docker.
+
+Planned work: DevOps Agent, Dockerfile generation, image build, container start, health verification, Docker log capture, image tag recording.
+
+## Milestone 7 — Full agent orchestration
+
+Acceptance: a complete software development workflow can execute through the orchestration engine.
+
+Planned work: integrate all four agents, workflow state management, dependencies, retries, timeouts, execution history, workflow recovery, human approval gates.
+
+Initial workflow:
+
+```text
+TASK_CREATED
+→ ARCHITECTURE
+→ DEVELOPMENT
+→ TESTING
+→ DOCKER_BUILD
+→ CONTAINER_TEST
+→ HUMAN_APPROVAL
+→ DEPLOYMENT
+→ COMPLETED
+```
+
+The orchestrator owns workflow state. Agent-to-agent conversation stays controlled. Each agent returns task ID, agent ID, execution status, input references, output artifacts, errors, execution duration, and model usage where available.
+
+Failure handling:
+
+- Architecture failure: request correction.
+- Development failure: retry with diagnostic context.
+- Test failure: send the defect report to the Developer Agent.
+- Docker failure: send build logs to the DevOps Agent.
+- Container health failure: diagnose and retry.
+- Retry limit: maximum three automated repair cycles.
+- Persistent failure: stop and request human intervention.
+
+## Milestone 8 — Dashboard integration
+
+Acceptance: the complete agent workflow can be operated from the dashboard.
+
+Planned work: agent status, current tasks, workflow progress, agent logs, generated artifacts, test results, Docker image information, deployment approval controls.
+
+Dashboard pages are introduced only when the corresponding backend capability exists:
+
+1. Dashboard
+2. Projects
+3. Agents
+4. Workflows
+5. Logs
+6. Artifacts
+7. Deployments
+8. Settings
+
+## Milestone 9 — GitHub and deployment
+
+Acceptance: the platform can deliver a complete, tested application through an approval-controlled deployment workflow.
+
+Planned work: GitHub repository integration, feature branches, pull requests, Docker registry support, staging deployment, deployment verification, deployment history.
+
+## Milestone 10 — Multiple projects and parallel agents
+
+Acceptance: Maigha Agent Factory can manage multiple software development projects.
+
+Planned work: multiple project workspaces, parallel task execution, agent resource management, execution queue, concurrency controls, cost and token monitoring, agent performance metrics.
+
+## Security constraints carried through every milestone
+
+- Isolated workspace per generated project
+- Restricted agent filesystem access
+- Approved shell command execution
+- Docker resource limits
+- No unrestricted host filesystem access
+- No production credentials in agent prompts
+- Secrets managed outside source code
+- Git feature branches
+- Human approval for deployment
+- Complete execution audit trail
+- No direct production deployment by an agent
+- Privileged Docker operations performed by controlled backend services
+
+## Documentation to maintain
+
+These documents are added when the corresponding decision or capability exists, and kept consistent with the implementation:
+
+- `docs/PROJECT_OVERVIEW.md`
+- `docs/ARCHITECTURE.md`
+- `docs/TECHNOLOGY_DECISIONS.md`
+- `docs/IMPLEMENTATION_PLAN.md`
+- `docs/CURRENT_STATUS.md`
+- `docs/TASK_HISTORY.md`
+- `docs/AGENT_SPECIFICATIONS.md`
+- `docs/WORKFLOW_DESIGN.md`
+- `docs/SECURITY_MODEL.md`
+- `docs/TROUBLESHOOTING.md`
+- `docs/CHANGELOG.md`
+
+`CURRENT_STATUS.md` and `TASK_HISTORY.md` are updated after every completed task.
