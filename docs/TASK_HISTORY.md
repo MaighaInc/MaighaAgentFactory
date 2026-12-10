@@ -1920,4 +1920,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `f0f3cd7`.
+
+## TASK 12.29 — Show workflow dependency status on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows workflow dependency status for a selected project task, including the current state, the state it depends on, the next state, and whether the workflow can advance. A task without a workflow reports that a workflow must be created first. Dependency status can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view workflow dependency status.` before a task was selected. `Workflow dependency check created` (`44a58fb3-5b77-498b-b377-f1d5b6a0fd03`, task `ddaa9096-587d-40f4-8c21-0d28a2a27715`, workflow `55756177-2488-4d65-88de-8bf9d3419851`) showed state `TASK_CREATED`, depends on None, next state `ARCHITECTURE`, and can advance Yes. After that workflow advanced to `ARCHITECTURE`, refresh showed state `ARCHITECTURE`, depends on `TASK_CREATED`, next state `DEVELOPMENT`, and can advance Yes. `Workflow dependency check advanced` (`50b0b48a-763d-4336-8387-e6913189cf35`, task `13ab4edc-76e5-44a5-9090-d92697e00449`, workflow `0360ec48-a16a-48e4-b279-a399315ff5d0`) showed state `ARCHITECTURE`, depends on `TASK_CREATED`, next state `DEVELOPMENT`, and can advance Yes. `Workflow dependency check completed` (`5a55941c-a03e-446f-8d28-98c688038896`, task `d7b444e3-e97e-42aa-9c0f-1b38ab47282f`, workflow `aaadaca2-4d17-4420-9f22-1f8803f95124`) showed state `COMPLETED`, depends on `DEPLOYMENT`, next state None, and can advance No. `Workflow dependency check missing` showed `Create a workflow before viewing dependency status.`. `GET /workflows/aaadaca2-4d17-4420-9f22-1f8803f95124/dependencies` returned state `COMPLETED`, dependsOn `DEPLOYMENT`, and nextState null. `GET /workflows/missing-workflow/dependencies` returned HTTP 404. Agents showed idle resource counts: Architect completed 79, Developer 46, QA 31, and DevOps 77. Projects listed isolated workspaces, and `GET /projects/44a58fb3-5b77-498b-b377-f1d5b6a0fd03/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with workflow dependency status, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 149 of 149, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowDependencies.ts`
+  - `apps/dashboard/src/workflowDependencies.test.ts`
+  - `apps/dashboard/src/WorkflowDependenciesPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

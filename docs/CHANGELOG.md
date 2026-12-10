@@ -96,6 +96,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed workflow recovery status on the Workflows page, and allowed recovering a selected workflow.
 - Showed workflow execution history on the Workflows page, including recorded events and selected event details.
 - Showed workflow timeout status on the Workflows page, including elapsed time, timeout, and whether the current stage has timed out.
+- Showed workflow dependency status on the Workflows page, including the current state, the previous dependency, and the next state.
 
 ### Current limits
 
