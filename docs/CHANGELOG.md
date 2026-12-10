@@ -98,6 +98,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed workflow timeout status on the Workflows page, including elapsed time, timeout, and whether the current stage has timed out.
 - Showed workflow dependency status on the Workflows page, including the current state, the previous dependency, and the next state.
 - Showed workflow approval status on the Workflows page, including the current state, the approval decision, and whether approval is required.
+- Showed running workflow executions on the Workflows page, including the current state, project, and task.
 
 ### Current limits
 

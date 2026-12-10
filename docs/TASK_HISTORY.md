@@ -1960,4 +1960,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `f793e17`.
+
+## TASK 12.31 — Show running workflow executions on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows workflow executions that are running, including the current state, project, and task. The list updates automatically and can be refreshed. When no workflow is executing, the page reports that no workflow executions are running.
+- Evidence: The Workflows page showed `No workflow executions are running.` before execution, last checked `2026-12-10T18:30:50.154Z`, and `Select a running workflow execution to view its details.` `Workflow execution check one` (`085bc803-2fad-467c-9689-17313c50f61e`, task `b6c2838c-6302-4b65-8481-21319ce1f940`, workflow `23e09adf-d71a-41bc-866e-5f117e0a1ef4`) and `Workflow execution check two` (`9d3dad6a-3fd1-4243-8d03-67aa5a5631e7`, task `2a71f05b-672b-4ee1-924c-82dae4d6ccac`, workflow `6737da05-db66-42cd-9f66-97b797d6a10b`) were started together. `GET /workflows/executions` returned both workflow ids while they ran. The Workflows page then showed `2 workflow executions are running.`, both workflow ids in `DOCKER_BUILD` with status Running, last checked `2026-12-10T18:31:05.170Z`. Selecting the first workflow showed state `DOCKER_BUILD`, status Running, project `085bc803-2fad-467c-9689-17313c50f61e`, and task `b6c2838c-6302-4b65-8481-21319ce1f940`. Selecting the second workflow showed project `9d3dad6a-3fd1-4243-8d03-67aa5a5631e7`, task `2a71f05b-672b-4ee1-924c-82dae4d6ccac`, and workflow `6737da05-db66-42cd-9f66-97b797d6a10b`. Both executions returned HTTP 200 and waited at `HUMAN_APPROVAL` with approval pending. After they finished, the page showed `No workflow executions are running.`, and refresh kept that idle state, last checked `2026-12-10T18:31:17.510Z`. `GET /workflows/executions` then returned an empty list. Agents showed idle resource counts: Architect completed 94, Developer 53, QA 38, and DevOps 91. Projects listed isolated workspaces, and `GET /projects/085bc803-2fad-467c-9689-17313c50f61e/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with running workflow executions, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 159 of 159, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowExecutions.ts`
+  - `apps/dashboard/src/workflowExecutions.test.ts`
+  - `apps/dashboard/src/WorkflowExecutionsPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
