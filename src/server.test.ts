@@ -1267,6 +1267,163 @@ async function waitForGreeting(port: number): Promise<string> {
   throw new Error(lastError);
 }
 
+test("GET deployment history records registry, staging, and verification events", async () => {
+  const registryPort = await freePort();
+  const stagingPort = await freePort();
+  const registryName = `maigha-factory-registry-${registryPort}`;
+  const registry = `127.0.0.1:${registryPort}`;
+  await execFileAsync("docker", ["rm", "-f", registryName], { windowsHide: true }).catch(() => undefined);
+  await execFileAsync(
+    "docker",
+    ["run", "-d", "--name", registryName, "-p", `127.0.0.1:${registryPort}:5000`, "registry:2"],
+    { windowsHide: true, timeout: 180_000 },
+  );
+
+  let imageTag = "";
+  let registryImage = "";
+  let stagingName = "";
+  let verificationName = "";
+  try {
+    let ready = false;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      try {
+        const response = await fetch(`http://${registry}/v2/`);
+        if (response.ok) {
+          ready = true;
+          break;
+        }
+      } catch {
+        // The registry container may still be starting.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    assert.equal(ready, true);
+
+    await withServer(async (baseUrl) => {
+      const projectResponse = await fetch(`${baseUrl}/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Hello Factory",
+          description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const project = (await projectResponse.json()) as { id: string };
+      const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const submitted = (await requirementResponse.json()) as { task: { id: string } };
+      imageTag = `maigha-factory-${submitted.task.id.toLowerCase()}:latest`;
+      registryImage = `${registry}/${imageTag}`;
+      stagingName = stagingContainerNameFor(submitted.task.id);
+      verificationName = `maigha-factory-${submitted.task.id.toLowerCase()}`;
+
+      const emptyResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/history`);
+      const empty = (await emptyResponse.json()) as { events: unknown[] };
+      assert.equal(emptyResponse.status, 200);
+      assert.equal(empty.events.length, 0);
+
+      const developerResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+        { method: "POST" },
+      );
+      assert.equal(developerResponse.status, 200);
+      const devopsResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/devops`, {
+        method: "POST",
+      });
+      assert.equal(devopsResponse.status, 200);
+      const buildResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/build`,
+        { method: "POST" },
+      );
+      assert.equal(buildResponse.status, 200);
+      const pushResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/push`, {
+        method: "POST",
+      });
+      assert.equal(pushResponse.status, 200);
+
+      const workflowResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workflow`,
+        { method: "POST" },
+      );
+      const workflow = (await workflowResponse.json()) as { id: string };
+      const executeResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/execute`, { method: "POST" });
+      assert.equal(executeResponse.status, 200);
+      const approveResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/approve`, { method: "POST" });
+      assert.equal(approveResponse.status, 200);
+      const deployResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging`,
+        { method: "POST" },
+      );
+      assert.equal(deployResponse.status, 200);
+      const verifyResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging/verify`,
+        { method: "POST" },
+      );
+      assert.equal(verifyResponse.status, 200);
+
+      const historyResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/history`);
+      const history = (await historyResponse.json()) as {
+        events: Array<{ event: string; status: string; detail: string; taskId: string }>;
+      };
+      assert.equal(historyResponse.status, 200);
+      assert.deepEqual(
+        history.events.map((event) => event.event),
+        ["registry_pushed", "staging_deployed", "deployment_verified"],
+      );
+      assert.deepEqual(
+        history.events.map((event) => event.status),
+        ["succeeded", "succeeded", "succeeded"],
+      );
+      assert.equal(history.events[0]?.detail.includes(registryImage), true);
+      assert.equal(history.events[2]?.detail.includes("healthy"), true);
+      assert.equal(history.events.every((event) => event.taskId === submitted.task.id), true);
+
+      const projectHistoryResponse = await fetch(`${baseUrl}/projects/${project.id}/deploy/history`);
+      const projectHistory = (await projectHistoryResponse.json()) as { events: Array<{ event: string }> };
+      assert.equal(projectHistoryResponse.status, 200);
+      assert.deepEqual(
+        projectHistory.events.map((event) => event.event),
+        ["registry_pushed", "staging_deployed", "deployment_verified"],
+      );
+
+      await execFileAsync("docker", ["stop", stagingName], { windowsHide: true });
+      const stoppedResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging/verify`,
+        { method: "POST" },
+      );
+      assert.equal(stoppedResponse.status, 502);
+      const afterFailureResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/history`,
+      );
+      const afterFailure = (await afterFailureResponse.json()) as {
+        events: Array<{ event: string; status: string }>;
+      };
+      assert.equal(afterFailure.events.length, 4);
+      assert.equal(afterFailure.events[3]?.event, "deployment_verified");
+      assert.equal(afterFailure.events[3]?.status, "failed");
+    }, "300000", { DOCKER_REGISTRY: registry, STAGING_APP_PORT: String(stagingPort) });
+  } finally {
+    if (stagingName !== "") {
+      await removeStagingContainer(stagingName);
+    }
+    if (verificationName !== "") {
+      await removeWorkspaceContainer(verificationName);
+    }
+    if (imageTag !== "") {
+      await removeWorkspaceImage(imageTag);
+    }
+    if (registryImage !== "") {
+      await removeWorkspaceImage(registryImage);
+    }
+    await execFileAsync("docker", ["rm", "-f", registryName], { windowsHide: true }).catch(() => undefined);
+  }
+});
+
 test("POST staging verification confirms the deployed application is healthy", async () => {
   const stagingPort = await freePort();
   await withServer(async (baseUrl) => {

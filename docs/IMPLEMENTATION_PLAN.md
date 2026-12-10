@@ -200,6 +200,9 @@ Acceptance: the platform can deliver a complete, tested application through an a
 | 9.4 | Add Docker registry support | Done |
 | 9.5 | Add staging deployment | Done |
 | 9.6 | Add deployment verification | Done |
+| 9.7 | Add deployment history | Done |
+
+Milestone 9 acceptance passed: the platform can deliver a complete, tested application through an approval-controlled deployment workflow.
 
 Planned work: GitHub repository integration, feature branches, pull requests, Docker registry support, staging deployment, deployment verification, deployment history.
 

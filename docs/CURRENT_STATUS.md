@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 9 — GitHub and deployment |
-| Last completed task | 9.6 — Add deployment verification |
-| Next task | 9.7 — Add deployment history |
+| Last completed task | 9.7 — Add deployment history |
+| Next task | 10.1 — Manage multiple project workspaces |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -18,6 +18,7 @@ Last updated: 2026-12-10
 | Milestone 6 complete | Yes |
 | Milestone 7 complete | Yes |
 | Milestone 8 complete | Yes |
+| Milestone 9 complete | Yes |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802`. Local Docker registry verification uses `127.0.0.1:3803`. Staging deployments use `127.0.0.1:3804` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id` |
@@ -31,14 +32,14 @@ Last updated: 2026-12-10
 | QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa`, `POST /projects/:id/tasks/:taskId/qa/execute`, `GET /projects/:id/tasks/:taskId/qa/execute`, `POST /projects/:id/tasks/:taskId/qa/report`, `GET /projects/:id/tasks/:taskId/qa/report`, `POST /projects/:id/tasks/:taskId/qa/defects`, `GET /projects/:id/tasks/:taskId/qa/defects`, `POST /projects/:id/tasks/:taskId/qa/repair`, `GET /projects/:id/tasks/:taskId/qa/repair` |
 | DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health`, `POST /projects/:id/tasks/:taskId/docker/logs`, `GET /projects/:id/tasks/:taskId/docker/logs`, `POST /projects/:id/tasks/:taskId/docker/push`, `GET /projects/:id/tasks/:taskId/docker/push` |
 | GitHub API | `GET /github/status`, `GET /github/repositories`, `POST /projects/:id/github`, `GET /projects/:id/github`, `POST /projects/:id/github/create`, `POST /projects/:id/tasks/:taskId/github/branch`, `GET /projects/:id/tasks/:taskId/github/branch`, `POST /projects/:id/tasks/:taskId/github/pull-request`, `GET /projects/:id/tasks/:taskId/github/pull-request` |
-| Deployment API | `POST /projects/:id/tasks/:taskId/deploy/staging`, `GET /projects/:id/tasks/:taskId/deploy/staging`, `POST /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/staging/verify` |
+| Deployment API | `POST /projects/:id/tasks/:taskId/deploy/staging`, `GET /projects/:id/tasks/:taskId/deploy/staging`, `POST /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/staging/verify`, `GET /projects/:id/tasks/:taskId/deploy/history`, `GET /projects/:id/deploy/history` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
-| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, pull request records, Docker registry push records, staging deployment records, and deployment verification records are stored in the same database |
+| Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there. Workflow state, history, project GitHub repository links, published feature branch records, pull request records, Docker registry push records, staging deployment records, deployment verification records, and deployment history are stored in the same database |
 | Dashboard | Displays backend health, manages projects, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 9.6 deployment verification |
+| Uncommitted work | TASK 9.7 deployment history |
 
 ## Completed
 
@@ -99,6 +100,8 @@ Last updated: 2026-12-10
 - TASK 9.4 pushes a built application image to the configured Docker registry and stores the registry, source image, registry image, image id, and digest.
 - TASK 9.5 deploys an approved application to a staging container and stores the container, image, host port, and running state.
 - TASK 9.6 verifies a staging deployment is running and serves Hello Maigha AI Factory, and stores the verification result.
+- TASK 9.7 records registry pushes, staging deployments, and deployment verification results as deployment history.
+- Milestone 9 acceptance passed: the platform can deliver a complete, tested application through an approval-controlled deployment workflow.
 
 ## In progress
 
@@ -106,11 +109,11 @@ None.
 
 ## Next
 
-TASK 9.7 will add deployment history. It starts only after confirmation.
+TASK 10.1 will manage multiple project workspaces. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 9.6: Add deployment verification`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 9.7: Add deployment history`.
 
 ## Environment recorded on 2026-12-10
 
@@ -131,7 +134,7 @@ Commit messages use the task number and describe what the commit contains, for e
 | ID | Issue | Status |
 |---|---|---|
 | ENV-001 | No process-level LLM API key is set. Required before a real model call. The mock provider works without a key. | Open, deferred |
-| ENV-005 | The GitHub login can create repositories but cannot delete them because the token lacks the `delete_repo` scope. Private repository `MaighaInc/maigha-factory-task-91-verify` remains from TASK 9.1 verification. It holds the TASK 9.2 feature branch `feature/1bcb90b9-c0a1-450c-9b75-3d542ea3ac6a`, the TASK 9.3 feature branch `feature/88544538-a163-449c-8512-aa7eade0d1d8`, and closed pull request 1. | Open |
+| ENV-005 | The GitHub login can create repositories but cannot delete them because the token lacks the `delete_repo` scope. Private repository `MaighaInc/maigha-factory-task-91-verify` remains from TASK 9.1 verification. It holds the TASK 9.2 feature branch `feature/1bcb90b9-c0a1-450c-9b75-3d542ea3ac6a`, the TASK 9.3 feature branch `feature/88544538-a163-449c-8512-aa7eade0d1d8`, the TASK 9.7 feature branch `feature/7cda376c-e606-4105-82b3-60b25fcac321`, closed pull request 1, and closed pull request 2. | Open |
 | ENV-002 | API port 3800, dashboard port 3801, generated application port 3802, local Docker registry port 3803, and staging application port 3804 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
 | ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, architect output, and reopen checks passed on Node v22.13.0. | Open, watch |
@@ -217,6 +220,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy/staging/veri
 ```
 
 A staging deployment must exist before verification. A healthy result confirms the container is running and serves Hello Maigha AI Factory.
+
+Read deployment history:
+
+```powershell
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy/history
+curl http://127.0.0.1:3800/projects/PROJECT_ID/deploy/history
+```
+
+History records registry pushes, staging deployments, and deployment verification results. A task or project with no deployment events returns an empty list.
 
 In a second PowerShell window:
 

@@ -1073,4 +1073,20 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 9.6: Add deployment verification` (`7d60d4c`). The verification API, staging container, verification container, and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
+
+## TASK 9.7 — Add deployment history
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Recorded deployment history when a registry push, staging deployment, or deployment verification is stored. Events are `registry_pushed`, `staging_deployed`, and `deployment_verified`, with status `succeeded` or `failed`. `GET /projects/:id/tasks/:taskId/deploy/history` returns the task events in stored order. `GET /projects/:id/deploy/history` returns the project events. A task or project with no deployment events returns an empty list.
+- Evidence: `npm run typecheck` passed. `npm test` passed 159 of 159 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. GET history for a missing project and for a missing task returned HTTP 404 with `not_found`. Project `3c39c22f-0133-4d34-9d81-ea2e09c91c3c` was linked to private repository `MaighaInc/maigha-factory-task-91-verify`. Task `7cda376c-e606-4105-82b3-60b25fcac321` started with empty task and project history. Workflow `eb96946e-6efe-4fab-a209-22f45ed4edbd` executed architecture, development, testing, Docker build, and container verification, then waited at `HUMAN_APPROVAL` with approval `pending`. Staging deployment while approval was pending returned HTTP 409 with `approval_required`. The generated work was published on `feature/7cda376c-e606-4105-82b3-60b25fcac321` at commit `989a32a9399aa941f043f2f980eeb77e67382160`. Pull request 2 opened from that branch into `main`, and `server.js` on the feature branch contains Hello Maigha AI Factory. The registry push returned HTTP 200 for `127.0.0.1:3803/maigha-factory-7cda376c-e606-4105-82b3-60b25fcac321:latest` with digest `127.0.0.1:3803/maigha-factory-7cda376c-e606-4105-82b3-60b25fcac321@sha256:683bf05bc1a5daf4aab7422c41e5a602209f1b72188b3b049f6fe0c21a1703be`, and history then contained one `registry_pushed` event with status `succeeded`. After approval, staging deployment returned HTTP 200 with container `maigha-factory-staging-7cda376c-e606-4105-82b3-60b25fcac321`, image `127.0.0.1:3803/maigha-factory-7cda376c-e606-4105-82b3-60b25fcac321:latest`, host port `3804`, and running `true`. The staging application on `127.0.0.1:3804` returned HTTP 200 and Hello Maigha AI Factory. Verification returned HTTP 200 with running `true`, statusCode `200`, greetingFound `true`, and healthy `true`. Task history then listed `registry_pushed`, `staging_deployed`, and `deployment_verified`, all `succeeded`, and project history listed the same events. After approval, workflow execution continued through `DEPLOYMENT` and finished in `COMPLETED`. After restart, the same three history events were still returned. `GET /health` returned status `ok`. `GET /github/status` returned tokenConfigured `true` and ready `true`, with no token field. After the staging container was stopped, verification returned HTTP 502 with running `false` and healthy `false`, and history recorded a fourth `deployment_verified` event with status `failed`. Pull request 2 was closed after verification. The private verification repository and its feature branches remain because the GitHub login cannot delete repositories. Milestone 9 acceptance passed: the platform delivered a complete, tested application through an approval-controlled deployment workflow.
+- Files changed:
+  - `src/projects/store.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API, staging container, verification container, and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed.

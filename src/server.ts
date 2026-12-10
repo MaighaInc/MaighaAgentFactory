@@ -835,6 +835,32 @@ async function handleRequest(
       }
     }
 
+    const taskDeploymentHistoryMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/deploy\/history$/.exec(url.pathname);
+    if (method === "GET" && taskDeploymentHistoryMatch?.[1] && taskDeploymentHistoryMatch[2]) {
+      const projectId = decodeURIComponent(taskDeploymentHistoryMatch[1]);
+      const taskId = decodeURIComponent(taskDeploymentHistoryMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, { events: projects.listTaskDeploymentHistory(taskId) });
+      return;
+    }
+
+    const projectDeploymentHistoryMatch = /^\/projects\/([^/]+)\/deploy\/history$/.exec(url.pathname);
+    if (method === "GET" && projectDeploymentHistoryMatch?.[1]) {
+      const projectId = decodeURIComponent(projectDeploymentHistoryMatch[1]);
+      const project = projects.getProject(projectId);
+      if (!project) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, { events: projects.listProjectDeploymentHistory(projectId) });
+      return;
+    }
+
     const stagingVerifyMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/deploy\/staging\/verify$/.exec(url.pathname);
     if (stagingVerifyMatch?.[1] && stagingVerifyMatch[2] && (method === "GET" || method === "POST")) {
       const projectId = decodeURIComponent(stagingVerifyMatch[1]);

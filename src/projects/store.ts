@@ -173,6 +173,26 @@ export interface TaskPullRequestRecord {
   updatedAt: string;
 }
 
+export interface DeploymentHistoryRecord {
+  id: string;
+  projectId: string;
+  taskId: string;
+  event: "registry_pushed" | "staging_deployed" | "deployment_verified";
+  status: "succeeded" | "failed";
+  detail: string;
+  createdAt: string;
+}
+
+interface DeploymentHistoryRow {
+  id: string;
+  project_id: string;
+  task_id: string;
+  event: string;
+  status: string;
+  detail: string;
+  created_at: string;
+}
+
 export interface TaskDeploymentVerificationRecord {
   projectId: string;
   taskId: string;
@@ -329,6 +349,8 @@ export interface ProjectStore {
     verification: Omit<TaskDeploymentVerificationRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
   ): TaskDeploymentVerificationRecord | undefined;
   getTaskDeploymentVerification(taskId: string): TaskDeploymentVerificationRecord | undefined;
+  listTaskDeploymentHistory(taskId: string): DeploymentHistoryRecord[];
+  listProjectDeploymentHistory(projectId: string): DeploymentHistoryRecord[];
   close(): void;
 }
 
@@ -439,6 +461,16 @@ export function openProjectStore(databasePath: string): ProjectStore {
       event TEXT NOT NULL,
       from_state TEXT NOT NULL,
       to_state TEXT NOT NULL,
+      detail TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS deployment_history (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      task_id TEXT NOT NULL,
+      event TEXT NOT NULL,
+      status TEXT NOT NULL,
       detail TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
@@ -747,6 +779,46 @@ export function openProjectStore(databasePath: string): ProjectStore {
     FROM task_deployment_verifications
     WHERE task_id = ?
   `);
+
+  const insertDeploymentHistory = database.prepare(`
+    INSERT INTO deployment_history (id, project_id, task_id, event, status, detail, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  const selectTaskDeploymentHistory = database.prepare(`
+    SELECT id, project_id, task_id, event, status, detail, created_at
+    FROM deployment_history
+    WHERE task_id = ?
+    ORDER BY created_at ASC, rowid ASC
+  `);
+  const selectProjectDeploymentHistory = database.prepare(`
+    SELECT id, project_id, task_id, event, status, detail, created_at
+    FROM deployment_history
+    WHERE project_id = ?
+    ORDER BY created_at ASC, rowid ASC
+  `);
+
+  const mapDeploymentHistory = (row: DeploymentHistoryRow): DeploymentHistoryRecord => ({
+    id: row.id,
+    projectId: row.project_id,
+    taskId: row.task_id,
+    event:
+      row.event === "registry_pushed" || row.event === "staging_deployed" || row.event === "deployment_verified"
+        ? row.event
+        : "deployment_verified",
+    status: row.status === "failed" ? "failed" : "succeeded",
+    detail: row.detail,
+    createdAt: row.created_at,
+  });
+
+  const recordDeploymentHistory = (
+    projectId: string,
+    taskId: string,
+    event: DeploymentHistoryRecord["event"],
+    status: DeploymentHistoryRecord["status"],
+    detail: string,
+  ): void => {
+    insertDeploymentHistory.run(crypto.randomUUID(), projectId, taskId, event, status, detail, new Date().toISOString());
+  };
 
   const mapTaskDeploymentVerification = (row: TaskDeploymentVerificationRow): TaskDeploymentVerificationRecord => ({
     projectId: row.project_id,
@@ -1228,6 +1300,15 @@ export function openProjectStore(databasePath: string): ProjectStore {
         now,
       );
       const stored = selectTaskRegistryPush.get(taskId) as unknown as TaskRegistryPushRow | undefined;
+      if (stored) {
+        recordDeploymentHistory(
+          projectId,
+          taskId,
+          "registry_pushed",
+          "succeeded",
+          `Pushed ${stored.registry_image} with digest ${stored.digest}.`,
+        );
+      }
       return stored ? mapTaskRegistryPush(stored) : undefined;
     },
     getTaskRegistryPush(taskId: string): TaskRegistryPushRecord | undefined {
@@ -1258,6 +1339,15 @@ export function openProjectStore(databasePath: string): ProjectStore {
         now,
       );
       const stored = selectTaskStagingDeployment.get(taskId) as unknown as TaskStagingDeploymentRow | undefined;
+      if (stored) {
+        recordDeploymentHistory(
+          projectId,
+          taskId,
+          "staging_deployed",
+          stored.running === 1 ? "succeeded" : "failed",
+          `Deployed ${stored.image} as ${stored.container_name} on port ${stored.host_port}.`,
+        );
+      }
       return stored ? mapTaskStagingDeployment(stored) : undefined;
     },
     getTaskStagingDeployment(taskId: string): TaskStagingDeploymentRecord | undefined {
@@ -1289,11 +1379,28 @@ export function openProjectStore(databasePath: string): ProjectStore {
         now,
       );
       const stored = selectTaskDeploymentVerification.get(taskId) as unknown as TaskDeploymentVerificationRow | undefined;
+      if (stored) {
+        recordDeploymentHistory(
+          projectId,
+          taskId,
+          "deployment_verified",
+          stored.healthy === 1 ? "succeeded" : "failed",
+          stored.healthy === 1
+            ? `Verified ${stored.container_name} on port ${stored.host_port} as healthy.`
+            : `Verified ${stored.container_name} on port ${stored.host_port} as unhealthy.`,
+        );
+      }
       return stored ? mapTaskDeploymentVerification(stored) : undefined;
     },
     getTaskDeploymentVerification(taskId: string): TaskDeploymentVerificationRecord | undefined {
       const row = selectTaskDeploymentVerification.get(taskId) as unknown as TaskDeploymentVerificationRow | undefined;
       return row ? mapTaskDeploymentVerification(row) : undefined;
+    },
+    listTaskDeploymentHistory(taskId: string): DeploymentHistoryRecord[] {
+      return (selectTaskDeploymentHistory.all(taskId) as unknown as DeploymentHistoryRow[]).map(mapDeploymentHistory);
+    },
+    listProjectDeploymentHistory(projectId: string): DeploymentHistoryRecord[] {
+      return (selectProjectDeploymentHistory.all(projectId) as unknown as DeploymentHistoryRow[]).map(mapDeploymentHistory);
     },
     listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
       return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({
