@@ -242,6 +242,66 @@ test("POST /llm/complete rejects an invalid message role", async () => {
   });
 });
 
+test("POST architect runs the Architect Agent for a project task", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        title: "Write the greeting",
+        description: "Show Hello Maigha AI Factory",
+      }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/architect`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as {
+      agentId: string;
+      status: string;
+      taskId: string;
+      architecture: { summary: string; acceptanceCriteria: string[] };
+      outputArtifacts: Array<{ name: string; content: string }>;
+    };
+
+    assert.equal(response.status, 200);
+    assert.equal(body.agentId, "architect");
+    assert.equal(body.status, "succeeded");
+    assert.equal(body.taskId, task.id);
+    assert.equal(body.architecture.acceptanceCriteria.length > 0, true);
+    assert.equal(body.outputArtifacts[0]?.name, "architecture.md");
+    assert.equal(body.outputArtifacts[0]?.content.includes("Hello Maigha AI Factory"), true);
+  });
+});
+
+test("POST architect returns 404 when the task is missing", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/missing-task/architect`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
+  });
+});
+
 test("unknown routes return 404", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/missing`);

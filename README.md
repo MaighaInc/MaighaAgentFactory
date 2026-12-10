@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 3 is in progress. LLM access is provider-independent. The default provider is `mock`. The Architect Agent is not created yet.
+Milestone 3 is in progress. LLM access is provider-independent. The default provider is `mock`. The Architect Agent can receive a project task and return architecture documentation. Those outputs are not stored yet.
 
 See:
 
@@ -55,6 +55,14 @@ curl -Method POST http://127.0.0.1:3800/llm/complete -ContentType "application/j
 
 `LLM_PROVIDER` defaults to `mock`. Set `LLM_PROVIDER=openai-compatible` and `LLM_API_KEY` in a local `.env` file to call an OpenAI-compatible endpoint. `LLM_MODEL`, `LLM_BASE_URL`, and `LLM_TIMEOUT_MS` select the model, endpoint, and timeout. Status responses do not include the API key.
 
+Run the Architect Agent for an existing project task:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/architect
+```
+
+The response includes architecture documentation, acceptance criteria, and `architecture.md`. The result is returned for this run and is not stored yet.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -82,7 +90,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 3.1: Add provider-independent LLM access and model configuration
+TASK 3.2: Create the Architect Agent
 
-Add model configuration, a mock LLM provider, and an OpenAI-compatible completion provider.
+Add the Architect Agent and an endpoint that returns architecture documentation for a project task.
 ```

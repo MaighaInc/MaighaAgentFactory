@@ -267,4 +267,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. Verification servers were stopped afterward, and the verification databases were removed.
+- Note: Committed as `TASK 3.1: Add provider-independent LLM access and model configuration` (`e75a199`). Verification servers were stopped afterward, and the verification databases were removed.
+
+## TASK 3.2 — Create the Architect Agent
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added the Architect Agent. It receives a project task, asks the configured LLM provider for architecture JSON, and returns architecture documentation plus acceptance criteria. The result is not stored yet.
+- Evidence: `npm run typecheck` passed. `npm test` passed 34 of 34 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. Creating `Hello Factory` and task `Write the greeting`, then posting to the architect endpoint, returned HTTP 200 with agent `architect`, status `succeeded`, architecture summary, two acceptance criteria, and `architecture.md` containing the requirement text `Hello Maigha AI Factory`. A missing task returned HTTP 404. `GET /health` still returned status `ok`. The run used the mock provider.
+- Files changed:
+  - `package.json`
+  - `src/agents/architect.ts`
+  - `src/agents/architect.test.ts`
+  - `src/llm/mock-provider.ts`
+  - `src/projects/store.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database was removed.

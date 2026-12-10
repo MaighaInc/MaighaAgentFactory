@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { runArchitectAgent } from "./agents/architect.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
 import { createLlmProvider, describeLlmStatus } from "./llm/create-provider.js";
@@ -122,6 +123,29 @@ async function handleRequest(
         sendJson(response, 201, task);
         return;
       }
+    }
+
+    const architectMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/architect$/.exec(url.pathname);
+    if (method === "POST" && architectMatch?.[1] && architectMatch[2]) {
+      const projectId = decodeURIComponent(architectMatch[1]);
+      const taskId = decodeURIComponent(architectMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      const result = await runArchitectAgent(createLlmProvider(config), {
+        projectId: project.id,
+        projectName: project.name,
+        projectDescription: project.description,
+        taskId: task.id,
+        taskTitle: task.title,
+        taskDescription: task.description,
+      });
+      sendJson(response, result.status === "succeeded" ? 200 : 502, result);
+      return;
     }
 
     const taskMatch = /^\/tasks\/([^/]+)$/.exec(url.pathname);

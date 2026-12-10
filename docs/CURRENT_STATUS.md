@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 3 — First AI agent |
-| Last completed task | 3.1 — Add provider-independent LLM access and model configuration |
-| Next task | 3.2 — Create the Architect Agent |
+| Last completed task | 3.2 — Create the Architect Agent |
+| Next task | 3.3 — Store Architect Agent outputs |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -18,13 +18,14 @@ Last updated: 2026-12-10
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | LLM API | `GET /llm/status`, `POST /llm/complete` |
+| Architect API | `POST /projects/:id/tasks/:taskId/architect` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
-| Persistence | SQLite at `data/factory.sqlite` by default |
+| Persistence | SQLite at `data/factory.sqlite` by default. Architect outputs are returned and not stored yet |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 3.1 LLM provider access and model configuration |
+| Uncommitted work | TASK 3.2 Architect Agent |
 
 ## Completed
 
@@ -41,6 +42,7 @@ Last updated: 2026-12-10
 - TASK 2.2 added dashboard project creation, listing, and details.
 - TASK 2.3 added development task creation, status updates, and dashboard task status display.
 - TASK 3.1 added provider-independent LLM access and model configuration.
+- TASK 3.2 created the Architect Agent and an endpoint that runs it for a project task.
 
 ## In progress
 
@@ -48,11 +50,11 @@ None.
 
 ## Next
 
-TASK 3.2 will create the Architect Agent. It starts only after confirmation.
+TASK 3.3 will store Architect Agent outputs. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 3.1: Add provider-independent LLM access and model configuration`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 3.2: Create the Architect Agent`.
 
 ## Environment recorded on 2026-12-10
 
@@ -93,12 +95,13 @@ npm run build
 npm start
 ```
 
-Check LLM configuration and a mock completion:
+Create a project and a task, then run the Architect Agent for that task:
 
 ```powershell
-curl http://127.0.0.1:3800/llm/status
-curl -Method POST http://127.0.0.1:3800/llm/complete -ContentType "application/json" -Body '{"messages":[{"role":"user","content":"Design Hello Factory"}]}'
+curl -Method POST http://127.0.0.1:3800/projects -ContentType "application/json" -Body '{"name":"Hello Factory","description":"Build a Hello World web application displaying Hello Maigha AI Factory."}'
 ```
+
+Use the returned project id and task id with `POST /projects/:id/tasks/:taskId/architect`.
 
 In a second PowerShell window:
 

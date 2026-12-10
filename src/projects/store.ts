@@ -48,6 +48,7 @@ export interface ProjectStore {
   getProject(id: string): ProjectRecord | undefined;
   createTask(projectId: string, input: CreateTaskInput): TaskRecord | undefined;
   listTasks(projectId: string): TaskRecord[];
+  getTask(id: string): TaskRecord | undefined;
   updateTaskStatus(id: string, status: TaskStatus): TaskRecord | undefined;
   close(): void;
 }
@@ -198,6 +199,10 @@ export function openProjectStore(databasePath: string): ProjectStore {
     },
     listTasks(projectId: string): TaskRecord[] {
       return (selectTasks.all(projectId) as unknown as TaskRow[]).map(mapTask);
+    },
+    getTask(id: string): TaskRecord | undefined {
+      const row = selectTask.get(id) as unknown as TaskRow | undefined;
+      return row ? mapTask(row) : undefined;
     },
     updateTaskStatus(id: string, status: TaskStatus): TaskRecord | undefined {
       const existing = selectTask.get(id) as unknown as TaskRow | undefined;
