@@ -4,6 +4,7 @@ import { ArtifactsPanel } from "./ArtifactsPanel";
 import { CurrentTasksPanel } from "./CurrentTasksPanel";
 import { DeploymentHistoryPanel } from "./DeploymentHistoryPanel";
 import { DeploymentsPanel } from "./DeploymentsPanel";
+import { StagingDeploymentPanel } from "./StagingDeploymentPanel";
 import { ContainerHealthPanel } from "./ContainerHealthPanel";
 import { ComposeStartPanel } from "./ComposeStartPanel";
 import { ContainerLogsPanel } from "./ContainerLogsPanel";
@@ -172,9 +173,10 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Deployments</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to review and decide deployment approval, and review deployment history.
+                Select a project task to review and decide deployment approval, review staging deployment status, and review deployment history.
               </p>
               <DeploymentsPanel />
+              <StagingDeploymentPanel />
               <DeploymentHistoryPanel />
             </>
           ) : null}

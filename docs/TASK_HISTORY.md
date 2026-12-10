@@ -1680,4 +1680,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `1b6f9d9`.
+
+## TASK 12.17 — Show staging deployment status on the Deployments page
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Deployments page now shows staging deployment status for a selected project task, including container, container id, image, host port, running state, workflow, and recorded times. The page can deploy the selected approved application to staging and refresh the stored status. A task with no staging deployment shows an empty status message. A deploy without approval shows the approval requirement and leaves the empty status in place.
+- Evidence: Project `Staging status check` (`077838ce-4544-403b-91c3-3d69b03e25fa`, task `08a5a131-6f87-435a-aa4e-bebb6cef9463`, workflow `1142d04c-8c81-4452-afeb-aca3241c5c8e`) was approved and had no staging deployment. The Deployments page showed `No staging deployment yet for Build a Hello World web application displaying Hello Maigha AI Factory.`. Deploy to staging recorded container `maigha-factory-staging-08a5a131-6f87-435a-aa4e-bebb6cef9463`, container id `95fed9362170f8223e6db5ef6ac4ef28ee2890b0a1c19be33969dc323c6370c6`, image `127.0.0.1:3803/maigha-factory-08a5a131-6f87-435a-aa4e-bebb6cef9463:latest`, host port `3804`, running Yes, and times `2026-12-10T16:16:13.544Z`. Refresh staging kept that status. `GET` staging returned HTTP 200 with the same record. The staging application on `127.0.0.1:3804` returned HTTP 200 and Hello Maigha AI Factory. Approval showed current state `HUMAN_APPROVAL`, approval `approved`, and Continue deployment. Task and project history showed Staging deployment succeeded at `2026-12-10T16:16:13.552Z` and Registry push succeeded at `2026-12-10T16:15:45.476Z`. Task `No staging yet` showed `No staging deployment yet for No staging yet.` Deploying that task showed `Staging deployment requires human approval.` and kept the empty status. A missing task staging request returned HTTP 404 with `not_found`. Settings showed provider `mock`, model `mock-model`, and registry `127.0.0.1:3803`. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. Projects listed `Staging status check` and `Staging status empty`. The mobile layout at 390×844 showed Dashboard, Projects, Deployments with staging status, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 82 of 82, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/stagingDeployment.ts`
+  - `apps/dashboard/src/stagingDeployment.test.ts`
+  - `apps/dashboard/src/StagingDeploymentPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
