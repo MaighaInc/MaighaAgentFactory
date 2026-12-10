@@ -2080,4 +2080,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `24959aa`.
+
+## TASK 12.37 — Show the retry count for a selected workflow on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows the retry count for a selected project task workflow, including the current state, the retry limit, how many retries have been used, and whether the count is unused, in use, or at the limit. Advancing a workflow resets the retry count. Recovering a workflow also resets the retry count. A task without a workflow reports that a workflow must be created first. The retry count can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view the retry count.` before a task was selected. `Workflow retry count check unused` (`3b6bd31c-7e0a-4e86-ba9a-6e0a38b72eff`, task `dee51601-87f7-4eee-af7e-d71be3f011d7`, workflow `889021f7-b657-4a39-902d-b3f06112ee89`) showed state `TASK_CREATED`, retry count 0, retry limit 3, used `0 of 3`, and count status Unused. `Workflow retry count check once` (`e2ec563d-8999-4056-b353-6c6e3402bb11`, task `8a1be7fd-dfcf-4438-969d-fb87b62ce04a`, workflow `edcb3e45-5732-4d71-bb19-c2aede85e710`) showed retry count 1, used `1 of 3`, and count status In use. `Workflow retry count check twice` (`a7f1a269-331d-4036-8c45-679105d9a2e3`, task `fb26015e-30e4-4a18-9406-6849f459f3b1`, workflow `5d0ef899-640c-4151-9d1c-46dde4620f47`) showed retry count 2, used `2 of 3`, and count status In use. `Workflow retry count check limit` (`6e0b016f-2b82-400d-b3fd-12a7b8f50f3a`, task `4f96cc1e-b06e-4400-9a18-6c42828e07c1`, workflow `4f69ce32-cd07-43cc-8c9d-35a1e351135b`) showed retry count 3, used `3 of 3`, and count status At limit. `Workflow retry count check advanced` (`c57fd7e7-3431-440d-9a05-ced8a6e1a090`, task `973bda4d-ad78-4f12-9c87-c75ceab6ecb7`, workflow `3c3ff65f-46a3-4637-8813-c31cae657509`) showed state `ARCHITECTURE`, retry count 0, used `0 of 3`, and count status Unused. `Workflow retry count check recovered` (`d5ecdcb3-f4f8-47a5-a5ff-74d7c95b4875`, task `ca4c5422-152d-434d-8224-9acc24e7c88e`, workflow `b9a4fdc4-8f66-48e6-87c9-8e78034d074e`) showed retry count 0, used `0 of 3`, and count status Unused. `Workflow retry count check missing` showed `Create a workflow before viewing the retry count.`. `Workflow retry count check refresh` (`f784978b-b8c7-406e-9242-b958bdaf495b`, task `eb554c96-c8d3-4e7a-bb48-f381797dd614`, workflow `79f4dfb9-9b41-4603-9800-b109de86ed0e`) showed retry count 0, then retry count 1, used `1 of 3`, and count status In use after a retry and refresh. `GET /workflows/889021f7-b657-4a39-902d-b3f06112ee89` returned retryCount 0. `GET /workflows/5d0ef899-640c-4151-9d1c-46dde4620f47` returned retryCount 2. `GET /workflows/4f69ce32-cd07-43cc-8c9d-35a1e351135b` returned retryCount 3. Agents showed idle resource counts: Architect completed 103, Developer 62, QA 47, and DevOps 109. Projects listed isolated workspaces, and `GET /projects/ca7dc043-4ce6-48ea-adbd-8d2b44e20718/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with the retry count, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 190 of 190, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowRetryCount.ts`
+  - `apps/dashboard/src/workflowRetryCount.test.ts`
+  - `apps/dashboard/src/WorkflowRetryCountPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

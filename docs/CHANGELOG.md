@@ -104,6 +104,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Advanced a selected workflow from the Workflows page to the next state when that move is allowed.
 - Showed the stage start time for a selected workflow on the Workflows page, including how long the current stage has been running.
 - Showed whether a selected workflow requires human intervention on the Workflows page, including the reason when intervention is required.
+- Showed the retry count for a selected workflow on the Workflows page, including the retry limit and whether the count is unused, in use, or at the limit.
 
 ### Current limits
 
