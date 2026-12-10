@@ -26,7 +26,9 @@ Acceptance: a working dashboard displaying backend health.
 |---|---|---|
 | 1.1 | Create the Node.js backend health endpoint | Done |
 | 1.2 | Create the React dashboard shell | Done |
-| 1.3 | Connect the dashboard to backend health | Not started |
+| 1.3 | Connect the dashboard to backend health | Done |
+
+Milestone 1 acceptance passed: the dashboard displays backend health.
 
 Planned work: React dashboard, Node.js backend, REST API, health endpoint, basic navigation, dashboard connected to the backend.
 

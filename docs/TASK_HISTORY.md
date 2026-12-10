@@ -154,4 +154,26 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The dashboard dev server was stopped after verification.
+- Note: Committed as `TASK 1.2: Create the React dashboard shell` (`c2f36ff`). The dashboard dev server was stopped after verification.
+
+## TASK 1.3 — Connect the dashboard to backend health
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Connected the dashboard to `GET /health` through a Vite proxy at `/api/health`. The dashboard shows status, service, factory name, and check time, and it can refresh health.
+- Evidence: API tests passed 6 of 6. Dashboard health parser tests passed 2 of 2. Dashboard typecheck and build passed. `GET http://127.0.0.1:3801/api/health` returned HTTP 200. The browser displayed status `ok`, service `maigha-agent-factory`, and factory name `Maigha AI Agent Factory`. Refresh updated the checked-at time. With the API stopped, refresh showed `Backend health is unavailable. Health request failed with status 502.` After the API restarted, refresh restored status `ok`. Dashboard navigation still worked. Mobile layout had no horizontal overflow.
+- Files changed:
+  - `package.json`
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/tsconfig.json`
+  - `apps/dashboard/vite.config.ts`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/HealthPanel.tsx`
+  - `apps/dashboard/src/health.ts`
+  - `apps/dashboard/src/health.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Milestone 1 is complete.
+- Note: Not committed. Waiting for the requested commit. Verification servers were stopped afterward.

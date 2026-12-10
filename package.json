@@ -18,7 +18,8 @@
     "test": "tsx --test src/config.test.ts src/server.test.ts",
     "dev:dashboard": "npm run dev -w maigha-agent-factory-dashboard",
     "build:dashboard": "npm run build -w maigha-agent-factory-dashboard",
-    "typecheck:dashboard": "npm run typecheck -w maigha-agent-factory-dashboard"
+    "typecheck:dashboard": "npm run typecheck -w maigha-agent-factory-dashboard",
+    "test:dashboard": "npm run test -w maigha-agent-factory-dashboard"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

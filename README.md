@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The Node.js backend serves a health endpoint. The React dashboard shell is available and is not connected to the API yet.
+The dashboard displays backend health from the factory API.
 
 ## Current position
 
-Milestone 1 is in progress. The dashboard shell can be opened. Backend health is not displayed yet.
+Milestone 1 is complete. The dashboard shows backend health when both the API and dashboard are running.
 
 See:
 
@@ -39,17 +39,19 @@ curl http://127.0.0.1:3800/health
 
 ## Run the dashboard
 
+Start the API first, then in a second PowerShell window:
+
 ```powershell
 cd E:\MaiGit\MaighaAgentFactory
-npm install
 npm run typecheck:dashboard
+npm run test:dashboard
 npm run build:dashboard
 npm run dev:dashboard
 ```
 
 Open `http://127.0.0.1:3801`.
 
-The dashboard currently shows the operations shell and Dashboard navigation. It does not call the health endpoint yet.
+The dashboard requests `/api/health`, which the Vite server proxies to `http://127.0.0.1:3800/health`.
 
 Copy `.env.example` to `.env` only when local overrides are needed. Do not commit `.env`.
 
@@ -60,7 +62,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 1.2: Create the React dashboard shell
+TASK 1.3: Connect the dashboard to backend health
 
-Add the Vite React dashboard, Tailwind styling, and Dashboard navigation.
+Display API health on the dashboard, including refresh, unavailable, and recovery states.
 ```

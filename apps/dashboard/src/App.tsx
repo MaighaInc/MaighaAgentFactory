@@ -1,3 +1,5 @@
+import { HealthPanel } from "./HealthPanel";
+
 const navigation = [{ id: "dashboard", label: "Dashboard" }] as const;
 
 export function App() {
@@ -35,8 +37,9 @@ export function App() {
         <main id="dashboard" className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white p-4 sm:p-6">
           <h2 className="text-lg font-semibold">Dashboard</h2>
           <p className="mt-2 text-sm leading-6 text-stone-600">
-            The dashboard shell is ready. Backend health will appear here after the dashboard is connected to the API.
+            Current backend health from the factory API.
           </p>
+          <HealthPanel />
         </main>
       </div>
     </div>
