@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { AgentRunResult } from "../agents/architect.js";
 import { isWorkflowState, type WorkflowState } from "../workflow/states.js";
+import { decideWorkflowRetry } from "../workflow/retries.js";
 import type { CreateTaskInput, TaskStatus } from "./task-validation.js";
 import type { CreateProjectInput } from "./validation.js";
 
@@ -59,6 +60,8 @@ export interface WorkflowRecord {
   projectId: string;
   taskId: string;
   state: WorkflowState;
+  retryCount: number;
+  humanInterventionRequired: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -68,6 +71,8 @@ interface WorkflowRow {
   project_id: string;
   task_id: string;
   state: string;
+  retry_count: number;
+  human_intervention_required: number;
   created_at: string;
   updated_at: string;
 }
@@ -97,6 +102,7 @@ export interface ProjectStore {
   getWorkflowForTask(taskId: string): WorkflowRecord | undefined;
   getWorkflow(id: string): WorkflowRecord | undefined;
   updateWorkflowState(id: string, state: WorkflowState): WorkflowRecord | undefined;
+  recordWorkflowRetry(id: string): { workflow: WorkflowRecord; allowed: boolean } | undefined;
   close(): void;
 }
 
@@ -106,6 +112,8 @@ function mapWorkflow(row: WorkflowRow): WorkflowRecord {
     projectId: row.project_id,
     taskId: row.task_id,
     state: isWorkflowState(row.state) ? row.state : "TASK_CREATED",
+    retryCount: row.retry_count ?? 0,
+    humanInterventionRequired: row.human_intervention_required === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -187,6 +195,8 @@ export function openProjectStore(databasePath: string): ProjectStore {
       project_id TEXT NOT NULL,
       task_id TEXT NOT NULL UNIQUE,
       state TEXT NOT NULL,
+      retry_count INTEGER NOT NULL DEFAULT 0,
+      human_intervention_required INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -241,23 +251,36 @@ export function openProjectStore(databasePath: string): ProjectStore {
     FROM agent_runs
     WHERE id = ?
   `);
+  const workflowColumns = database.prepare("PRAGMA table_info(workflows)").all() as Array<{ name: string }>;
+  if (!workflowColumns.some((column) => column.name === "retry_count")) {
+    database.exec("ALTER TABLE workflows ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!workflowColumns.some((column) => column.name === "human_intervention_required")) {
+    database.exec("ALTER TABLE workflows ADD COLUMN human_intervention_required INTEGER NOT NULL DEFAULT 0");
+  }
+
   const insertWorkflow = database.prepare(`
-    INSERT INTO workflows (id, project_id, task_id, state, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO workflows (id, project_id, task_id, state, retry_count, human_intervention_required, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const selectWorkflowForTask = database.prepare(`
-    SELECT id, project_id, task_id, state, created_at, updated_at
+    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, created_at, updated_at
     FROM workflows
     WHERE task_id = ?
   `);
   const selectWorkflow = database.prepare(`
-    SELECT id, project_id, task_id, state, created_at, updated_at
+    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, created_at, updated_at
     FROM workflows
     WHERE id = ?
   `);
   const updateWorkflow = database.prepare(`
     UPDATE workflows
-    SET state = ?, updated_at = ?
+    SET state = ?, retry_count = 0, human_intervention_required = 0, updated_at = ?
+    WHERE id = ?
+  `);
+  const updateWorkflowRetry = database.prepare(`
+    UPDATE workflows
+    SET retry_count = ?, human_intervention_required = ?, updated_at = ?
     WHERE id = ?
   `);
 
@@ -386,6 +409,8 @@ export function openProjectStore(databasePath: string): ProjectStore {
         projectId,
         taskId,
         state: "TASK_CREATED",
+        retryCount: 0,
+        humanInterventionRequired: false,
         createdAt: now,
         updatedAt: now,
       };
@@ -394,6 +419,8 @@ export function openProjectStore(databasePath: string): ProjectStore {
         workflow.projectId,
         workflow.taskId,
         workflow.state,
+        workflow.retryCount,
+        0,
         workflow.createdAt,
         workflow.updatedAt,
       );
@@ -416,6 +443,22 @@ export function openProjectStore(databasePath: string): ProjectStore {
       updateWorkflow.run(state, new Date().toISOString(), id);
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? mapWorkflow(updated) : undefined;
+    },
+    recordWorkflowRetry(id: string): { workflow: WorkflowRecord; allowed: boolean } | undefined {
+      const existing = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
+      if (!existing) {
+        return undefined;
+      }
+
+      const decision = decideWorkflowRetry(existing.retry_count ?? 0);
+      updateWorkflowRetry.run(
+        decision.retryCount,
+        decision.humanInterventionRequired ? 1 : 0,
+        new Date().toISOString(),
+        id,
+      );
+      const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
+      return updated ? { workflow: mapWorkflow(updated), allowed: decision.allowed } : undefined;
     },
     close(): void {
       database.close();

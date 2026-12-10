@@ -1600,6 +1600,75 @@ test("POST docker start requires a successful image build", async () => {
   });
 });
 
+test("POST workflow retry allows three retries and then requires human intervention", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as { id: string; retryCount: number };
+
+    assert.equal(created.retryCount, 0);
+
+    const retryCounts: number[] = [];
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const retryResponse = await fetch(`${baseUrl}/workflows/${created.id}/retry`, { method: "POST" });
+      const retried = (await retryResponse.json()) as {
+        state: string;
+        retryCount: number;
+        humanInterventionRequired: boolean;
+      };
+      assert.equal(retryResponse.status, 200);
+      assert.equal(retried.state, "TASK_CREATED");
+      assert.equal(retried.humanInterventionRequired, false);
+      retryCounts.push(retried.retryCount);
+    }
+    assert.deepEqual(retryCounts, [1, 2, 3]);
+
+    const blockedResponse = await fetch(`${baseUrl}/workflows/${created.id}/retry`, { method: "POST" });
+    const blocked = (await blockedResponse.json()) as {
+      error: string;
+      workflow: { retryCount: number; humanInterventionRequired: boolean; state: string };
+    };
+    assert.equal(blockedResponse.status, 409);
+    assert.equal(blocked.error, "retry_limit_reached");
+    assert.equal(blocked.workflow.retryCount, 3);
+    assert.equal(blocked.workflow.humanInterventionRequired, true);
+    assert.equal(blocked.workflow.state, "TASK_CREATED");
+
+    const advancedResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
+    const advanced = (await advancedResponse.json()) as {
+      state: string;
+      retryCount: number;
+      humanInterventionRequired: boolean;
+    };
+    assert.equal(advancedResponse.status, 200);
+    assert.equal(advanced.state, "ARCHITECTURE");
+    assert.equal(advanced.retryCount, 0);
+    assert.equal(advanced.humanInterventionRequired, false);
+  });
+});
+
+test("POST workflow retry returns 404 for a missing workflow", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/workflows/missing-workflow/retry`, { method: "POST" });
+    const body = (await response.json()) as { error: string };
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
+  });
+});
+
 test("POST workflow advance follows the next-state dependency", async () => {
   await withServer(async (baseUrl) => {
     const projectResponse = await fetch(`${baseUrl}/projects`, {

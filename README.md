@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 7 is in progress. The Architect, Developer, QA, and DevOps agents are registered as workflow participants, a project task can store workflow state, and a workflow can advance only to the next state. Workflow retries have not started.
+Milestone 7 is in progress. The Architect, Developer, QA, and DevOps agents are registered as workflow participants, a project task can store workflow state, a workflow can advance only to the next state, and a stage can be retried up to three times. Workflow timeouts have not started.
 
 See:
 
@@ -207,6 +207,14 @@ curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/advance
 
 Each stage depends on the previous state. A skipped state returns `dependency_not_met`.
 
+Retry the current workflow stage:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/retry
+```
+
+A workflow allows three retries. A further retry returns `retry_limit_reached` and requests human intervention. Advancing to the next state resets the retry count.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -234,7 +242,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 7.3: Add workflow dependencies
+TASK 7.4: Add workflow retries
 
-Allow a workflow to advance only to the next state.
+Record workflow retries, allow three retries, and then request human intervention.
 ```

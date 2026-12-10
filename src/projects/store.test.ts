@@ -142,6 +142,8 @@ test("workflow store persists TASK_CREATED across reopen", () => {
     const repeated = first.createWorkflow(project.id, task?.id ?? "");
     assert.equal(created?.created, true);
     assert.equal(created?.workflow.state, "TASK_CREATED");
+    assert.equal(created?.workflow.retryCount, 0);
+    assert.equal(created?.workflow.humanInterventionRequired, false);
     assert.equal(repeated?.created, false);
     assert.equal(repeated?.workflow.id, created?.workflow.id);
     first.close();

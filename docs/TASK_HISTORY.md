@@ -667,4 +667,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 7.3: Add workflow dependencies` (`9f93e1d`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 7.4 — Add workflow retries
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added workflow retries for the current stage. `POST /workflows/:id/retry` increments the retry count and keeps the current state. Three retries are allowed. A further retry returns `retry_limit_reached` and sets human intervention required. Advancing to the next state resets the retry count. Workflow timeouts are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 106 of 106 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. A new workflow `fb8ce198-c316-47c4-8bf6-e1f03d1a5eef` started with retryCount 0 and humanInterventionRequired false. Three retries returned HTTP 200 with retry counts 1, 2, and 3, state `TASK_CREATED`, and humanInterventionRequired false. A fourth retry returned HTTP 409 with `retry_limit_reached`, retryCount 3, humanInterventionRequired true, and state `TASK_CREATED`. `GET /workflows/:id` returned the same retry count, intervention flag, and state. Advancing returned HTTP 200 with state `ARCHITECTURE`, retryCount 0, and humanInterventionRequired false. A missing workflow returned HTTP 404. `GET /health` still returned status `ok`.
+- Files changed:
+  - `package.json`
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/workflow/retries.ts`
+  - `src/workflow/retries.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

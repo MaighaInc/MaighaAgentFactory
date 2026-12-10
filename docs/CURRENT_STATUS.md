@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 7 — Full agent orchestration |
-| Last completed task | 7.3 — Add workflow dependencies |
-| Next task | 7.4 — Add workflow retries |
+| Last completed task | 7.4 — Add workflow retries |
+| Next task | 7.5 — Add workflow timeouts |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -20,7 +20,7 @@ Last updated: 2026-12-10
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id` |
-| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance` |
+| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
@@ -35,7 +35,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 7.3 workflow dependencies |
+| Uncommitted work | TASK 7.4 workflow retries |
 
 ## Completed
 
@@ -73,6 +73,7 @@ Last updated: 2026-12-10
 - TASK 7.1 registers the Architect, Developer, QA, and DevOps agents as workflow participants.
 - TASK 7.2 creates and stores workflow state for a project task, starting at `TASK_CREATED`.
 - TASK 7.3 allows a workflow to advance only to the next state, so each stage depends on the previous one.
+- TASK 7.4 records workflow retries, allows three retries, and then requests human intervention.
 
 ## In progress
 
@@ -80,11 +81,11 @@ None.
 
 ## Next
 
-TASK 7.4 will add workflow retries. It starts only after confirmation.
+TASK 7.5 will add workflow timeouts. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 7.3: Add workflow dependencies`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 7.4: Add workflow retries`.
 
 ## Environment recorded on 2026-12-10
 
@@ -125,15 +126,15 @@ npm run build
 npm start
 ```
 
-Advance a workflow only to the next state:
+Retry the current workflow stage:
 
 ```powershell
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workflow
-curl http://127.0.0.1:3800/workflows/WORKFLOW_ID/dependencies
-curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/advance
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/retry
+curl http://127.0.0.1:3800/workflows/WORKFLOW_ID
 ```
 
-Each stage depends on the previous state. A skipped state returns `dependency_not_met`.
+A workflow allows three retries. A further retry returns `retry_limit_reached` and requests human intervention. Advancing to the next state resets the retry count.
 
 In a second PowerShell window:
 

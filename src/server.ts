@@ -186,6 +186,25 @@ async function handleRequest(
       return;
     }
 
+    const workflowRetryMatch = /^\/workflows\/([^/]+)\/retry$/.exec(url.pathname);
+    if (method === "POST" && workflowRetryMatch?.[1]) {
+      const recorded = projects.recordWorkflowRetry(decodeURIComponent(workflowRetryMatch[1]));
+      if (!recorded) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      if (!recorded.allowed) {
+        sendJson(response, 409, {
+          error: "retry_limit_reached",
+          message: "The workflow retry limit is reached. Human intervention is required.",
+          workflow: recorded.workflow,
+        });
+        return;
+      }
+      sendJson(response, 200, recorded.workflow);
+      return;
+    }
+
     const workflowByIdMatch = /^\/workflows\/([^/]+)$/.exec(url.pathname);
     if (method === "GET" && workflowByIdMatch?.[1]) {
       const workflow = projects.getWorkflow(decodeURIComponent(workflowByIdMatch[1]));
