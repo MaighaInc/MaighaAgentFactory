@@ -31,6 +31,10 @@ export interface AgentRunResult {
   outputArtifacts: AgentArtifact[];
   architecture: ArchitectureDocument | null;
   files?: AgentArtifact[];
+  testPlan?: {
+    summary: string;
+    cases: Array<{ id: string; name: string; check: string; expected: string }>;
+  } | null;
   errors: string[];
   durationMs: number;
   modelUsage: { provider: string; model: string } | null;

@@ -403,4 +403,24 @@
   - `docs/TASK_HISTORY.md`
   - `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`
 - Milestone 4 is complete.
+- Note: Committed as `ae9732c`. The commit message used the previous task title, `TASK 4.3: Integrate Git for generated project workspaces`, and the TASK 4.4 description. The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 5.1 — Create the QA Agent
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added the QA Agent. It reads the latest successful Developer Agent output and architecture for a task, creates a test plan, and stores that output. Test execution is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 54 of 54 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. After generating the Hello World application, `POST` to the QA endpoint returned HTTP 200 with agent `qa`, status `succeeded`, stored run `6579635c-5906-41af-b94a-349e6e8e1d5f`, and artifacts `test-plan.json` and `test-plan.md`. The plan summary was `Verify the generated Hello World application displays Hello Maigha AI Factory.` It included cases `QA-1` and `QA-2`, and `QA-2` expected the response to display Hello Maigha AI Factory. The stored QA run was retrievable, and `GET` QA listed that run. A task without generated files returned HTTP 409 with `development_required`. A missing task returned HTTP 404. `GET /health` still returned status `ok`. The run used the mock provider.
+- Files changed:
+  - `package.json`
+  - `src/agents/architect.ts`
+  - `src/agents/qa.ts`
+  - `src/agents/qa.test.ts`
+  - `src/llm/mock-provider.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

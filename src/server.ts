@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { runArchitectAgent } from "./agents/architect.js";
 import { runDeveloperAgent } from "./agents/developer.js";
+import { runQaAgent } from "./agents/qa.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
 import { createLlmProvider, describeLlmStatus } from "./llm/create-provider.js";
@@ -251,6 +252,57 @@ async function handleRequest(
       const git = commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
       sendJson(response, 200, { ...stored, workspacePath, git });
       return;
+    }
+
+    const qaMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/qa$/.exec(url.pathname);
+    if (qaMatch?.[1] && qaMatch[2]) {
+      const projectId = decodeURIComponent(qaMatch[1]);
+      const taskId = decodeURIComponent(qaMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, {
+          runs: projects.listAgentRuns(taskId).filter((run) => run.agentId === "qa"),
+        });
+        return;
+      }
+
+      if (method === "POST") {
+        const runs = projects.listAgentRuns(taskId);
+        const architectureRun = [...runs]
+          .reverse()
+          .find((run) => run.agentId === "architect" && run.status === "succeeded" && run.result.architecture);
+        const developerRun = [...runs]
+          .reverse()
+          .find((run) => run.agentId === "developer" && run.status === "succeeded");
+        const files = developerRun?.result.files ?? developerRun?.result.outputArtifacts ?? [];
+        if (!architectureRun?.result.architecture || !developerRun || files.length === 0) {
+          sendJson(response, 409, {
+            error: "development_required",
+            message: "A successful Developer Agent run is required.",
+          });
+          return;
+        }
+
+        const result = await runQaAgent(createLlmProvider(config), {
+          projectId: project.id,
+          taskId: task.id,
+          taskTitle: task.title,
+          taskDescription: task.description,
+          architectureRunId: architectureRun.id,
+          developerRunId: developerRun.id,
+          architecture: architectureRun.result.architecture,
+          files,
+        });
+        const stored = projects.saveAgentRun(project.id, task.id, result);
+        sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
+        return;
+      }
     }
 
     const workspaceMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/workspace$/.exec(url.pathname);

@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 4 is complete. The Developer Agent generates a Hello World application, saves it into an isolated workspace, commits it on `feature/generated-application`, and can run it to confirm it displays Hello Maigha AI Factory.
+Milestone 5 is in progress. The QA Agent reads generated application files and stores a test plan for the task.
 
 See:
 
@@ -89,6 +89,15 @@ curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/run
 
 The run starts the generated application on `127.0.0.1:3802`, or on `GENERATED_APP_PORT` when that value is set, checks the response, and stops the process.
 
+Create a QA test plan after the Developer Agent has generated files:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa
+```
+
+The response includes the stored run id, test cases, `test-plan.json`, and `test-plan.md`.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -116,7 +125,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 4.4: Run the generated Hello World application
+TASK 5.1: Create the QA Agent
 
-Start the generated application, confirm it displays Hello Maigha AI Factory, and stop it.
+Add the QA Agent, store a test plan for generated application files, and expose the plan through the API.
 ```

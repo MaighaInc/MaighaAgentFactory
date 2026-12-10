@@ -6,14 +6,15 @@ Last updated: 2026-12-10
 
 | Item | Value |
 |---|---|
-| Milestone | 4 — Developer Agent |
-| Last completed task | 4.4 — Run the generated Hello World application |
-| Next task | 5.1 — Create the QA Agent |
+| Milestone | 5 — QA Agent |
+| Last completed task | 5.1 — Create the QA Agent |
+| Next task | 5.2 — Execute the QA test plan |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
 | Milestone 3 complete | Yes |
 | Milestone 4 complete | Yes |
+| Milestone 5 complete | No |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802` |
 | Health endpoint | `GET /health` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
@@ -22,13 +23,14 @@ Last updated: 2026-12-10
 | LLM API | `GET /llm/status`, `POST /llm/complete` |
 | Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
 | Developer API | `POST /projects/:id/tasks/:taskId/developer`, `GET /projects/:id/tasks/:taskId/workspace`, `POST /projects/:id/tasks/:taskId/run` |
+| QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application` |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 4.4 generated Hello World application run |
+| Uncommitted work | TASK 5.1 QA Agent and stored test plans |
 
 ## Completed
 
@@ -52,6 +54,7 @@ Last updated: 2026-12-10
 - TASK 4.2 saves generated code into an isolated workspace for each project task.
 - TASK 4.3 initializes Git in each generated workspace and commits the generated source on a feature branch.
 - TASK 4.4 runs the generated Hello World application and checks that it displays Hello Maigha AI Factory.
+- TASK 5.1 created the QA Agent, which reads generated files and stores a test plan.
 
 ## In progress
 
@@ -59,11 +62,11 @@ None.
 
 ## Next
 
-TASK 5.1 will create the QA Agent. It starts only after confirmation.
+TASK 5.2 will execute the stored QA test plan against the generated application. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 4.4: Run the generated Hello World application`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 5.1: Create the QA Agent`.
 
 ## Environment recorded on 2026-12-10
 
@@ -104,14 +107,13 @@ npm run build
 npm start
 ```
 
-Submit a requirement, generate the application, then run it:
+Submit a requirement, generate the application, then create a QA test plan:
 
 ```powershell
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/developer
-curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/run
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa
 ```
-
-The generated application listens on `127.0.0.1:3802` during the run and is stopped afterward.
 
 In a second PowerShell window:
 

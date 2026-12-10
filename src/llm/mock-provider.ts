@@ -17,6 +17,9 @@ export function createMockProvider(model: string): LlmProvider {
       const developerRequest = request.messages.some(
         (message) => message.role === "system" && message.content.includes("You are the Developer Agent"),
       );
+      const qaRequest = request.messages.some(
+        (message) => message.role === "system" && message.content.includes("You are the QA Agent"),
+      );
 
       let text = `Mock completion for: ${lastUser.content}`;
       if (architectRequest) {
@@ -26,6 +29,24 @@ export function createMockProvider(model: string): LlmProvider {
           acceptanceCriteria: [
             "The design covers the submitted requirement.",
             "The acceptance criteria can be checked after implementation.",
+          ],
+        });
+      } else if (qaRequest) {
+        text = JSON.stringify({
+          summary: "Verify the generated Hello World application displays Hello Maigha AI Factory.",
+          cases: [
+            {
+              id: "QA-1",
+              name: "Generated package can start",
+              check: "Confirm package.json defines a start script that runs server.js.",
+              expected: "package.json includes node server.js.",
+            },
+            {
+              id: "QA-2",
+              name: "Greeting is displayed",
+              check: "Start the generated application and request the home page.",
+              expected: "The response displays Hello Maigha AI Factory.",
+            },
           ],
         });
       } else if (developerRequest) {
