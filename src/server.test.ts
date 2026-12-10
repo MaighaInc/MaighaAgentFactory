@@ -38,6 +38,14 @@ async function freePort(): Promise<number> {
   return address.port;
 }
 
+async function removeWorkflowContainers(taskId: string): Promise<void> {
+  await removeWorkspaceContainer(composeContainerNameFor(taskId));
+  await removeWorkspaceContainer(containerNameFor(taskId));
+  await removeWorkspaceImage(`${composeProjectNameFor(taskId)}-app`);
+  await removeWorkspaceImage(`${composeProjectNameFor(taskId)}-app:latest`);
+  await removeWorkspaceImage(`maigha-factory-${taskId.toLowerCase()}:latest`);
+}
+
 async function withServer(
   run: (baseUrl: string, workspaceRoot: string) => Promise<void>,
   workflowTimeoutMs = "300000",
@@ -1598,6 +1606,10 @@ test("GET deployment history records registry, staging, and verification events"
     }
     if (verificationName !== "") {
       await removeWorkspaceContainer(verificationName);
+      await removeWorkspaceContainer(verificationName.replace("maigha-factory-", "maigha-compose-"));
+      await removeWorkspaceImage(`${verificationName.replace("maigha-factory-", "maigha-compose-")}-app`);
+      await removeWorkspaceContainer(verificationName.replace("maigha-factory-", "maigha-compose-"));
+      await removeWorkspaceImage(`${verificationName.replace("maigha-factory-", "maigha-compose-")}-app`);
     }
     if (imageTag !== "") {
       await removeWorkspaceImage(imageTag);
@@ -1706,6 +1718,10 @@ test("POST staging verification confirms the deployed application is healthy", a
     } finally {
       await removeStagingContainer(stagingName);
       await removeWorkspaceContainer(verificationName);
+      await removeWorkspaceContainer(verificationName.replace("maigha-factory-", "maigha-compose-"));
+      await removeWorkspaceImage(`${verificationName.replace("maigha-factory-", "maigha-compose-")}-app`);
+      await removeWorkspaceContainer(composeContainerNameFor(submitted.task.id));
+      await removeWorkspaceImage(`${composeProjectNameFor(submitted.task.id)}-app`);
       await removeWorkspaceImage(imageTag);
     }
   }, "300000", { STAGING_APP_PORT: String(stagingPort) });
@@ -1814,6 +1830,10 @@ test("POST staging deployment starts the approved application on the staging por
     } finally {
       await removeStagingContainer(stagingName);
       await removeWorkspaceContainer(verificationName);
+      await removeWorkspaceContainer(verificationName.replace("maigha-factory-", "maigha-compose-"));
+      await removeWorkspaceImage(`${verificationName.replace("maigha-factory-", "maigha-compose-")}-app`);
+      await removeWorkspaceContainer(composeContainerNameFor(submitted.task.id));
+      await removeWorkspaceImage(`${composeProjectNameFor(submitted.task.id)}-app`);
       await removeWorkspaceImage(imageTag);
     }
   }, "300000", { STAGING_APP_PORT: String(stagingPort) });
@@ -1861,6 +1881,10 @@ test("POST staging deployment stays blocked after a rejection", async () => {
       assert.equal(body.error, "approval_required");
     } finally {
       await removeWorkspaceContainer(verificationName);
+      await removeWorkspaceContainer(verificationName.replace("maigha-factory-", "maigha-compose-"));
+      await removeWorkspaceImage(`${verificationName.replace("maigha-factory-", "maigha-compose-")}-app`);
+      await removeWorkspaceContainer(composeContainerNameFor(submitted.task.id));
+      await removeWorkspaceImage(`${composeProjectNameFor(submitted.task.id)}-app`);
       await removeWorkspaceImage(imageTag);
     }
   });
@@ -2629,10 +2653,8 @@ test("agent performance metrics summarize runs across projects", async () => {
     const missingTask = await fetch(`${baseUrl}/projects/${first.projectId}/tasks/missing-task/performance`);
     assert.equal(missingTask.status, 404);
 
-    await removeWorkspaceContainer(containerNameFor(first.taskId));
-    await removeWorkspaceContainer(containerNameFor(second.taskId));
-    await removeWorkspaceImage(`maigha-factory-${first.taskId.toLowerCase()}:latest`);
-    await removeWorkspaceImage(`maigha-factory-${second.taskId.toLowerCase()}:latest`);
+    await removeWorkflowContainers(first.taskId);
+    await removeWorkflowContainers(second.taskId);
   });
 });
 
@@ -2829,10 +2851,8 @@ test("workflow execution respects the concurrent workflow limit", async () => {
       assert.equal(processed.processed[0]?.workflowId, second.workflowId);
       assert.equal(processed.processed[0]?.status, "completed");
 
-      await removeWorkspaceContainer(containerNameFor(first.taskId));
-      await removeWorkspaceContainer(containerNameFor(second.taskId));
-      await removeWorkspaceImage(`maigha-factory-${first.taskId.toLowerCase()}:latest`);
-      await removeWorkspaceImage(`maigha-factory-${second.taskId.toLowerCase()}:latest`);
+      await removeWorkflowContainers(first.taskId);
+      await removeWorkflowContainers(second.taskId);
     },
     "300000",
     { MAX_CONCURRENT_WORKFLOWS: "1" },
@@ -2977,10 +2997,8 @@ test("POST workflow queue runs queued workflows in submission order", async () =
     assert.equal(idleProcessResponse.status, 200);
     assert.equal(idleProcess.processed.length, 0);
 
-    await removeWorkspaceContainer(containerNameFor(first.taskId));
-    await removeWorkspaceContainer(containerNameFor(second.taskId));
-    await removeWorkspaceImage(`maigha-factory-${first.taskId.toLowerCase()}:latest`);
-    await removeWorkspaceImage(`maigha-factory-${second.taskId.toLowerCase()}:latest`);
+    await removeWorkflowContainers(first.taskId);
+    await removeWorkflowContainers(second.taskId);
   });
 });
 
@@ -3087,10 +3105,8 @@ test("GET agent resources tracks allocations while workflows run", async () => {
     assert.equal(after.agents.every((agent) => agent.status === "idle" && agent.activeCount === 0), true);
     assert.equal(after.agents.every((agent) => agent.completedCount > 0), true);
 
-    await removeWorkspaceContainer(containerNameFor(first.taskId));
-    await removeWorkspaceContainer(containerNameFor(second.taskId));
-    await removeWorkspaceImage(`maigha-factory-${first.taskId.toLowerCase()}:latest`);
-    await removeWorkspaceImage(`maigha-factory-${second.taskId.toLowerCase()}:latest`);
+    await removeWorkflowContainers(first.taskId);
+    await removeWorkflowContainers(second.taskId);
   });
 });
 
@@ -3191,13 +3207,13 @@ test("POST workflows execute runs workflows for multiple projects in parallel", 
       assert.equal(typeof secondPort, "number");
       assert.notEqual(firstPort, secondPort);
 
-      const firstInspect = execFileSync("docker", ["inspect", containerNameFor(first.taskId), "--format", "{{.State.Running}}"], {
+      const firstInspect = execFileSync("docker", ["inspect", composeContainerNameFor(first.taskId), "--format", "{{.State.Running}}"], {
         encoding: "utf8",
         windowsHide: true,
       });
       const secondInspect = execFileSync(
         "docker",
-        ["inspect", containerNameFor(second.taskId), "--format", "{{.State.Running}}"],
+        ["inspect", composeContainerNameFor(second.taskId), "--format", "{{.State.Running}}"],
         { encoding: "utf8", windowsHide: true },
       );
       assert.equal(firstInspect.trim(), "true");
@@ -3238,10 +3254,8 @@ test("POST workflows execute runs workflows for multiple projects in parallel", 
       assert.equal(running.workflowIds.includes(first.workflowId), false);
       assert.equal(running.workflowIds.includes(second.workflowId), false);
     } finally {
-      await removeWorkspaceContainer(containerNameFor(first.taskId));
-      await removeWorkspaceContainer(containerNameFor(second.taskId));
-      await removeWorkspaceImage(`maigha-factory-${first.taskId.toLowerCase()}:latest`);
-      await removeWorkspaceImage(`maigha-factory-${second.taskId.toLowerCase()}:latest`);
+      await removeWorkflowContainers(first.taskId);
+      await removeWorkflowContainers(second.taskId);
     }
   });
 });
@@ -3309,20 +3323,49 @@ test("POST workflow execute runs the software development workflow through appro
       assert.equal(completed.workflow.state, "COMPLETED");
       assert.equal(completed.workflow.approvalStatus, "approved");
 
+      const composeRunsResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/docker/compose/start`);
+      const composeRuns = (await composeRunsResponse.json()) as {
+        runs: Array<{
+          agentId: string;
+          result: { dockerComposeStart?: { containerName: string; running: boolean; greetingFound: boolean } };
+        }>;
+      };
+      assert.equal(composeRunsResponse.status, 200);
+      assert.equal(composeRuns.runs.some((run) => run.agentId === "docker-compose-start"), true);
+      assert.equal(
+        composeRuns.runs.some((run) => run.result.dockerComposeStart?.containerName === composeContainerNameFor(task.id)),
+        true,
+      );
+      assert.equal(composeRuns.runs.some((run) => run.result.dockerComposeStart?.running === true), true);
+
       const healthRuns = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/docker/health`);
       const health = (await healthRuns.json()) as {
-        runs: Array<{ result: { dockerHealth?: { greetingFound: boolean; healthy: boolean } } }>;
+        runs: Array<{ result: { dockerHealth?: { greetingFound: boolean; healthy: boolean; containerName: string } } }>;
       };
       assert.equal(health.runs.some((run) => run.result.dockerHealth?.greetingFound === true), true);
       assert.equal(health.runs.some((run) => run.result.dockerHealth?.healthy === true), true);
+      assert.equal(
+        health.runs.some((run) => run.result.dockerHealth?.containerName === composeContainerNameFor(task.id)),
+        true,
+      );
+
+      const logRunsResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/docker/logs`);
+      const logRuns = (await logRunsResponse.json()) as {
+        runs: Array<{ result: { dockerLogs?: { containerName: string; startupFound: boolean } } }>;
+      };
+      assert.equal(logRunsResponse.status, 200);
+      assert.equal(
+        logRuns.runs.some((run) => run.result.dockerLogs?.containerName === composeContainerNameFor(task.id)),
+        true,
+      );
+      assert.equal(logRuns.runs.some((run) => run.result.dockerLogs?.startupFound === true), true);
 
       const historyResponse = await fetch(`${baseUrl}/workflows/${created.id}/history`);
       const history = (await historyResponse.json()) as { events: Array<{ event: string; toState: string }> };
       assert.equal(history.events.some((event) => event.event === "approval_requested"), true);
       assert.equal(history.events.some((event) => event.toState === "COMPLETED"), true);
     } finally {
-      await removeWorkspaceContainer(containerNameFor(task.id));
-      await removeWorkspaceImage(`maigha-factory-${task.id.toLowerCase()}:latest`);
+      await removeWorkflowContainers(task.id);
     }
   });
 });

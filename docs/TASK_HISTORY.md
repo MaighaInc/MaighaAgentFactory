@@ -1597,4 +1597,25 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `da85800`.
+
+## TASK 12.13 — Start generated workflow containers with Docker Compose
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Workflow container verification now starts the generated application with Docker Compose when `docker-compose.yml` is present. The Compose container is published on `127.0.0.1`, and health checks and log capture use that Compose container. The Docker CLI start path remains available when a Compose file is absent, and the explicit Docker CLI start endpoint remains available.
+- Evidence: Project `Compose workflow check` (`fff152e1-1ce2-46a3-916c-05191d838420`, task `78b6e5f9-c287-4279-8b24-61c6ac033791`, workflow `14ec03b7-5736-44cf-a21a-711050158340`) executed to `HUMAN_APPROVAL` with status `waiting_for_approval`. Container `maigha-compose-78b6e5f9-c287-4279-8b24-61c6ac033791` was running and published on `127.0.0.1:3802`. The Compose start recorded container `maigha-compose-78b6e5f9-c287-4279-8b24-61c6ac033791`, running `true`, host port `3802`, greeting found `true`, and HTTP 200. Health recorded the same container, healthy, greeting found, HTTP 200, host port `3802`, and running. Logs recorded the same container, startup found, and `Hello Maigha AI Factory listening on 3802`. A request to the published application returned HTTP 200 with Hello Maigha AI Factory. After approval, execution returned status `completed` and state `COMPLETED`. `deployment-report.md` recorded container `maigha-compose-78b6e5f9-c287-4279-8b24-61c6ac033791`, image `maigha-factory-78b6e5f9-c287-4279-8b24-61c6ac033791:latest`, host port `3802`, and `Running: Yes`. A missing workflow returned HTTP 404 with `not_found`. Project `Compose workflow without image` (`e9b20f43-9b1a-4887-9a96-2e3bbfdf6384`, task `f3ea340d-b9f5-4eb5-ae54-4347382020d9`) also executed to `HUMAN_APPROVAL` and started Compose container `maigha-compose-f3ea340d-b9f5-4eb5-ae54-4347382020d9`. The Docker page showed latest image status `succeeded`, recorded `2026-12-10T12:18:19.600Z`, image tag `maigha-factory-78b6e5f9-c287-4279-8b24-61c6ac033791:latest`, and image id `sha256:7c95cc85637a4f2c32b6845980287e91e3aed76703423dc4626f1a9a2b0e4d7c`. Container health showed succeeded, Healthy, recorded `2026-12-10T12:18:21.621Z`, container `maigha-compose-78b6e5f9-c287-4279-8b24-61c6ac033791`, host port `3802`, running Yes, HTTP 200, and greeting found Yes. Container logs showed succeeded, recorded `2026-12-10T12:18:21.756Z`, the same Compose container, startup found Yes, and `Hello Maigha AI Factory listening on 3802`. The Workflows page showed current state `COMPLETED`, progress `100%`, and approval `approved`. Dashboard health returned status `ok`, and Settings showed the mock provider. The mobile layout at 390×844 showed Settings, Docker, Workflows, and Dashboard without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 67 of 67, and the dashboard build passed.
+- Files changed:
+  - `src/workflow/stages.ts`
+  - `src/projects/docker-health.ts`
+  - `src/projects/docker-logs.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/TECHNOLOGY_DECISIONS.md`
+  - `docs/WORKFLOW_DESIGN.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

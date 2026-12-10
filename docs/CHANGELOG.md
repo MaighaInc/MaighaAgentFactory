@@ -80,10 +80,11 @@ The first documented platform version. It accepts a plain-English requirement an
 - Wrote named QA documents `test-plan.md`, `test-report.json`, and `defect-report.md`.
 - Wrote named DevOps documents `docker-build-report.json` and `deployment-report.md`.
 - Introduced LangGraph.js for workflow orchestration. Execution routes stage nodes through a state graph while keeping the existing workflow behavior.
+- Started generated workflow containers with Docker Compose when `docker-compose.yml` is present.
 
 ### Current limits
 
 - LangGraph.js orchestrates workflow execution. Workflow state, approval, retries, and recovery remain owned by the factory workflow engine.
-- The workflow starts containers through the Docker CLI. A generated application can also be started with Docker Compose from its `docker-compose.yml`.
+- Workflow container verification starts the generated application with Docker Compose when `docker-compose.yml` is present. The Docker CLI start path remains available for an explicit container start.
 - A real model call needs `LLM_API_KEY`. The mock provider works without a key.
 - Agents do not deploy directly to production.

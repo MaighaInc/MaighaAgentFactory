@@ -15,6 +15,7 @@ import { buildWorkspaceImage } from "../projects/docker-build.js";
 import { deploymentReportArtifact, dockerBuildReportFromResult } from "../projects/devops-documents.js";
 import { verifyContainerHealth } from "../projects/docker-health.js";
 import { captureContainerLogs } from "../projects/docker-logs.js";
+import { startWorkspaceCompose } from "../projects/docker-compose-start.js";
 import { containerNameFor, removeWorkspaceContainer, startWorkspaceContainer } from "../projects/docker-start.js";
 import { withGeneratedAppPort } from "../projects/generated-port.js";
 import type { ProjectRecord, ProjectStore, TaskRecord, WorkflowRecord } from "../projects/store.js";
@@ -393,9 +394,35 @@ export async function runContainerTestStage(context: WorkflowExecutionContext): 
       return fail(context, "CONTAINER_TEST", "docker-start", "A successful image build is required.");
     }
     await removeWorkspaceContainer(containerNameFor(task.id));
-    const startedContainer = await withGeneratedAppPort(config.generatedAppPort, (port) =>
-      startWorkspaceContainer(task.id, port),
-    );
+    const workspacePath = workspacePathFor(config.workspaceRoot, project.id, task.id);
+    const useCompose = existsSync(join(workspacePath, "docker-compose.yml"));
+    if (!useCompose && !existsSync(join(workspacePath, "Dockerfile"))) {
+      return fail(context, "CONTAINER_TEST", "docker-start", "A generated Dockerfile is required.");
+    }
+    const startedContainer = useCompose
+      ? await withGeneratedAppPort(config.generatedAppPort, async (port) => {
+          const startedCompose = await startWorkspaceCompose(workspacePath, task.id, port);
+          projects.saveAgentRun(project.id, task.id, {
+            taskId: task.id,
+            agentId: "docker-compose-start",
+            status: "succeeded",
+            inputReferences: [`project:${project.id}`, `task:${task.id}`, `compose:${startedCompose.projectName}`],
+            outputArtifacts: [{ name: "docker-compose-start.json", content: JSON.stringify(startedCompose, null, 2) }],
+            architecture: null,
+            dockerComposeStart: startedCompose,
+            errors: [],
+            durationMs: 0,
+            modelUsage: null,
+          });
+          return {
+            containerName: startedCompose.containerName,
+            containerId: startedCompose.containerId,
+            imageTag: buildRun.result.dockerBuild?.imageTag ?? "",
+            hostPort: startedCompose.hostPort,
+            running: startedCompose.running,
+          };
+        })
+      : await withGeneratedAppPort(config.generatedAppPort, (port) => startWorkspaceContainer(task.id, port));
     projects.saveAgentRun(project.id, task.id, {
       taskId: task.id,
       agentId: "docker-start",
@@ -408,7 +435,7 @@ export async function runContainerTestStage(context: WorkflowExecutionContext): 
       durationMs: 0,
       modelUsage: null,
     });
-    const health = await verifyContainerHealth(task.id, startedContainer.hostPort);
+    const health = await verifyContainerHealth(task.id, startedContainer.hostPort, startedContainer.containerName);
     projects.saveAgentRun(project.id, task.id, {
       taskId: task.id,
       agentId: "docker-health",
@@ -424,7 +451,7 @@ export async function runContainerTestStage(context: WorkflowExecutionContext): 
     if (!health.healthy) {
       return fail(context, "CONTAINER_TEST", "docker-health", "Generated application container is not healthy.");
     }
-    const captured = await captureContainerLogs(task.id, startedContainer.imageTag);
+    const captured = await captureContainerLogs(task.id, startedContainer.imageTag, startedContainer.containerName);
     projects.saveAgentRun(project.id, task.id, {
       taskId: task.id,
       agentId: "docker-logs",

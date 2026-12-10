@@ -260,6 +260,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.10 | Write named QA documents | Done |
 | 12.11 | Write named DevOps documents | Done |
 | 12.12 | Introduce LangGraph.js for workflow orchestration | Done |
+| 12.13 | Start generated workflow containers with Docker Compose | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 12 — Remaining operator surfaces |
-| Last completed task | 12.12 — Introduce LangGraph.js for workflow orchestration |
-| Next task | 12.13 — Start generated workflow containers with Docker Compose |
+| Last completed task | 12.13 — Start generated workflow containers with Docker Compose |
+| Next task | 12.14 — Show stored Docker Compose start results on the Docker page |
 | Milestone 11 complete | Yes |
 | Milestone 12 complete | Yes |
 | Milestone 0 complete | Yes |
@@ -44,7 +44,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 12.12 LangGraph.js workflow orchestration |
+| Uncommitted work | TASK 12.13 Docker Compose workflow containers |
 
 ## Completed
 
@@ -136,6 +136,7 @@ Last updated: 2026-12-10
 - TASK 12.10 writes `test-plan.md`, `test-report.json`, and `defect-report.md` for QA plan, execution, and defect reporting.
 - TASK 12.11 writes `docker-build-report.json` and `deployment-report.md` for Docker builds and deployments.
 - TASK 12.12 routes workflow execution through a LangGraph state graph while keeping the existing workflow behavior.
+- TASK 12.13 starts generated workflow containers with Docker Compose when `docker-compose.yml` is present.
 
 ## In progress
 
@@ -143,11 +144,11 @@ None.
 
 ## Next
 
-TASK 12.12 is complete and waiting to be committed. The next task starts only after confirmation.
+TASK 12.13 is complete and waiting to be committed. The next task starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 12.12: Introduce LangGraph.js for workflow orchestration`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 12.13: Start generated workflow containers with Docker Compose`.
 
 ## Environment recorded on 2026-12-10
 

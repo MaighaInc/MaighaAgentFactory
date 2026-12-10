@@ -25,7 +25,7 @@ TASK_CREATED
 | `DEVELOPMENT` | `ARCHITECTURE` | `TESTING` | Developer Agent generates source files |
 | `TESTING` | `DEVELOPMENT` | `DOCKER_BUILD` | QA plans, executes, reports, and repairs defects |
 | `DOCKER_BUILD` | `TESTING` | `CONTAINER_TEST` | DevOps Agent generates Docker files and the backend builds the image |
-| `CONTAINER_TEST` | `DOCKER_BUILD` | `HUMAN_APPROVAL` | The backend starts the container, checks health, and captures logs |
+| `CONTAINER_TEST` | `DOCKER_BUILD` | `HUMAN_APPROVAL` | The backend starts the container with Docker Compose when `docker-compose.yml` is present, checks health, and captures logs |
 | `HUMAN_APPROVAL` | `CONTAINER_TEST` | `DEPLOYMENT` | Execution waits until a human approves deployment |
 | `DEPLOYMENT` | `HUMAN_APPROVAL` | `COMPLETED` | An approved workflow continues through deployment |
 | `COMPLETED` | `DEPLOYMENT` | none | The workflow is finished |
@@ -48,7 +48,7 @@ Execution advances into `ARCHITECTURE` when the workflow is at `TASK_CREATED`, t
 2. Development generates source files, writes them to the task workspace, and commits them.
 3. Testing creates the QA plan, executes it, writes a failure report, and runs controlled repair cycles when needed. Successful QA steps write `test-plan.md`, `test-report.json`, and `defect-report.md` into the task workspace.
 4. Docker build generates Docker files, writes them to the workspace, commits them, builds the image, and writes `docker-build-report.json`.
-5. Container test starts the container, verifies health, and captures logs.
+5. Container test starts the generated application with Docker Compose when `docker-compose.yml` is present, verifies health, and captures logs.
 6. Human approval waits while approval is pending or rejected.
 7. After approval, execution continues through `DEPLOYMENT`, writes `deployment-report.md`, and finishes in `COMPLETED`.
 

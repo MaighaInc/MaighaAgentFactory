@@ -61,7 +61,7 @@ These decisions describe the technologies the implemented platform uses, and the
 | Remote hosting | GitHub | Projects can link or create repositories, publish `feature/<taskId>`, and open pull requests |
 | Containers | Docker Desktop | Generated applications are built and run as Docker containers |
 | Container control | Docker CLI from the backend | Build, start, health, logs, registry push, and staging use controlled backend commands |
-| Deployment shape | Docker Compose preferred | The project overview selects Docker Compose for deployment shape. The DevOps Agent generates `docker-compose.yml` for each generated application. The backend can start that application with Docker Compose on a local host port. The workflow still starts containers through the Docker CLI |
+| Deployment shape | Docker Compose preferred | The project overview selects Docker Compose for deployment shape. The DevOps Agent generates `docker-compose.yml` for each generated application. The backend can start that application with Docker Compose on a local host port. Workflow container verification starts the generated application with Docker Compose when `docker-compose.yml` is present |
 | Human approval | Required before staging | Deployment stays blocked until a workflow is approved |
 
 ## Development tools

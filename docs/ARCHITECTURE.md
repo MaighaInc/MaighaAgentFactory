@@ -104,6 +104,7 @@ Docker operations are performed by the backend.
 - A generated image is built from the task workspace.
 - The application container is started with memory, CPU, and process limits, and published on a host port.
 - A generated application can also be started with Docker Compose from its `docker-compose.yml`, published on `127.0.0.1` using an allocated host port.
+- Workflow container verification starts the generated application with Docker Compose when `docker-compose.yml` is present, then checks health and captures logs from that Compose container.
 - Health verification checks that the container serves Hello Maigha AI Factory.
 - Container logs are captured with the image tag.
 - A built image can be pushed to the configured Docker registry.

@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { composeContainerNameFor } from "./docker-compose-start.js";
 import { containerNameFor } from "./docker-start.js";
 
 const execFileAsync = promisify(execFile);
@@ -22,11 +23,34 @@ function commandOutput(error: unknown): string {
   return [stdout, stderr, message].filter((part) => part !== "").join("\n");
 }
 
-export async function captureContainerLogs(taskId: string, imageTag: string): Promise<DockerLogsResult> {
-  const containerName = containerNameFor(taskId);
+async function resolveContainerName(taskId: string, containerName?: string): Promise<string> {
+  if (containerName) {
+    containerNameFor(taskId);
+    return containerName;
+  }
+
+  const cliName = containerNameFor(taskId);
+  try {
+    await execFileAsync("docker", ["inspect", cliName, "--format", "{{.Id}}"], {
+      timeout: 30_000,
+      windowsHide: true,
+    });
+    return cliName;
+  } catch {
+    return composeContainerNameFor(taskId);
+  }
+}
+
+export async function captureContainerLogs(
+  taskId: string,
+  imageTag: string,
+  containerName?: string,
+): Promise<DockerLogsResult> {
+  const resolvedName = await resolveContainerName(taskId, containerName);
+  const containerNameForLogs = resolvedName;
 
   try {
-    await execFileAsync("docker", ["inspect", containerName, "--format", "{{.Id}}"], {
+    await execFileAsync("docker", ["inspect", containerNameForLogs, "--format", "{{.Id}}"], {
       timeout: 30_000,
       windowsHide: true,
     });
@@ -35,14 +59,14 @@ export async function captureContainerLogs(taskId: string, imageTag: string): Pr
   }
 
   try {
-    const captured = await execFileAsync("docker", ["logs", containerName], {
+    const captured = await execFileAsync("docker", ["logs", containerNameForLogs], {
       timeout: 30_000,
       maxBuffer: 10 * 1024 * 1024,
       windowsHide: true,
     });
     const logs = `${captured.stdout}${captured.stderr}`.trim();
     return {
-      containerName,
+      containerName: containerNameForLogs,
       imageTag,
       logs,
       startupFound: logs.includes("Hello Maigha AI Factory listening"),

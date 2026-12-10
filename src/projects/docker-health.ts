@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { composeContainerNameFor } from "./docker-compose-start.js";
 import { containerNameFor } from "./docker-start.js";
 
 const execFileAsync = promisify(execFile);
@@ -20,14 +21,37 @@ function wait(ms: number): Promise<void> {
   });
 }
 
-export async function verifyContainerHealth(taskId: string, hostPort: number): Promise<DockerHealthResult> {
-  const containerName = containerNameFor(taskId);
+async function resolveContainerName(taskId: string, containerName?: string): Promise<string> {
+  if (containerName) {
+    containerNameFor(taskId);
+    return containerName;
+  }
+
+  const cliName = containerNameFor(taskId);
+  try {
+    await execFileAsync("docker", ["inspect", cliName, "--format", "{{.Id}}"], {
+      timeout: 30_000,
+      windowsHide: true,
+    });
+    return cliName;
+  } catch {
+    return composeContainerNameFor(taskId);
+  }
+}
+
+export async function verifyContainerHealth(
+  taskId: string,
+  hostPort: number,
+  containerName?: string,
+): Promise<DockerHealthResult> {
+  const resolvedName = await resolveContainerName(taskId, containerName);
+  const containerNameForHealth = resolvedName;
   let running = false;
 
   try {
     const inspected = await execFileAsync(
       "docker",
-      ["inspect", containerName, "--format", "{{.State.Running}}"],
+      ["inspect", containerNameForHealth, "--format", "{{.State.Running}}"],
       {
         timeout: 30_000,
         windowsHide: true,
@@ -40,7 +64,7 @@ export async function verifyContainerHealth(taskId: string, hostPort: number): P
 
   if (!running) {
     return {
-      containerName,
+      containerName: containerNameForHealth,
       hostPort,
       running: false,
       statusCode: 0,
@@ -59,7 +83,7 @@ export async function verifyContainerHealth(taskId: string, hostPort: number): P
       const body = await response.text();
       const greetingFound = body.includes("Hello Maigha AI Factory");
       return {
-        containerName,
+        containerName: containerNameForHealth,
         hostPort,
         running: true,
         statusCode: response.status,
@@ -74,7 +98,7 @@ export async function verifyContainerHealth(taskId: string, hostPort: number): P
   }
 
   return {
-    containerName,
+    containerName: containerNameForHealth,
     hostPort,
     running: true,
     statusCode: 0,
