@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 7 is in progress. The Architect, Developer, QA, and DevOps agents are registered as workflow participants, a project task can store workflow state, a workflow can advance only to the next state, a stage can be retried up to three times, a stage that exceeds its timeout is stopped for human intervention, workflow events are stored as execution history, and a stopped or interrupted workflow can be recovered. Human approval gates have not started.
+Milestone 7 is in progress. The Architect, Developer, QA, and DevOps agents are registered as workflow participants, a project task can store workflow state, a workflow can advance only to the next state, a stage can be retried up to three times, a stage that exceeds its timeout is stopped for human intervention, workflow events are stored as execution history, a stopped or interrupted workflow can be recovered, and deployment waits for human approval. A complete workflow run through the orchestration engine has not started.
 
 See:
 
@@ -241,6 +241,16 @@ curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/recover
 
 Recovery resumes an unfinished workflow at its stored state. A timed-out stage or a stage stopped by the retry limit is restored so advance and retry can continue. A completed workflow returns `recovery_not_available`.
 
+Record a human approval decision:
+
+```powershell
+curl http://127.0.0.1:3800/workflows/WORKFLOW_ID/approval
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/approve
+curl -Method POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/reject
+```
+
+A workflow that reaches `HUMAN_APPROVAL` waits with approval status `pending`. Advance then returns `approval_required` until the workflow is approved. A rejection keeps deployment blocked. Approval and rejection are accepted only while the workflow is at `HUMAN_APPROVAL`.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -268,7 +278,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 7.7: Add workflow recovery
+TASK 7.8: Add human approval gates
 
-Recover a stored workflow after interruption, timeout, or retry limit.
+Hold deployment until a human approves the workflow.
 ```

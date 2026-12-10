@@ -746,4 +746,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 7.7: Add workflow recovery` (`c8922eb`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 7.8 — Add human approval gates
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a human approval gate before deployment. Entering `HUMAN_APPROVAL` sets approval status to `pending`. Advance from that state returns `approval_required` until the workflow is approved. `POST /workflows/:id/reject` records a rejection and keeps deployment blocked. `POST /workflows/:id/approve` records approval and allows advance to `DEPLOYMENT`. Decisions are accepted only at `HUMAN_APPROVAL`. A complete workflow run is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 129 of 129 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. A new workflow `d72e1dc0-58fb-4d3a-9905-a4dbe7ddf15b` started with approvalStatus `none`. Approve before `HUMAN_APPROVAL` returned HTTP 409 with `approval_not_pending`. After six advances, the workflow was in `HUMAN_APPROVAL` with approvalStatus `pending`. `GET` approval returned approvalRequired true. Advance returned HTTP 409 with `approval_required`, and the state remained `HUMAN_APPROVAL`. Reject returned HTTP 200 with approvalStatus `rejected` and humanInterventionRequired true. Advance after rejection returned HTTP 409 with `approval_required`. Approve returned HTTP 200 with approvalStatus `approved` and state `HUMAN_APPROVAL`. Advance then returned HTTP 200 with state `DEPLOYMENT` and approvalStatus `approved`. The next advance returned HTTP 200 with state `COMPLETED`. History included `approval_requested`, `rejected`, and `approved`. After the API restarted, the workflow still returned state `COMPLETED` and approvalStatus `approved`. A missing workflow returned HTTP 404 for approval, approve, and reject. `GET /health` still returned status `ok`.
+- Files changed:
+  - `package.json`
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/workflow/approval.ts`
+  - `src/workflow/approval.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

@@ -28,6 +28,7 @@ import { captureContainerLogs } from "./projects/docker-logs.js";
 import { dependencyFor, parseAdvanceTarget } from "./workflow/dependencies.js";
 import { workflowTimeoutStatus } from "./workflow/timeouts.js";
 import { workflowRecoveryPlan } from "./workflow/recovery.js";
+import { approvalBlocksAdvance } from "./workflow/approval.js";
 import type { WorkflowRecord } from "./projects/store.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
@@ -230,6 +231,56 @@ async function handleRequest(
       return;
     }
 
+    const workflowApprovalMatch = /^\/workflows\/([^/]+)\/approval$/.exec(url.pathname);
+    if (method === "GET" && workflowApprovalMatch?.[1]) {
+      const workflow = projects.getWorkflow(decodeURIComponent(workflowApprovalMatch[1]));
+      if (!workflow) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, {
+        workflowId: workflow.id,
+        state: workflow.state,
+        approvalStatus: workflow.approvalStatus,
+        approvalRequired: approvalBlocksAdvance(workflow.state, workflow.approvalStatus),
+      });
+      return;
+    }
+
+    const workflowDecisionMatch = /^\/workflows\/([^/]+)\/(approve|reject)$/.exec(url.pathname);
+    if (method === "POST" && workflowDecisionMatch?.[1] && workflowDecisionMatch[2]) {
+      const loaded = projects.getWorkflow(decodeURIComponent(workflowDecisionMatch[1]));
+      if (!loaded) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      const current = applyWorkflowTimeout(loaded);
+      if (current.timedOut) {
+        sendJson(response, 409, {
+          error: "workflow_timed_out",
+          message: "The workflow stage timed out. Human intervention is required.",
+          workflow: current,
+        });
+        return;
+      }
+      const decision = workflowDecisionMatch[2] === "approve" ? "approved" : "rejected";
+      const recorded = projects.recordWorkflowApproval(current.id, decision);
+      if (!recorded) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      if (!recorded.allowed) {
+        sendJson(response, 409, {
+          error: "approval_not_pending",
+          message: "Approval can be recorded only while the workflow is waiting at HUMAN_APPROVAL.",
+          workflow: recorded.workflow,
+        });
+        return;
+      }
+      sendJson(response, 200, recorded.workflow);
+      return;
+    }
+
     const workflowHistoryMatch = /^\/workflows\/([^/]+)\/history$/.exec(url.pathname);
     if (method === "GET" && workflowHistoryMatch?.[1]) {
       const workflow = projects.getWorkflow(decodeURIComponent(workflowHistoryMatch[1]));
@@ -283,6 +334,15 @@ async function handleRequest(
       }
 
       const rawBody = await readJsonBody(request).catch(() => undefined);
+      if (approvalBlocksAdvance(workflow.state, workflow.approvalStatus)) {
+        sendJson(response, 409, {
+          error: "approval_required",
+          message: "Human approval is required before the workflow can continue.",
+          workflow,
+        });
+        return;
+      }
+
       const target = parseAdvanceTarget(workflow.state, rawBody ?? {});
       if (target === "invalid") {
         sendJson(response, 400, { error: "invalid_state", message: "Workflow state is not valid." });

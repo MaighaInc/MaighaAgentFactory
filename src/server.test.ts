@@ -1602,6 +1602,117 @@ test("POST docker start requires a successful image build", async () => {
   });
 });
 
+async function createWorkflowAtApproval(baseUrl: string): Promise<string> {
+  const projectResponse = await fetch(`${baseUrl}/projects`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Hello Factory" }),
+  });
+  const project = (await projectResponse.json()) as { id: string };
+  const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title: "Write the greeting" }),
+  });
+  const task = (await taskResponse.json()) as { id: string };
+  const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+    method: "POST",
+  });
+  const created = (await createdResponse.json()) as { id: string };
+  for (let step = 0; step < 6; step += 1) {
+    const advanceResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
+    assert.equal(advanceResponse.status, 200);
+  }
+  return created.id;
+}
+
+test("POST workflow advance waits for human approval before deployment", async () => {
+  await withServer(async (baseUrl) => {
+    const workflowId = await createWorkflowAtApproval(baseUrl);
+    const approvalResponse = await fetch(`${baseUrl}/workflows/${workflowId}/approval`);
+    const approval = (await approvalResponse.json()) as {
+      state: string;
+      approvalStatus: string;
+      approvalRequired: boolean;
+    };
+    assert.equal(approvalResponse.status, 200);
+    assert.equal(approval.state, "HUMAN_APPROVAL");
+    assert.equal(approval.approvalStatus, "pending");
+    assert.equal(approval.approvalRequired, true);
+
+    const blockedResponse = await fetch(`${baseUrl}/workflows/${workflowId}/advance`, { method: "POST" });
+    const blocked = (await blockedResponse.json()) as { error: string; workflow: { state: string } };
+    assert.equal(blockedResponse.status, 409);
+    assert.equal(blocked.error, "approval_required");
+    assert.equal(blocked.workflow.state, "HUMAN_APPROVAL");
+
+    const rejectResponse = await fetch(`${baseUrl}/workflows/${workflowId}/reject`, { method: "POST" });
+    const rejected = (await rejectResponse.json()) as { state: string; approvalStatus: string };
+    assert.equal(rejectResponse.status, 200);
+    assert.equal(rejected.approvalStatus, "rejected");
+    assert.equal(rejected.state, "HUMAN_APPROVAL");
+
+    const rejectedAdvance = await fetch(`${baseUrl}/workflows/${workflowId}/advance`, { method: "POST" });
+    const rejectedBody = (await rejectedAdvance.json()) as { error: string };
+    assert.equal(rejectedAdvance.status, 409);
+    assert.equal(rejectedBody.error, "approval_required");
+
+    const approveResponse = await fetch(`${baseUrl}/workflows/${workflowId}/approve`, { method: "POST" });
+    const approved = (await approveResponse.json()) as { approvalStatus: string; state: string };
+    assert.equal(approveResponse.status, 200);
+    assert.equal(approved.approvalStatus, "approved");
+    assert.equal(approved.state, "HUMAN_APPROVAL");
+
+    const advanceResponse = await fetch(`${baseUrl}/workflows/${workflowId}/advance`, { method: "POST" });
+    const advanced = (await advanceResponse.json()) as { state: string; approvalStatus: string };
+    assert.equal(advanceResponse.status, 200);
+    assert.equal(advanced.state, "DEPLOYMENT");
+    assert.equal(advanced.approvalStatus, "approved");
+
+    const historyResponse = await fetch(`${baseUrl}/workflows/${workflowId}/history`);
+    const history = (await historyResponse.json()) as { events: Array<{ event: string }> };
+    assert.equal(history.events.some((event) => event.event === "approval_requested"), true);
+    assert.equal(history.events.some((event) => event.event === "rejected"), true);
+    assert.equal(history.events.some((event) => event.event === "approved"), true);
+  });
+});
+
+test("POST workflow approve rejects a decision before HUMAN_APPROVAL", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/workflows/${created.id}/approve`, { method: "POST" });
+    const body = (await response.json()) as { error: string };
+    assert.equal(response.status, 409);
+    assert.equal(body.error, "approval_not_pending");
+  });
+});
+
+test("workflow approval returns 404 for a missing workflow", async () => {
+  await withServer(async (baseUrl) => {
+    const approvalResponse = await fetch(`${baseUrl}/workflows/missing-workflow/approval`);
+    const approveResponse = await fetch(`${baseUrl}/workflows/missing-workflow/approve`, { method: "POST" });
+    const rejectResponse = await fetch(`${baseUrl}/workflows/missing-workflow/reject`, { method: "POST" });
+    assert.equal(approvalResponse.status, 404);
+    assert.equal(approveResponse.status, 404);
+    assert.equal(rejectResponse.status, 404);
+  });
+});
+
 test("POST workflow recover restores a timed-out stage and allows advance", async () => {
   await withServer(async (baseUrl) => {
     const projectResponse = await fetch(`${baseUrl}/projects`, {
@@ -1763,7 +1874,13 @@ test("POST workflow recover rejects a completed workflow", async () => {
     });
     const created = (await createdResponse.json()) as { id: string };
 
-    for (let step = 0; step < 8; step += 1) {
+    for (let step = 0; step < 6; step += 1) {
+      const advanceResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
+      assert.equal(advanceResponse.status, 200);
+    }
+    const approveResponse = await fetch(`${baseUrl}/workflows/${created.id}/approve`, { method: "POST" });
+    assert.equal(approveResponse.status, 200);
+    for (let step = 0; step < 2; step += 1) {
       const advanceResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
       assert.equal(advanceResponse.status, 200);
     }

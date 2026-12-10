@@ -200,3 +200,38 @@ test("workflow store recovers a timed-out workflow and keeps the restored state"
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("workflow store keeps an approval decision across reopen", () => {
+  const directory = mkdtempSync(join(tmpdir(), "maigha-workflow-approval-"));
+  const databasePath = join(directory, "factory.sqlite");
+
+  try {
+    const first = openProjectStore(databasePath);
+    const project = first.createProject({ name: "Hello Factory", description: "" });
+    const task = first.createTask(project.id, {
+      title: "Write the greeting",
+      description: "Show Hello Maigha AI Factory",
+    });
+    const created = first.createWorkflow(project.id, task?.id ?? "");
+    const workflowId = created?.workflow.id ?? "";
+    assert.equal(created?.workflow.approvalStatus, "none");
+    first.updateWorkflowState(workflowId, "HUMAN_APPROVAL");
+    assert.equal(first.getWorkflow(workflowId)?.approvalStatus, "pending");
+    const approved = first.recordWorkflowApproval(workflowId, "approved");
+    assert.equal(approved?.allowed, true);
+    assert.equal(approved?.workflow.approvalStatus, "approved");
+    first.close();
+
+    const second = openProjectStore(databasePath);
+    const loaded = second.getWorkflow(workflowId);
+    const history = second.listWorkflowHistory(workflowId);
+    second.close();
+
+    assert.equal(loaded?.approvalStatus, "approved");
+    assert.equal(loaded?.state, "HUMAN_APPROVAL");
+    assert.equal(history.some((event) => event.event === "approval_requested"), true);
+    assert.equal(history.at(-1)?.event, "approved");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
