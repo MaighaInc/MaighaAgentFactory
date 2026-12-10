@@ -21,6 +21,7 @@ import {
 import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./projects/task-validation.js";
 import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
 import { buildWorkspaceImage } from "./projects/docker-build.js";
+import { startWorkspaceContainer } from "./projects/docker-start.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
@@ -258,6 +259,66 @@ async function handleRequest(
       const git = commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
       sendJson(response, 200, { ...stored, workspacePath, git });
       return;
+    }
+
+    const dockerStartMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/docker\/start$/.exec(url.pathname);
+    if (dockerStartMatch?.[1] && dockerStartMatch[2]) {
+      const projectId = decodeURIComponent(dockerStartMatch[1]);
+      const taskId = decodeURIComponent(dockerStartMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, {
+          runs: projects.listAgentRuns(taskId).filter((run) => run.agentId === "docker-start"),
+        });
+        return;
+      }
+
+      if (method === "POST") {
+        const buildRun = [...projects.listAgentRuns(taskId)]
+          .reverse()
+          .find((run) => run.agentId === "docker-build" && run.status === "succeeded" && run.result.dockerBuild);
+        if (!buildRun?.result.dockerBuild) {
+          sendJson(response, 409, {
+            error: "image_required",
+            message: "A successful Docker image build is required.",
+          });
+          return;
+        }
+
+        const started = Date.now();
+        try {
+          const startedContainer = await startWorkspaceContainer(task.id, config.generatedAppPort);
+          const stored = projects.saveAgentRun(project.id, task.id, {
+            taskId: task.id,
+            agentId: "docker-start",
+            status: startedContainer.running ? "succeeded" : "failed",
+            inputReferences: [`project:${project.id}`, `task:${task.id}`, `image:${startedContainer.imageTag}`],
+            outputArtifacts: [
+              { name: "docker-start.json", content: JSON.stringify(startedContainer, null, 2) },
+            ],
+            architecture: null,
+            dockerStart: startedContainer,
+            errors: startedContainer.running ? [] : ["Generated application container is not running."],
+            durationMs: Date.now() - started,
+            modelUsage: null,
+          });
+          sendJson(response, startedContainer.running ? 200 : 502, stored);
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : "Docker start failed.";
+          const missingImage = message.includes("image is missing");
+          sendJson(response, missingImage ? 409 : 502, {
+            error: missingImage ? "image_required" : "docker_start_failed",
+            message,
+          });
+        }
+        return;
+      }
     }
 
     const dockerBuildMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/docker\/build$/.exec(url.pathname);

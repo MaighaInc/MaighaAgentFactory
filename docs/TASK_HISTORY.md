@@ -551,4 +551,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 6.3: Build the generated application Docker image` (`12abd15`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 6.4 — Start the generated application container
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Docker start endpoint that runs the built image with memory, CPU, and process limits, publishes container port 3802 on `127.0.0.1`, and records the container name, id, and running state. The generated server now listens on `0.0.0.0` so the published port can reach it. Dedicated container health verification is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 85 of 85 tests, including a real container start. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. A start before an image build returned HTTP 409 with `image_required`. After generating the Hello World application, Docker files, and image, `POST` docker start returned HTTP 200 with agent `docker-start`, status `succeeded`, and stored run `98efeda0-57b1-48f6-91bf-89dbe9af0081`. The container name was `maigha-factory-5823aaad-7f55-4711-b426-8608bbca481e`, the container id was `b38f37a706e7d3db15139321b8542baa3bfdc4c30c19d0d4f7bd8055273f7350`, the host port was 3802, and running was true. `docker inspect` reported the same id and running state `true`. A request to `http://127.0.0.1:3802/` returned HTTP 200 and `Hello Maigha AI Factory`. The stored run was retrievable, and `GET` docker start listed that run. A missing task returned HTTP 404. `GET /health` still returned status `ok`. The verification container and image were removed afterward, and port 3802 was free.
+- Files changed:
+  - `package.json`
+  - `src/agents/architect.ts`
+  - `src/llm/mock-provider.ts`
+  - `src/projects/docker-start.ts`
+  - `src/projects/docker-start.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

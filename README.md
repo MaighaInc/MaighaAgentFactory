@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 6 is in progress. The DevOps Agent generates Docker files, saves them into the project workspace, and the API can build a Docker image from that workspace.
+Milestone 6 is in progress. The DevOps Agent generates Docker files, saves them into the project workspace, and the API can build the image and start the generated application container.
 
 See:
 
@@ -152,6 +152,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/build
 
 The build tags the image as `maigha-factory-<taskId>:latest` and stores the image id and build log.
 
+Start the generated application container:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/start
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/start
+```
+
+The container is named `maigha-factory-<taskId>`, publishes container port 3802 on `127.0.0.1`, and records whether it is running.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -179,7 +188,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 6.3: Build the generated application Docker image
+TASK 6.4: Start the generated application container
 
-Build a Docker image from the generated workspace and record the image tag and id.
+Start the built application image and publish it on the generated application port.
 ```

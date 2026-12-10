@@ -56,6 +56,13 @@ export interface AgentRunResult {
     imageId: string;
     logs: string;
   } | null;
+  dockerStart?: {
+    containerName: string;
+    containerId: string;
+    imageTag: string;
+    hostPort: number;
+    running: boolean;
+  } | null;
   errors: string[];
   durationMs: number;
   modelUsage: { provider: string; model: string } | null;

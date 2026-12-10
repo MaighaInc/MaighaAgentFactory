@@ -101,7 +101,7 @@ export function createMockProvider(model: string): LlmProvider {
                 "});",
                 "",
                 'const port = Number(process.env.PORT ?? "3802");',
-                'server.listen(port, "127.0.0.1");',
+                'server.listen(port, "0.0.0.0");',
                 "",
               ].join("\n"),
             },
