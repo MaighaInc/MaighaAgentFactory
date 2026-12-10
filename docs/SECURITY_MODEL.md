@@ -1,0 +1,86 @@
+# Security model
+
+The factory keeps generated work isolated, keeps secrets outside source code, and requires human approval before staging deployment. Agents return results to the orchestrator. Privileged operations are performed by backend services.
+
+## Workspace isolation
+
+Each project task has an isolated workspace at `<workspaceRoot>/<projectId>/<taskId>`. The default root is `data/workspaces`.
+
+Project ids and task ids used in workspace paths must match letters, digits, and hyphens. The resolved workspace path must stay inside the workspace root.
+
+Generated file paths must be relative. Absolute paths, drive paths, empty segments, `.`, and `..` are rejected. A generated file is written only when its resolved path stays inside the task workspace.
+
+`GET /projects/:id/workspaces` returns only that project's workspaces. `GET /workspaces` lists workspaces across projects without mixing their files.
+
+## Filesystem access
+
+Agents do not receive unrestricted host filesystem access. Generated source and Docker files are written by the backend into the task workspace after path validation.
+
+Workspace reads return files from that workspace. Paths outside the workspace are rejected.
+
+## Command execution
+
+Shell and process execution is performed by backend services through fixed commands.
+
+- Generated application runs start the workspace application through the backend.
+- Git operations run `git` with argument lists in the workspace directory.
+- Docker operations run `docker` with argument lists for build, start, inspect, logs, push, and staging.
+
+Request bodies are limited to 32,768 bytes.
+
+## Docker limits
+
+Generated application containers and staging containers start with:
+
+| Limit | Value |
+|---|---|
+| Memory | `256m` |
+| CPUs | `0.5` |
+| Process limit | `64` |
+| Published address | `127.0.0.1` |
+
+Container names are derived from validated task ids. Docker build, start, health, logs, registry push, and staging are backend operations.
+
+## Secrets
+
+Secrets are read from environment variables and stay outside source code. `.env` and `.env.*` are ignored by Git, except `.env.example`.
+
+| Secret | Handling |
+|---|---|
+| `LLM_API_KEY` | Used for OpenAI-compatible requests. `GET /llm/status` reports `apiKeyConfigured` and does not return the key |
+| `GITHUB_TOKEN` or `GH_TOKEN` | Used for GitHub API and Git remote operations. `GET /github/status` reports `tokenConfigured` and does not return the token |
+| `DOCKER_REGISTRY_PASSWORD` | Used when a registry push needs credentials. It is not returned by status endpoints |
+
+Git remote errors redact the token from command output. Published branch records store the remote URL without the token.
+
+Agent prompts receive project, task, architecture, and generated file content. They do not receive production credentials.
+
+## Git
+
+Generated work is committed locally on `feature/generated-application`. Publication to a linked repository uses `feature/<taskId>`. A remote branch that does not start with `feature/` is rejected.
+
+A created GitHub repository is private unless `private` is set to false.
+
+## Approval and deployment
+
+A workflow enters `HUMAN_APPROVAL` with approval status `pending`. Advance stays blocked until the workflow is approved. Rejection keeps deployment blocked.
+
+`POST /projects/:id/tasks/:taskId/deploy/staging` requires the workflow approval status to be `approved`. An unapproved request returns `approval_required`.
+
+Agents do not deploy to production. Staging deployment, verification, and history are backend operations after approval.
+
+## Audit trail
+
+Workflow history records create, advance, approval request, approval, rejection, retry, retry limit, timeout, and recovery events.
+
+Deployment history records registry pushes, staging deployments, and deployment verification results.
+
+Agent runs store status, artifacts, errors, duration, and model usage. Model usage events record token counts and estimated cost without storing API keys.
+
+## Network binding
+
+The API listens on `127.0.0.1` by default. The dashboard listens on `127.0.0.1:3801`. Generated application and staging containers publish ports on `127.0.0.1`.
+
+## Out of scope
+
+The current platform does not include host authentication for the local API, Kubernetes isolation, or production deployment controls beyond the staging approval gate.

@@ -1292,4 +1292,18 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 11.4: Write the workflow design document` (`395728f`).
+
+## TASK 11.5 — Write the security model document
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Documented the security model in `docs/SECURITY_MODEL.md`. The document describes workspace isolation, filesystem access, command execution, Docker limits, secret handling, Git feature branches, approval, deployment limits, the audit trail, and network binding. The README links to the security model document.
+- Evidence: `docs/SECURITY_MODEL.md` exists and records container limits of memory `256m`, CPUs `0.5`, process limit `64`, and published address `127.0.0.1`. Those limits match `src/projects/docker-start.ts` and `src/projects/docker-staging.ts`. The document records a request body limit of 32,768 bytes, which matches `maxBodyBytes` in `src/server.ts`. It records that LLM status reports `apiKeyConfigured` without the key, which matches `src/llm/create-provider.ts`, and that GitHub status reports `tokenConfigured` without the token, which matches `src/github/client.ts`. It records that staging deployment requires approval, which matches the `approval_required` response in `src/server.ts`. It records that `.env` is ignored by Git, which matches `.gitignore`. The README includes the security model link. `npm run typecheck` passed. `npm test` passed 189 of 189 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed.
+- Files changed:
+  - `docs/SECURITY_MODEL.md`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
