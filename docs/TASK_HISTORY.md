@@ -1640,7 +1640,7 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit.
+- Note: Committed as `055f9f0`.
 
 ## TASK 12.15 — Allow manual factory requests from the dashboard
 
@@ -1652,6 +1652,26 @@
   - `apps/dashboard/src/manualRequests.ts`
   - `apps/dashboard/src/manualRequests.test.ts`
   - `apps/dashboard/src/ManualRequestsPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Committed as `055f9f0`.
+
+## TASK 12.16 — Show deployment history on the Deployments page
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Deployments page now shows deployment history for a selected project and task. History lists registry pushes, staging deployments, and deployment verification results newest first, including status, time, and detail. A project or task with no recorded events shows an empty history message.
+- Evidence: Project `Deployment history check` (`2e74f998-f685-4e94-8ae0-2cd34959e435`, task `90bab9f9-f4ae-495b-9c0f-0e2c301ef258`, workflow `ea3182f9-ca1e-4c25-b743-66a01ba96ff8`) recorded an empty history before deployment. The image was pushed to `127.0.0.1:3803/maigha-factory-90bab9f9-f4ae-495b-9c0f-0e2c301ef258:latest` with digest `sha256:e502fa3345483032eb20c0b051bea95a185a503b68a09cd65e27b52d8745b4d7`. Staging container `maigha-factory-staging-90bab9f9-f4ae-495b-9c0f-0e2c301ef258` started on port `3804`, and verification recorded healthy, HTTP 200, and greeting found `true`. Task history then listed `registry_pushed`, `staging_deployed`, and `deployment_verified`, all `succeeded`. Project history listed the same events. The Deployments page showed Deployment verification succeeded at `2026-12-10T16:02:35.520Z`, Staging deployment succeeded at `2026-12-10T16:02:35.427Z`, and Registry push succeeded at `2026-12-10T16:02:30.381Z`, for both the task and the project. Approval for that task showed current state `HUMAN_APPROVAL`, approval `approved`, and Continue deployment. Project `Deployment history empty` showed `No deployment history yet for Deployment history empty.` and `No deployment history yet for No deployment yet.` A missing task history request returned HTTP 404 with `not_found`. Settings showed provider `mock`, model `mock-model`, and registry `127.0.0.1:3803`. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Dashboard, Deployments, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 79 of 79, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/deploymentHistory.ts`
+  - `apps/dashboard/src/deploymentHistory.test.ts`
+  - `apps/dashboard/src/DeploymentHistoryPanel.tsx`
   - `apps/dashboard/src/App.tsx`
   - `apps/dashboard/package.json`
   - `README.md`

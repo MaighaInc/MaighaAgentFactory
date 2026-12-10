@@ -265,6 +265,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.13 | Start generated workflow containers with Docker Compose | Done |
 | 12.14 | Show stored Docker Compose start results on the Docker page | Done |
 | 12.15 | Allow manual factory requests from the dashboard | Done |
+| 12.16 | Show deployment history on the Deployments page | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

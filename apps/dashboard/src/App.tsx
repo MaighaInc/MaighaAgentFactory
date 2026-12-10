@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AgentsPanel } from "./AgentsPanel";
 import { ArtifactsPanel } from "./ArtifactsPanel";
 import { CurrentTasksPanel } from "./CurrentTasksPanel";
+import { DeploymentHistoryPanel } from "./DeploymentHistoryPanel";
 import { DeploymentsPanel } from "./DeploymentsPanel";
 import { ContainerHealthPanel } from "./ContainerHealthPanel";
 import { ComposeStartPanel } from "./ComposeStartPanel";
@@ -171,9 +172,10 @@ export function App() {
             <>
               <h2 className="text-lg font-semibold">Deployments</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                Select a project task to review and decide deployment approval.
+                Select a project task to review and decide deployment approval, and review deployment history.
               </p>
               <DeploymentsPanel />
+              <DeploymentHistoryPanel />
             </>
           ) : null}
           {view === "usage" ? (
