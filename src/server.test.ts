@@ -1059,6 +1059,102 @@ test("POST qa repair requires a stored test plan", async () => {
   });
 });
 
+test("POST devops generates Docker files from generated application files", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const developerResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+      { method: "POST" },
+    );
+    assert.equal(developerResponse.status, 200);
+
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/devops`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as {
+      id: string;
+      agentId: string;
+      status: string;
+      result: { files?: Array<{ name: string; content: string }> };
+    };
+
+    assert.equal(response.status, 200);
+    assert.equal(body.agentId, "devops");
+    assert.equal(body.status, "succeeded");
+    assert.equal(body.result.files?.some((file) => file.name === "Dockerfile"), true);
+    assert.equal(body.result.files?.some((file) => file.content.includes("FROM node:22-alpine")), true);
+    assert.equal(body.result.files?.some((file) => file.name === ".dockerignore"), true);
+
+    const storedResponse = await fetch(`${baseUrl}/agent-runs/${body.id}`);
+    const stored = (await storedResponse.json()) as { agentId: string };
+    assert.equal(storedResponse.status, 200);
+    assert.equal(stored.agentId, "devops");
+
+    const listedResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/devops`);
+    const listed = (await listedResponse.json()) as { runs: Array<{ id: string; agentId: string }> };
+    assert.equal(listedResponse.status, 200);
+    assert.equal(listed.runs.some((run) => run.id === body.id && run.agentId === "devops"), true);
+  });
+});
+
+test("POST devops requires a successful Developer Agent run", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/devops`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 409);
+    assert.equal(body.error, "development_required");
+  });
+});
+
+test("POST devops returns 404 for a missing task", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/missing-task/devops`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
+  });
+});
+
 test("unknown routes return 404", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/missing`);

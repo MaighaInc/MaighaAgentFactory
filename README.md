@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 5 is complete. The QA Agent can test a generated application, identify a basic defect, and repair it through controlled repair cycles.
+Milestone 6 is in progress. The DevOps Agent reads generated application files and stores a Dockerfile and `.dockerignore`.
 
 See:
 
@@ -134,6 +134,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/repair
 
 The cycle tests the application, repairs defects, and retests, with at most three automated repairs. The result is stored as `repair-cycles.json` and `repair-cycles.md`.
 
+Create Docker files after the Developer Agent has generated the application:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/devops
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/devops
+```
+
+The response includes the stored run id, `Dockerfile`, and `.dockerignore`. These files are stored with the agent run.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -161,7 +170,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 5.5: Run controlled repair cycles
+TASK 6.1: Create the DevOps Agent
 
-Test the generated application, repair defects, and retest, with at most three automated repairs.
+Add the DevOps Agent, generate Docker files for the generated application, and store them with the agent run.
 ```

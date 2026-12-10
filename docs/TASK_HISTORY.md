@@ -498,4 +498,23 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Milestone 5 is complete.
+- Note: Committed as `TASK 5.5: Run controlled repair cycles` (`a1cdb9c`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 6.1 — Create the DevOps Agent
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added the DevOps Agent. It reads the latest successful Developer Agent output, generates a Dockerfile and `.dockerignore`, and stores that output. The Docker files are not written to the workspace yet, and no image is built.
+- Evidence: `npm run typecheck` passed. `npm test` passed 77 of 77 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. After generating the Hello World application, `POST` to the DevOps endpoint returned HTTP 200 with agent `devops`, status `succeeded`, stored run `9a5892e3-aa9d-456e-b24f-7f166fd032fb`, and files `Dockerfile` and `.dockerignore`. The Dockerfile used `FROM node:22-alpine`, copied `package.json`, `server.js`, and `README.md`, exposed port 3802, and started `node server.js`. The stored DevOps run was retrievable, and `GET` DevOps listed that run. A task without generated files returned HTTP 409 with `development_required`. A missing task returned HTTP 404. `GET /health` still returned status `ok`. The run used the mock provider.
+- Files changed:
+  - `package.json`
+  - `src/agents/devops.ts`
+  - `src/agents/devops.test.ts`
+  - `src/llm/mock-provider.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

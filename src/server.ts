@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { runArchitectAgent } from "./agents/architect.js";
 import { runDeveloperAgent, runDeveloperRepair } from "./agents/developer.js";
+import { runDevopsAgent } from "./agents/devops.js";
 import { executeQaTestPlan, qaExecutionRun } from "./agents/qa-execute.js";
 import { createQaFailureReport, qaFailureReportRun } from "./agents/qa-report.js";
 import { qaRepairCycleRun, runControlledRepairCycles } from "./agents/qa-repair.js";
@@ -255,6 +256,53 @@ async function handleRequest(
       const git = commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
       sendJson(response, 200, { ...stored, workspacePath, git });
       return;
+    }
+
+    const devopsMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/devops$/.exec(url.pathname);
+    if (devopsMatch?.[1] && devopsMatch[2]) {
+      const projectId = decodeURIComponent(devopsMatch[1]);
+      const taskId = decodeURIComponent(devopsMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, {
+          runs: projects.listAgentRuns(taskId).filter((run) => run.agentId === "devops"),
+        });
+        return;
+      }
+
+      if (method === "POST") {
+        const runs = projects.listAgentRuns(taskId);
+        const developerRun = [...runs]
+          .reverse()
+          .find((run) => run.agentId === "developer" && run.status === "succeeded");
+        const files = developerRun?.result.files ?? developerRun?.result.outputArtifacts ?? [];
+        if (!developerRun || files.length === 0) {
+          sendJson(response, 409, {
+            error: "development_required",
+            message: "A successful Developer Agent run is required.",
+          });
+          return;
+        }
+
+        const result = await runDevopsAgent(createLlmProvider(config), {
+          projectId: project.id,
+          taskId: task.id,
+          taskTitle: task.title,
+          taskDescription: task.description,
+          developerRunId: developerRun.id,
+          architecture: developerRun.result.architecture,
+          files,
+        });
+        const stored = projects.saveAgentRun(project.id, task.id, result);
+        sendJson(response, result.status === "succeeded" ? 200 : 502, stored);
+        return;
+      }
     }
 
     const qaRepairMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/qa\/repair$/.exec(url.pathname);

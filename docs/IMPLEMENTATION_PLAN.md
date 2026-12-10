@@ -96,6 +96,10 @@ Planned work: QA Agent, test plans, test execution, result capture, failure repo
 
 Acceptance: Hello World runs successfully inside Docker.
 
+| Task | Name | Status |
+|---|---|---|
+| 6.1 | Create the DevOps Agent | Done |
+
 Planned work: DevOps Agent, Dockerfile generation, image build, container start, health verification, Docker log capture, image tag recording.
 
 ## Milestone 7 — Full agent orchestration

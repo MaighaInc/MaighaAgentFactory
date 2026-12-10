@@ -20,6 +20,9 @@ export function createMockProvider(model: string): LlmProvider {
       const qaRequest = request.messages.some(
         (message) => message.role === "system" && message.content.includes("You are the QA Agent"),
       );
+      const devopsRequest = request.messages.some(
+        (message) => message.role === "system" && message.content.includes("You are the DevOps Agent"),
+      );
 
       let text = `Mock completion for: ${lastUser.content}`;
       if (architectRequest) {
@@ -46,6 +49,27 @@ export function createMockProvider(model: string): LlmProvider {
               name: "Greeting is displayed",
               check: "Start the generated application and request the home page.",
               expected: "The response displays Hello Maigha AI Factory.",
+            },
+          ],
+        });
+      } else if (devopsRequest) {
+        text = JSON.stringify({
+          files: [
+            {
+              path: "Dockerfile",
+              content: [
+                "FROM node:22-alpine",
+                "WORKDIR /app",
+                "COPY package.json server.js README.md ./",
+                "ENV PORT=3802",
+                "EXPOSE 3802",
+                'CMD ["node", "server.js"]',
+                "",
+              ].join("\n"),
+            },
+            {
+              path: ".dockerignore",
+              content: "node_modules\n.git\n",
             },
           ],
         });
