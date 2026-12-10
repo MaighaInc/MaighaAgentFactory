@@ -151,10 +151,12 @@ test("workflow store persists TASK_CREATED across reopen", () => {
     const second = openProjectStore(databasePath);
     const loaded = second.getWorkflow(created?.workflow.id ?? "");
     const loadedForTask = second.getWorkflowForTask(task?.id ?? "");
+    const history = second.listWorkflowHistory(created?.workflow.id ?? "");
     second.close();
 
     assert.equal(loaded?.state, "TASK_CREATED");
     assert.equal(loadedForTask?.id, created?.workflow.id);
+    assert.equal(history[0]?.event, "created");
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

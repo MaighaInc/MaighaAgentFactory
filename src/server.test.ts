@@ -1602,6 +1602,57 @@ test("POST docker start requires a successful image build", async () => {
   });
 });
 
+test("GET workflow history records create, advance, retry, and timeout events", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as { id: string };
+
+    const advanceResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
+    assert.equal(advanceResponse.status, 200);
+    const retryResponse = await fetch(`${baseUrl}/workflows/${created.id}/retry`, { method: "POST" });
+    assert.equal(retryResponse.status, 200);
+
+    const historyResponse = await fetch(`${baseUrl}/workflows/${created.id}/history`);
+    const history = (await historyResponse.json()) as {
+      workflowId: string;
+      events: Array<{ event: string; fromState: string; toState: string }>;
+    };
+    assert.equal(historyResponse.status, 200);
+    assert.equal(history.workflowId, created.id);
+    assert.deepEqual(
+      history.events.map((event) => event.event),
+      ["created", "advanced", "retried"],
+    );
+    assert.equal(history.events[0]?.toState, "TASK_CREATED");
+    assert.equal(history.events[1]?.fromState, "TASK_CREATED");
+    assert.equal(history.events[1]?.toState, "ARCHITECTURE");
+    assert.equal(history.events[2]?.toState, "ARCHITECTURE");
+  });
+});
+
+test("GET workflow history returns 404 for a missing workflow", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/workflows/missing-workflow/history`);
+    const body = (await response.json()) as { error: string };
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
+  });
+});
+
 test("GET workflow timeout marks an expired stage and blocks further progress", async () => {
   await withServer(async (baseUrl) => {
     const projectResponse = await fetch(`${baseUrl}/projects`, {

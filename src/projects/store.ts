@@ -81,6 +81,26 @@ interface WorkflowRow {
   updated_at: string;
 }
 
+export interface WorkflowHistoryRecord {
+  id: string;
+  workflowId: string;
+  event: "created" | "advanced" | "retried" | "retry_limit_reached" | "timed_out";
+  fromState: string;
+  toState: string;
+  detail: string;
+  createdAt: string;
+}
+
+interface WorkflowHistoryRow {
+  id: string;
+  workflow_id: string;
+  event: string;
+  from_state: string;
+  to_state: string;
+  detail: string;
+  created_at: string;
+}
+
 interface AgentRunRow {
   id: string;
   project_id: string;
@@ -108,6 +128,7 @@ export interface ProjectStore {
   updateWorkflowState(id: string, state: WorkflowState): WorkflowRecord | undefined;
   recordWorkflowRetry(id: string): { workflow: WorkflowRecord; allowed: boolean } | undefined;
   markWorkflowTimedOut(id: string): WorkflowRecord | undefined;
+  listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[];
   close(): void;
 }
 
@@ -209,6 +230,16 @@ export function openProjectStore(databasePath: string): ProjectStore {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS workflow_history (
+      id TEXT PRIMARY KEY,
+      workflow_id TEXT NOT NULL,
+      event TEXT NOT NULL,
+      from_state TEXT NOT NULL,
+      to_state TEXT NOT NULL,
+      detail TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
 
   const insertProject = database.prepare(`
@@ -303,6 +334,26 @@ export function openProjectStore(databasePath: string): ProjectStore {
     SET timed_out = 1, human_intervention_required = 1, updated_at = ?
     WHERE id = ?
   `);
+  const insertWorkflowHistory = database.prepare(`
+    INSERT INTO workflow_history (id, workflow_id, event, from_state, to_state, detail, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  const selectWorkflowHistory = database.prepare(`
+    SELECT id, workflow_id, event, from_state, to_state, detail, created_at
+    FROM workflow_history
+    WHERE workflow_id = ?
+    ORDER BY created_at ASC, id ASC
+  `);
+
+  const recordHistory = (
+    workflowId: string,
+    event: WorkflowHistoryRecord["event"],
+    fromState: string,
+    toState: string,
+    detail: string,
+  ): void => {
+    insertWorkflowHistory.run(crypto.randomUUID(), workflowId, event, fromState, toState, detail, new Date().toISOString());
+  };
 
   return {
     createProject(input: CreateProjectInput): ProjectRecord {
@@ -448,6 +499,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
         workflow.createdAt,
         workflow.updatedAt,
       );
+      recordHistory(workflow.id, "created", "", workflow.state, "Workflow created.");
       return { workflow, created: true };
     },
     getWorkflowForTask(taskId: string): WorkflowRecord | undefined {
@@ -466,6 +518,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
 
       const now = new Date().toISOString();
       updateWorkflow.run(state, now, now, id);
+      recordHistory(id, "advanced", existing.state, state, "Workflow advanced to the next state.");
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? mapWorkflow(updated) : undefined;
     },
@@ -484,6 +537,15 @@ export function openProjectStore(databasePath: string): ProjectStore {
         now,
         id,
       );
+      recordHistory(
+        id,
+        decision.allowed ? "retried" : "retry_limit_reached",
+        existing.state,
+        existing.state,
+        decision.allowed
+          ? `Workflow retry ${decision.retryCount} recorded.`
+          : "Workflow retry limit reached. Human intervention is required.",
+      );
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? { workflow: mapWorkflow(updated), allowed: decision.allowed } : undefined;
     },
@@ -494,8 +556,22 @@ export function openProjectStore(databasePath: string): ProjectStore {
       }
 
       updateWorkflowTimeout.run(new Date().toISOString(), id);
+      if (existing.timed_out !== 1) {
+        recordHistory(id, "timed_out", existing.state, existing.state, "Workflow stage timed out.");
+      }
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? mapWorkflow(updated) : undefined;
+    },
+    listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
+      return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({
+        id: row.id,
+        workflowId: row.workflow_id,
+        event: row.event as WorkflowHistoryRecord["event"],
+        fromState: row.from_state,
+        toState: row.to_state,
+        detail: row.detail,
+        createdAt: row.created_at,
+      }));
     },
     close(): void {
       database.close();

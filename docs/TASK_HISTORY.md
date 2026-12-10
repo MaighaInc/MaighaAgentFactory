@@ -709,4 +709,21 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 7.5: Add workflow timeouts` (`f5daaea`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 7.6 — Add workflow execution history
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added workflow execution history. Create, advance, retry, retry-limit, and timeout events are stored with the previous and next state. `GET /workflows/:id/history` returns those events in order. Workflow recovery is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 114 of 114 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. A new workflow `884fede8-6bd0-487b-97e6-fa727241e5d0` returned HTTP 200 from history with the single event `created`. After advancing to `ARCHITECTURE`, three retries, and a fourth retry that returned HTTP 409, history returned HTTP 200 with events `created`, `advanced`, `retried`, `retried`, `retried`, and `retry_limit_reached`. The advance event moved from `TASK_CREATED` to `ARCHITECTURE`. After the API restarted, history still returned the same six events. A missing workflow returned HTTP 404. `GET /health` still returned status `ok`.
+- Files changed:
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

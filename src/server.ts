@@ -171,6 +171,20 @@ async function handleRequest(
       return projects.markWorkflowTimedOut(workflow.id) ?? workflow;
     };
 
+    const workflowHistoryMatch = /^\/workflows\/([^/]+)\/history$/.exec(url.pathname);
+    if (method === "GET" && workflowHistoryMatch?.[1]) {
+      const workflow = projects.getWorkflow(decodeURIComponent(workflowHistoryMatch[1]));
+      if (!workflow) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, {
+        workflowId: workflow.id,
+        events: projects.listWorkflowHistory(workflow.id),
+      });
+      return;
+    }
+
     const workflowTimeoutMatch = /^\/workflows\/([^/]+)\/timeout$/.exec(url.pathname);
     if (method === "GET" && workflowTimeoutMatch?.[1]) {
       const workflow = projects.getWorkflow(decodeURIComponent(workflowTimeoutMatch[1]));
