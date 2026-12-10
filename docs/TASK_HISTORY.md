@@ -1444,4 +1444,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 12.5: Start a generated application with Docker Compose` (`b5a9635`).
+
+## TASK 12.6 — Show container health for a generated application
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added container health to the Docker page. The page shows the latest stored health check for a selected project task, including status, health, container, host port, running state, HTTP status, greeting result, response body, and earlier checks.
+- Evidence: `POST` Docker health for project `Container health check` returned HTTP 200 with status `succeeded`, container `maigha-factory-16baafa6-7bde-486c-8ba9-6c338604f70c`, host port `3802`, running `true`, HTTP status `200`, greeting found, and healthy `true`. The Docker page showed latest status `succeeded`, health `Healthy`, recorded `2026-12-10T11:29:58.299Z`, that container, host port `3802`, running `Yes`, HTTP status `200`, greeting found `Yes`, and the Hello Maigha AI Factory response. Refresh health reloaded the same result. A task without a health check showed that no container health was recorded yet. Docker images still showed `maigha-factory-16baafa6-7bde-486c-8ba9-6c338604f70c:latest`. The mobile layout showed the health result without horizontal overflow. Dashboard health returned status `ok`, and Settings still showed the mock provider. `npm run typecheck` passed. `npm test` passed 195 of 195 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 56 of 56, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/containerHealth.ts`
+  - `apps/dashboard/src/containerHealth.test.ts`
+  - `apps/dashboard/src/ContainerHealthPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

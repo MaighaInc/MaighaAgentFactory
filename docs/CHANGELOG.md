@@ -73,6 +73,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Added agent performance metrics to the Agents page.
 - Generated `docker-compose.yml` with the DevOps Agent for each generated application.
 - Started a generated application with Docker Compose on a local host port.
+- Showed stored container health checks on the Docker page.
 
 ### Current limits
 
