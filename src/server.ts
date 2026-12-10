@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { runArchitectAgent } from "./agents/architect.js";
 import { runDeveloperAgent } from "./agents/developer.js";
 import { executeQaTestPlan, qaExecutionRun } from "./agents/qa-execute.js";
+import { createQaFailureReport, qaFailureReportRun } from "./agents/qa-report.js";
 import { runQaAgent } from "./agents/qa.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
@@ -253,6 +254,58 @@ async function handleRequest(
       const git = commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
       sendJson(response, 200, { ...stored, workspacePath, git });
       return;
+    }
+
+    const qaReportMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/qa\/report$/.exec(url.pathname);
+    if (qaReportMatch?.[1] && qaReportMatch[2]) {
+      const projectId = decodeURIComponent(qaReportMatch[1]);
+      const taskId = decodeURIComponent(qaReportMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, {
+          runs: projects.listAgentRuns(taskId).filter((run) => run.agentId === "qa-report"),
+        });
+        return;
+      }
+
+      if (method === "POST") {
+        const runs = projects.listAgentRuns(taskId);
+        const executionRun = [...runs]
+          .reverse()
+          .find((run) => run.agentId === "qa-execute" && run.status === "succeeded" && run.result.testResults);
+        if (!executionRun?.result.testResults) {
+          sendJson(response, 409, {
+            error: "test_results_required",
+            message: "A stored QA execution result is required.",
+          });
+          return;
+        }
+
+        const qaRun = [...runs]
+          .reverse()
+          .find((run) => run.agentId === "qa" && run.status === "succeeded" && run.result.testPlan);
+        const started = Date.now();
+        const report = createQaFailureReport(executionRun.result.testResults, qaRun?.result.testPlan ?? null);
+        const stored = projects.saveAgentRun(
+          project.id,
+          task.id,
+          qaFailureReportRun({
+            taskId: task.id,
+            executionRunId: executionRun.id,
+            architecture: executionRun.result.architecture,
+            report,
+            durationMs: Date.now() - started,
+          }),
+        );
+        sendJson(response, 200, stored);
+        return;
+      }
     }
 
     const qaExecuteMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/qa\/execute$/.exec(url.pathname);

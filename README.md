@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 5 is in progress. The QA Agent stores a test plan for generated application files and can execute that plan against the workspace.
+Milestone 5 is in progress. The QA Agent stores a test plan, executes it against the generated workspace, and records a failure report.
 
 See:
 
@@ -107,6 +107,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/execute
 
 Execution checks `package.json`, starts the generated application, records each case result, and stores `test-results.json` and `test-results.md`.
 
+Create a failure report from the latest QA execution:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/report
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/report
+```
+
+The report lists failed cases with expected and actual results, or records that no defects were found. It is stored as `failure-report.json` and `failure-report.md`.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -134,7 +143,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 5.2: Execute the QA test plan
+TASK 5.3: Create QA failure reports
 
-Run the stored QA test plan against the generated application and store each case result.
+Create a stored failure report from QA execution results, including failed cases and their expected results.
 ```

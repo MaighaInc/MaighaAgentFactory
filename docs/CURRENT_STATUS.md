@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 5 — QA Agent |
-| Last completed task | 5.2 — Execute the QA test plan |
-| Next task | 5.3 — Create QA failure reports |
+| Last completed task | 5.3 — Create QA failure reports |
+| Next task | 5.4 — Return QA defects to the Developer Agent |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -23,14 +23,14 @@ Last updated: 2026-12-10
 | LLM API | `GET /llm/status`, `POST /llm/complete` |
 | Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
 | Developer API | `POST /projects/:id/tasks/:taskId/developer`, `GET /projects/:id/tasks/:taskId/workspace`, `POST /projects/:id/tasks/:taskId/run` |
-| QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa`, `POST /projects/:id/tasks/:taskId/qa/execute`, `GET /projects/:id/tasks/:taskId/qa/execute` |
+| QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa`, `POST /projects/:id/tasks/:taskId/qa/execute`, `GET /projects/:id/tasks/:taskId/qa/execute`, `POST /projects/:id/tasks/:taskId/qa/report`, `GET /projects/:id/tasks/:taskId/qa/report` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application` |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 5.2 QA test plan execution and stored results |
+| Uncommitted work | TASK 5.3 QA failure reports |
 
 ## Completed
 
@@ -56,6 +56,7 @@ Last updated: 2026-12-10
 - TASK 4.4 runs the generated Hello World application and checks that it displays Hello Maigha AI Factory.
 - TASK 5.1 created the QA Agent, which reads generated files and stores a test plan.
 - TASK 5.2 executes the stored QA test plan against the generated application and stores the results.
+- TASK 5.3 creates a QA failure report from stored execution results.
 
 ## In progress
 
@@ -63,11 +64,11 @@ None.
 
 ## Next
 
-TASK 5.3 will create QA failure reports from failed test results. It starts only after confirmation.
+TASK 5.4 will return QA defects to the Developer Agent. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 5.2: Execute the QA test plan`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 5.3: Create QA failure reports`.
 
 ## Environment recorded on 2026-12-10
 
@@ -108,13 +109,14 @@ npm run build
 npm start
 ```
 
-Submit a requirement, generate the application, create a QA test plan, then execute it:
+Submit a requirement, generate the application, execute QA, then create a failure report:
 
 ```powershell
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/developer
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/execute
-curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/execute
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/report
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/qa/report
 ```
 
 In a second PowerShell window:
