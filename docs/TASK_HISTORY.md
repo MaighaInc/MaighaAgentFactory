@@ -571,4 +571,23 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 6.4: Start the generated application container` (`e7653a3`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 6.5 — Verify the generated application container health
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added a Docker health endpoint that requires a successful container start, confirms the container is running, requests the published application, and records whether it serves Hello Maigha AI Factory. Docker log capture is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 88 of 88 tests, including a real container health check. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. A health check before a container start returned HTTP 409 with `container_required`. After generating the Hello World application, Docker files, image, and container, `POST` docker health returned HTTP 200 with agent `docker-health`, status `succeeded`, and stored run `d3c64f5f-5225-460e-a2c1-47a90b468154`. The container name was `maigha-factory-402b91be-b998-40b3-b62f-2d1c74494465`, the host port was 3802, running was true, the application status code was 200, greetingFound was true, and healthy was true. The response body contained `Hello Maigha AI Factory`. `docker inspect` reported the container running. The stored run was retrievable, and `GET` docker health listed that run. A missing task returned HTTP 404. `GET /health` still returned status `ok`. The verification container and image were removed afterward.
+- Files changed:
+  - `package.json`
+  - `src/agents/architect.ts`
+  - `src/projects/docker-health.ts`
+  - `src/projects/docker-health.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.

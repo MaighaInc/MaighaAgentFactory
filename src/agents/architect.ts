@@ -63,6 +63,15 @@ export interface AgentRunResult {
     hostPort: number;
     running: boolean;
   } | null;
+  dockerHealth?: {
+    containerName: string;
+    hostPort: number;
+    running: boolean;
+    statusCode: number;
+    body: string;
+    greetingFound: boolean;
+    healthy: boolean;
+  } | null;
   errors: string[];
   durationMs: number;
   modelUsage: { provider: string; model: string } | null;

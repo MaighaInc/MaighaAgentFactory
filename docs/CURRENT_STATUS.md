@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 6 — Docker and DevOps Agent |
-| Last completed task | 6.4 — Start the generated application container |
-| Next task | 6.5 — Verify the generated application container health |
+| Last completed task | 6.5 — Verify the generated application container health |
+| Next task | 6.6 — Capture Docker logs from the generated application container |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -25,14 +25,14 @@ Last updated: 2026-12-10
 | Architect API | `POST /projects/:id/tasks/:taskId/architect`, `GET /projects/:id/tasks/:taskId/architect`, `GET /agent-runs/:id` |
 | Developer API | `POST /projects/:id/tasks/:taskId/developer`, `GET /projects/:id/tasks/:taskId/workspace`, `POST /projects/:id/tasks/:taskId/run` |
 | QA API | `POST /projects/:id/tasks/:taskId/qa`, `GET /projects/:id/tasks/:taskId/qa`, `POST /projects/:id/tasks/:taskId/qa/execute`, `GET /projects/:id/tasks/:taskId/qa/execute`, `POST /projects/:id/tasks/:taskId/qa/report`, `GET /projects/:id/tasks/:taskId/qa/report`, `POST /projects/:id/tasks/:taskId/qa/defects`, `GET /projects/:id/tasks/:taskId/qa/defects`, `POST /projects/:id/tasks/:taskId/qa/repair`, `GET /projects/:id/tasks/:taskId/qa/repair` |
-| DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start` |
+| DevOps API | `POST /projects/:id/tasks/:taskId/devops`, `GET /projects/:id/tasks/:taskId/devops`, `POST /projects/:id/tasks/:taskId/docker/build`, `GET /projects/:id/tasks/:taskId/docker/build`, `POST /projects/:id/tasks/:taskId/docker/start`, `GET /projects/:id/tasks/:taskId/docker/start`, `POST /projects/:id/tasks/:taskId/docker/health`, `GET /projects/:id/tasks/:taskId/docker/health` |
 | LLM provider | `mock` by default. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` |
 | Persistence | SQLite at `data/factory.sqlite` by default. Generated code is written under `data/workspaces/<projectId>/<taskId>` and committed on `feature/generated-application`. Docker files are written to the same workspace and committed there |
 | Dashboard | Displays backend health, manages projects, and shows development task status |
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 6.4 generated application container start |
+| Uncommitted work | TASK 6.5 generated application container health verification |
 
 ## Completed
 
@@ -65,6 +65,7 @@ Last updated: 2026-12-10
 - TASK 6.2 saves generated Docker files into the project workspace and commits them on `feature/generated-application`.
 - TASK 6.3 builds a Docker image from the generated workspace and records the image tag and id.
 - TASK 6.4 starts the generated application container and publishes it on the generated application port.
+- TASK 6.5 verifies that the generated application container is running and serves Hello Maigha AI Factory.
 
 ## In progress
 
@@ -72,11 +73,11 @@ None.
 
 ## Next
 
-TASK 6.5 will verify the generated application container health. It starts only after confirmation.
+TASK 6.6 will capture Docker logs from the generated application container. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 6.4: Start the generated application container`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 6.5: Verify the generated application container health`.
 
 ## Environment recorded on 2026-12-10
 
@@ -117,15 +118,16 @@ npm run build
 npm start
 ```
 
-Start the generated application container after the image is built:
+Verify the generated application container after it is started:
 
 ```powershell
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/build
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/start
-curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/start
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/health
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/health
 ```
 
-The container publishes the generated application on `127.0.0.1:3802`.
+The health check confirms the container is running and that `http://127.0.0.1:3802/` serves Hello Maigha AI Factory.
 
 In a second PowerShell window:
 

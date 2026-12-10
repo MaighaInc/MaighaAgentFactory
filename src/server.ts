@@ -22,6 +22,7 @@ import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./project
 import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
 import { buildWorkspaceImage } from "./projects/docker-build.js";
 import { startWorkspaceContainer } from "./projects/docker-start.js";
+import { verifyContainerHealth } from "./projects/docker-health.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
@@ -259,6 +260,68 @@ async function handleRequest(
       const git = commitWorkspaceFiles(workspacePath, `Generate application source for task ${task.id}`);
       sendJson(response, 200, { ...stored, workspacePath, git });
       return;
+    }
+
+    const dockerHealthMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/docker\/health$/.exec(url.pathname);
+    if (dockerHealthMatch?.[1] && dockerHealthMatch[2]) {
+      const projectId = decodeURIComponent(dockerHealthMatch[1]);
+      const taskId = decodeURIComponent(dockerHealthMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+
+      if (method === "GET") {
+        sendJson(response, 200, {
+          runs: projects.listAgentRuns(taskId).filter((run) => run.agentId === "docker-health"),
+        });
+        return;
+      }
+
+      if (method === "POST") {
+        const startRun = [...projects.listAgentRuns(taskId)]
+          .reverse()
+          .find((run) => run.agentId === "docker-start" && run.status === "succeeded" && run.result.dockerStart);
+        if (!startRun?.result.dockerStart) {
+          sendJson(response, 409, {
+            error: "container_required",
+            message: "A running generated application container is required.",
+          });
+          return;
+        }
+
+        const started = Date.now();
+        try {
+          const health = await verifyContainerHealth(task.id, startRun.result.dockerStart.hostPort);
+          const stored = projects.saveAgentRun(project.id, task.id, {
+            taskId: task.id,
+            agentId: "docker-health",
+            status: health.healthy ? "succeeded" : "failed",
+            inputReferences: [
+              `project:${project.id}`,
+              `task:${task.id}`,
+              `container:${health.containerName}`,
+            ],
+            outputArtifacts: [{ name: "docker-health.json", content: JSON.stringify(health, null, 2) }],
+            architecture: null,
+            dockerHealth: health,
+            errors: health.healthy ? [] : ["Generated application container health check failed."],
+            durationMs: Date.now() - started,
+            modelUsage: null,
+          });
+          sendJson(response, health.healthy ? 200 : 502, stored);
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : "Docker health check failed.";
+          const missingContainer = message.includes("container is missing");
+          sendJson(response, missingContainer ? 409 : 502, {
+            error: missingContainer ? "container_required" : "docker_health_failed",
+            message,
+          });
+        }
+        return;
+      }
     }
 
     const dockerStartMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/docker\/start$/.exec(url.pathname);

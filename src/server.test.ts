@@ -1356,6 +1356,117 @@ test("POST docker start runs the generated application container", async () => {
   });
 });
 
+test("POST docker health verifies the generated application container", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const developerResponse = await fetch(
+      `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/developer`,
+      { method: "POST" },
+    );
+    assert.equal(developerResponse.status, 200);
+    const devopsResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/devops`, {
+      method: "POST",
+    });
+    assert.equal(devopsResponse.status, 200);
+    const buildResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/build`, {
+      method: "POST",
+    });
+    assert.equal(buildResponse.status, 200);
+
+    const imageTag = `maigha-factory-${submitted.task.id.toLowerCase()}:latest`;
+    const containerName = containerNameFor(submitted.task.id);
+    try {
+      const startResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/start`,
+        { method: "POST" },
+      );
+      assert.equal(startResponse.status, 200);
+
+      const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/health`, {
+        method: "POST",
+      });
+      const body = (await response.json()) as {
+        id: string;
+        agentId: string;
+        status: string;
+        result: {
+          dockerHealth?: {
+            containerName: string;
+            statusCode: number;
+            greetingFound: boolean;
+            healthy: boolean;
+            body: string;
+          };
+        };
+      };
+
+      assert.equal(response.status, 200);
+      assert.equal(body.agentId, "docker-health");
+      assert.equal(body.status, "succeeded");
+      assert.equal(body.result.dockerHealth?.containerName, containerName);
+      assert.equal(body.result.dockerHealth?.statusCode, 200);
+      assert.equal(body.result.dockerHealth?.greetingFound, true);
+      assert.equal(body.result.dockerHealth?.healthy, true);
+      assert.equal(body.result.dockerHealth?.body.includes("Hello Maigha AI Factory"), true);
+
+      const storedResponse = await fetch(`${baseUrl}/agent-runs/${body.id}`);
+      const stored = (await storedResponse.json()) as { agentId: string };
+      assert.equal(storedResponse.status, 200);
+      assert.equal(stored.agentId, "docker-health");
+
+      const listedResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/docker/health`,
+      );
+      const listed = (await listedResponse.json()) as { runs: Array<{ id: string }> };
+      assert.equal(listedResponse.status, 200);
+      assert.equal(listed.runs.some((run) => run.id === body.id), true);
+    } finally {
+      await removeWorkspaceContainer(containerName);
+      await removeWorkspaceImage(imageTag);
+    }
+  });
+});
+
+test("POST docker health requires a running container", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/docker/health`, {
+      method: "POST",
+    });
+    const body = (await response.json()) as { error: string };
+
+    assert.equal(response.status, 409);
+    assert.equal(body.error, "container_required");
+  });
+});
+
 test("POST docker start requires a successful image build", async () => {
   await withServer(async (baseUrl) => {
     const projectResponse = await fetch(`${baseUrl}/projects`, {

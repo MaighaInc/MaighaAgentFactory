@@ -6,7 +6,7 @@ The dashboard displays backend health, manages software projects stored in SQLit
 
 ## Current position
 
-Milestone 6 is in progress. The DevOps Agent generates Docker files, saves them into the project workspace, and the API can build the image and start the generated application container.
+Milestone 6 is in progress. The DevOps Agent generates Docker files, saves them into the project workspace, and the API can build the image, start the generated application container, and verify that it serves the greeting.
 
 See:
 
@@ -161,6 +161,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/start
 
 The container is named `maigha-factory-<taskId>`, publishes container port 3802 on `127.0.0.1`, and records whether it is running.
 
+Verify the generated application container health:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/health
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/health
+```
+
+The health check confirms the container is running and that the published application serves Hello Maigha AI Factory.
+
 ## Run the dashboard
 
 Start the API first, then in a second PowerShell window:
@@ -188,7 +197,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 6.4: Start the generated application container
+TASK 6.5: Verify the generated application container health
 
-Start the built application image and publish it on the generated application port.
+Verify that the generated application container is running and serves the expected greeting.
 ```
