@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { AgentsPanel } from "./AgentsPanel";
 import { HealthPanel } from "./HealthPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
 
-type ViewId = "dashboard" | "projects" | "workflows";
+type ViewId = "dashboard" | "projects" | "agents" | "workflows";
 
 const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "dashboard", label: "Dashboard" },
   { id: "projects", label: "Projects" },
+  { id: "agents", label: "Agents" },
   { id: "workflows", label: "Workflows" },
 ];
 
@@ -70,6 +72,15 @@ export function App() {
                 Create a software project, review the list, and open project details.
               </p>
               <ProjectsPanel />
+            </>
+          ) : null}
+          {view === "agents" ? (
+            <>
+              <h2 className="text-lg font-semibold">Agents</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Review registered agents and the latest run status for a project task.
+              </p>
+              <AgentsPanel />
             </>
           ) : null}
           {view === "workflows" ? (

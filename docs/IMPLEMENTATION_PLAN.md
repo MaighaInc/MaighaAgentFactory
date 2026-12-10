@@ -162,6 +162,7 @@ Acceptance: the complete agent workflow can be operated from the dashboard.
 | Task | Name | Status |
 |---|---|---|
 | 8.1 | Show workflow progress on the dashboard | Done |
+| 8.2 | Show agent status on the dashboard | Done |
 
 Planned work: agent status, current tasks, workflow progress, agent logs, generated artifacts, test results, Docker image information, deployment approval controls.
 

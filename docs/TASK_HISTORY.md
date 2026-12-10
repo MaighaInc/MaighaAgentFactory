@@ -802,4 +802,22 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 8.1: Show workflow progress on the dashboard` (`48744df`). The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.
+
+## TASK 8.2 — Show agent status on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added an Agents page to the dashboard. It lists the registered Architect, Developer, QA, and DevOps agents, shows agent details, and shows the latest run status for a selected project task. An agent with no run for that task is shown as idle. Until a task is selected, each agent is shown as ready. Current tasks are left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 132 of 132 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 15 of 15, and the dashboard build passed. The dashboard at `http://127.0.0.1:3801` showed Dashboard, Projects, Agents, and Workflows navigation. The Agents page listed Architect Agent `ARCHITECTURE`, Developer Agent `DEVELOPMENT`, QA Agent `TESTING`, and DevOps Agent `DOCKER_BUILD`, each with status `ready`. Selecting Architect Agent showed name Architect Agent, stage `ARCHITECTURE`, responsibility Produce architecture documentation and acceptance criteria., and status `ready`. Selecting Hello Factory and Architected task showed architect status `succeeded`, and developer, QA, and DevOps status `idle`. Selecting Idle agent task showed all four agents as `idle`. Workflows still listed Hello Factory and both tasks, and Idle agent task still offered Create workflow. Projects still listed Hello Factory and both tasks with status pending. Dashboard health still showed status `ok`. At a 390 by 844 viewport, the Agents page showed architect status `succeeded` for Architected task and did not overflow horizontally. `GET /health` and the dashboard proxy both returned status `ok`. `GET /agents` returned the four registered agents. The architected task stored one succeeded architect run, and the idle task stored no runs.
+- Files changed:
+  - `apps/dashboard/package.json`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/AgentsPanel.tsx`
+  - `apps/dashboard/src/agents.ts`
+  - `apps/dashboard/src/agents.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification API and dashboard were stopped afterward, and the verification database and workspace were removed.

@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, and shows workflow progress. The API can use a mock LLM provider or an OpenAI-compatible model endpoint.
+The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, and shows agent status. The API can use a mock LLM provider or an OpenAI-compatible model endpoint.
 
 ## Current position
 
-Milestone 8 is in progress. The dashboard shows workflow progress for a project task, including the current state and the stages already completed. Agent status has not started.
+Milestone 8 is in progress. The dashboard shows workflow progress for a project task, including the current state and the stages already completed, and shows registered agents with the latest run status for a selected task. Current tasks are left for a later task.
 
 See:
 
@@ -275,9 +275,9 @@ npm run dev:dashboard
 
 Open `http://127.0.0.1:3801`.
 
-Use Dashboard for backend health. Use Projects to create a project, review the list, open project details, create development tasks, and update task status. Use Workflows to select a project task, create a workflow when one does not exist, and view the current state and stage progress.
+Use Dashboard for backend health. Use Projects to create a project, review the list, open project details, create development tasks, and update task status. Use Agents to review the registered agents and the latest run status for a selected project task. Use Workflows to select a project task, create a workflow when one does not exist, and view the current state and stage progress.
 
-The dashboard requests `/api/health`, `/api/projects`, project task routes, and task workflow routes, which the Vite server proxies to the API on port 3800.
+The dashboard requests `/api/health`, `/api/projects`, `/api/agents`, project task routes, task agent-run routes, and task workflow routes, which the Vite server proxies to the API on port 3800.
 
 Copy `.env.example` to `.env` only when local overrides are needed. Do not commit `.env`.
 
@@ -288,7 +288,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 8.1: Show workflow progress on the dashboard
+TASK 8.2: Show agent status on the dashboard
 
-Display the current workflow state and stage progress for a project task.
+Display registered agents and the latest run status for a project task.
 ```
