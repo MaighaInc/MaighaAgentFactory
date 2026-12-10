@@ -450,6 +450,106 @@ test("POST /projects/:id/requirements returns 404 for an unknown project", async
   });
 });
 
+test("GET workspaces lists isolated workspaces for multiple projects", async () => {
+  await withServer(async (baseUrl, workspaceRoot) => {
+    const createProject = async (name: string) => {
+      const response = await fetch(`${baseUrl}/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name,
+          description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      return (await response.json()) as { id: string };
+    };
+    const generate = async (projectId: string) => {
+      const requirementResponse = await fetch(`${baseUrl}/projects/${projectId}/requirements`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const submitted = (await requirementResponse.json()) as { task: { id: string } };
+      const developerResponse = await fetch(
+        `${baseUrl}/projects/${projectId}/tasks/${submitted.task.id}/developer`,
+        { method: "POST" },
+      );
+      assert.equal(developerResponse.status, 200);
+      return submitted.task.id;
+    };
+
+    const first = await createProject("Hello Factory One");
+    const second = await createProject("Hello Factory Two");
+    const empty = await createProject("Hello Factory Empty");
+    const emptyResponse = await fetch(`${baseUrl}/projects/${empty.id}/workspaces`);
+    const emptyBody = (await emptyResponse.json()) as { workspaces: unknown[] };
+    assert.equal(emptyResponse.status, 200);
+    assert.equal(emptyBody.workspaces.length, 0);
+
+    const missingResponse = await fetch(`${baseUrl}/projects/missing-project/workspaces`);
+    const missing = (await missingResponse.json()) as { error: string };
+    assert.equal(missingResponse.status, 404);
+    assert.equal(missing.error, "not_found");
+
+    const firstTask = await generate(first.id);
+    const secondTask = await generate(second.id);
+
+    const firstResponse = await fetch(`${baseUrl}/projects/${first.id}/workspaces`);
+    const firstBody = (await firstResponse.json()) as {
+      workspaces: Array<{
+        projectId: string;
+        taskId: string;
+        workspacePath: string;
+        fileCount: number;
+        gitInitialized: boolean;
+      }>;
+    };
+    assert.equal(firstResponse.status, 200);
+    assert.equal(firstBody.workspaces.length, 1);
+    assert.equal(firstBody.workspaces[0]?.projectId, first.id);
+    assert.equal(firstBody.workspaces[0]?.taskId, firstTask);
+    assert.equal(firstBody.workspaces[0]?.gitInitialized, true);
+    assert.equal((firstBody.workspaces[0]?.fileCount ?? 0) > 0, true);
+    assert.equal(firstBody.workspaces[0]?.workspacePath.startsWith(workspaceRoot), true);
+    assert.equal(firstBody.workspaces[0]?.workspacePath.includes(first.id), true);
+    assert.equal(firstBody.workspaces.some((workspace) => workspace.taskId === secondTask), false);
+
+    const secondResponse = await fetch(`${baseUrl}/projects/${second.id}/workspaces`);
+    const secondBody = (await secondResponse.json()) as {
+      workspaces: Array<{ projectId: string; taskId: string; workspacePath: string }>;
+    };
+    assert.equal(secondResponse.status, 200);
+    assert.equal(secondBody.workspaces.length, 1);
+    assert.equal(secondBody.workspaces[0]?.projectId, second.id);
+    assert.equal(secondBody.workspaces[0]?.taskId, secondTask);
+    assert.equal(secondBody.workspaces[0]?.workspacePath.includes(second.id), true);
+    assert.notEqual(firstBody.workspaces[0]?.workspacePath, secondBody.workspaces[0]?.workspacePath);
+    assert.equal(
+      readFileSync(join(secondBody.workspaces[0]?.workspacePath ?? "", "server.js"), "utf8").includes(
+        "Hello Maigha AI Factory",
+      ),
+      true,
+    );
+
+    const allResponse = await fetch(`${baseUrl}/workspaces`);
+    const allBody = (await allResponse.json()) as {
+      workspaces: Array<{ projectId: string; taskId: string }>;
+    };
+    assert.equal(allResponse.status, 200);
+    assert.equal(
+      allBody.workspaces.some((workspace) => workspace.projectId === first.id && workspace.taskId === firstTask),
+      true,
+    );
+    assert.equal(
+      allBody.workspaces.some((workspace) => workspace.projectId === second.id && workspace.taskId === secondTask),
+      true,
+    );
+    assert.equal(allBody.workspaces.some((workspace) => workspace.projectId === empty.id), false);
+  });
+});
+
 test("POST developer generates files from stored architecture", async () => {
   await withServer(async (baseUrl, workspaceRoot) => {
     const projectResponse = await fetch(`${baseUrl}/projects`, {

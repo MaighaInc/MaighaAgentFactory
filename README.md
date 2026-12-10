@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, open a pull request for that branch, push a built application image to a Docker registry, deploy an approved application to staging, verify the staging deployment, and record deployment history.
+The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, open a pull request for that branch, push a built application image to a Docker registry, deploy an approved application to staging, verify the staging deployment, record deployment history, and list isolated workspaces for multiple projects.
 
 ## Current position
 
-Milestone 9 acceptance passed. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, deploys an approved application to staging, verifies that the staging deployment is running and serves Hello Maigha AI Factory, and records deployment history for registry pushes, staging deployments, and verification results.
+Milestone 10 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, deploys an approved application to staging, verifies that the staging deployment is running and serves Hello Maigha AI Factory, records deployment history for registry pushes, staging deployments, and verification results, and lists isolated workspaces for each project and across projects.
 
 See:
 
@@ -84,8 +84,12 @@ The response includes generated files such as `package.json` and `server.js`. Th
 
 ```powershell
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workspace
+curl http://127.0.0.1:3800/projects/PROJECT_ID/workspaces
+curl http://127.0.0.1:3800/workspaces
 curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/run
 ```
+
+Each project keeps its generated task workspaces under its own project directory. The project listing returns that project's workspaces, and `GET /workspaces` returns the workspaces for every project. Each entry includes the project id, task id, workspace path, file count, and whether Git is initialized. A project with no generated workspace returns an empty list.
 
 The run starts the generated application on `127.0.0.1:3802`, or on `GENERATED_APP_PORT` when that value is set, checks the response, and stops the process.
 
@@ -354,7 +358,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 9.7: Add deployment history
+TASK 10.1: Manage multiple project workspaces
 
-Record registry pushes, staging deployments, and deployment verification results as deployment history.
+List isolated generated workspaces for each project and across projects.
 ```

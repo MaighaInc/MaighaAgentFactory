@@ -49,7 +49,7 @@ import {
 } from "./github/validation.js";
 import type { WorkflowRecord } from "./projects/store.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
-import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
+import { listAllWorkspaces, listProjectWorkspaces, listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -491,8 +491,25 @@ async function handleRequest(
       return;
     }
 
+    if (method === "GET" && url.pathname === "/workspaces") {
+      sendJson(response, 200, { workspaces: listAllWorkspaces(config.workspaceRoot) });
+      return;
+    }
+
     if (method === "GET" && url.pathname === "/projects") {
       sendJson(response, 200, { projects: projects.listProjects() });
+      return;
+    }
+
+    const projectWorkspacesMatch = /^\/projects\/([^/]+)\/workspaces$/.exec(url.pathname);
+    if (method === "GET" && projectWorkspacesMatch?.[1]) {
+      const projectId = decodeURIComponent(projectWorkspacesMatch[1]);
+      const project = projects.getProject(projectId);
+      if (!project) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      sendJson(response, 200, { workspaces: listProjectWorkspaces(config.workspaceRoot, project.id) });
       return;
     }
 

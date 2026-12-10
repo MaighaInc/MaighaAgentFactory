@@ -1089,4 +1089,21 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification API, staging container, verification container, and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
+- Note: Committed as `TASK 9.7: Add deployment history` (`253d1aa`). The verification API, staging container, verification container, and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
+
+## TASK 10.1 — Manage multiple project workspaces
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Listed isolated generated workspaces for multiple projects. `GET /projects/:id/workspaces` returns that project's task workspaces. `GET /workspaces` returns workspaces across projects. Each entry includes the project id, task id, workspace path, file count, and whether Git is initialized. A project with no generated workspace returns an empty list. A missing project returns `not_found`. Parallel task execution is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 161 of 161 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. GET workspaces for a missing project returned HTTP 404 with `not_found`. Project `946771a9-4c7b-4ef1-8971-588b94c20987` returned an empty workspace list. `GET /workspaces` returned an empty list before generation. After the Developer Agent succeeded, project `64160e8c-9ed7-4aa8-8f82-316593f0de9c` listed task `9a26afa5-4c1c-446b-b7af-101cfe29982f` with fileCount `3` and gitInitialized `true`, at `data/task-10-1-workspaces/64160e8c-9ed7-4aa8-8f82-316593f0de9c/9a26afa5-4c1c-446b-b7af-101cfe29982f`. Project `cd443649-c38b-4070-8ec6-cabf847cc8e5` listed task `b7b11624-5e3e-4e53-ade9-61d5edd2f7ea` with fileCount `3` and gitInitialized `true`, at `data/task-10-1-workspaces/cd443649-c38b-4070-8ec6-cabf847cc8e5/b7b11624-5e3e-4e53-ade9-61d5edd2f7ea`. Each project listing contained only that project's task. `GET /workspaces` returned both workspaces. Both `server.js` files contain Hello Maigha AI Factory, and each task workspace listed `package.json`, `README.md`, and `server.js`. After restart, both project listings and the combined listing were still returned. `GET /health` returned status `ok`.
+- Files changed:
+  - `src/projects/workspace.ts`
+  - `src/projects/workspace.test.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification API was stopped afterward, and the verification database and workspace were removed.

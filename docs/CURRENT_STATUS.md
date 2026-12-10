@@ -6,9 +6,9 @@ Last updated: 2026-12-10
 
 | Item | Value |
 |---|---|
-| Milestone | 9 — GitHub and deployment |
-| Last completed task | 9.7 — Add deployment history |
-| Next task | 10.1 — Manage multiple project workspaces |
+| Milestone | 10 — Multiple projects and parallel agents |
+| Last completed task | 10.1 — Manage multiple project workspaces |
+| Next task | 10.2 — Add parallel task execution |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -19,11 +19,12 @@ Last updated: 2026-12-10
 | Milestone 7 complete | Yes |
 | Milestone 8 complete | Yes |
 | Milestone 9 complete | Yes |
+| Milestone 10 complete | No |
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802`. Local Docker registry verification uses `127.0.0.1:3803`. Staging deployments use `127.0.0.1:3804` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id` |
 | Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover`, `GET /workflows/:id/approval`, `POST /workflows/:id/approve`, `POST /workflows/:id/reject`, `POST /workflows/:id/execute` |
-| Project API | `POST /projects`, `GET /projects`, `GET /projects/:id` |
+| Project API | `POST /projects`, `GET /projects`, `GET /projects/:id`, `GET /projects/:id/workspaces`, `GET /workspaces` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
 | LLM API | `GET /llm/status`, `POST /llm/complete` |
@@ -39,7 +40,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 9.7 deployment history |
+| Uncommitted work | TASK 10.1 multiple project workspaces |
 
 ## Completed
 
@@ -102,6 +103,7 @@ Last updated: 2026-12-10
 - TASK 9.6 verifies a staging deployment is running and serves Hello Maigha AI Factory, and stores the verification result.
 - TASK 9.7 records registry pushes, staging deployments, and deployment verification results as deployment history.
 - Milestone 9 acceptance passed: the platform can deliver a complete, tested application through an approval-controlled deployment workflow.
+- TASK 10.1 lists isolated generated workspaces for each project and across projects.
 
 ## In progress
 
@@ -109,11 +111,11 @@ None.
 
 ## Next
 
-TASK 10.1 will manage multiple project workspaces. It starts only after confirmation.
+TASK 10.2 will add parallel task execution. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 9.7: Add deployment history`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 10.1: Manage multiple project workspaces`.
 
 ## Environment recorded on 2026-12-10
 
@@ -229,6 +231,15 @@ curl http://127.0.0.1:3800/projects/PROJECT_ID/deploy/history
 ```
 
 History records registry pushes, staging deployments, and deployment verification results. A task or project with no deployment events returns an empty list.
+
+List isolated workspaces for multiple projects:
+
+```powershell
+curl http://127.0.0.1:3800/projects/PROJECT_ID/workspaces
+curl http://127.0.0.1:3800/workspaces
+```
+
+Each project listing returns only that project's generated task workspaces. `GET /workspaces` returns the workspaces for every project.
 
 In a second PowerShell window:
 

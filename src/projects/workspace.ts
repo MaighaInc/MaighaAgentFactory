@@ -1,5 +1,5 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, resolve, sep } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
 import type { AgentArtifact } from "../agents/architect.js";
 
 export interface WorkspaceFile {
@@ -7,10 +7,22 @@ export interface WorkspaceFile {
   content: string;
 }
 
+function isSafeId(value: string): boolean {
+  return /^[A-Za-z0-9-]+$/.test(value);
+}
+
 function assertSafeId(value: string, label: string): void {
-  if (!/^[A-Za-z0-9-]+$/.test(value)) {
+  if (!isSafeId(value)) {
     throw new Error(`${label} cannot be used as a workspace path.`);
   }
+}
+
+export interface WorkspaceSummary {
+  projectId: string;
+  taskId: string;
+  workspacePath: string;
+  fileCount: number;
+  gitInitialized: boolean;
 }
 
 function isInside(parent: string, target: string): boolean {
@@ -97,4 +109,47 @@ export function listWorkspaceFiles(
     workspacePath,
     files: collectFiles(workspacePath, workspacePath),
   };
+}
+
+function directoryNames(directory: string): string[] {
+  try {
+    return readdirSync(directory, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && isSafeId(entry.name))
+      .map((entry) => entry.name)
+      .sort((left, right) => left.localeCompare(right));
+  } catch {
+    return [];
+  }
+}
+
+function summarizeWorkspace(
+  workspaceRoot: string,
+  projectId: string,
+  taskId: string,
+): WorkspaceSummary | undefined {
+  const listed = listWorkspaceFiles(workspaceRoot, projectId, taskId);
+  if (!listed) {
+    return undefined;
+  }
+
+  return {
+    projectId,
+    taskId,
+    workspacePath: listed.workspacePath,
+    fileCount: listed.files.length,
+    gitInitialized: existsSync(join(listed.workspacePath, ".git")),
+  };
+}
+
+export function listProjectWorkspaces(workspaceRoot: string, projectId: string): WorkspaceSummary[] {
+  assertSafeId(projectId, "Project id");
+  const projectPath = resolve(workspaceRoot, projectId);
+  return directoryNames(projectPath)
+    .map((taskId) => summarizeWorkspace(workspaceRoot, projectId, taskId))
+    .filter((workspace): workspace is WorkspaceSummary => workspace !== undefined);
+}
+
+export function listAllWorkspaces(workspaceRoot: string): WorkspaceSummary[] {
+  const root = resolve(workspaceRoot);
+  return directoryNames(root).flatMap((projectId) => listProjectWorkspaces(workspaceRoot, projectId));
 }
