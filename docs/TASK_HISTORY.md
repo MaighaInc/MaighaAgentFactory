@@ -1106,4 +1106,25 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification API was stopped afterward, and the verification database and workspace were removed.
+- Note: Committed as `TASK 10.1: Manage multiple project workspaces` (`c1b3c3c`). The verification API was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 10.2 — Add parallel task execution
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Executed workflows for multiple projects in parallel. `POST /workflows/execute` accepts a non-empty list of unique workflow ids and runs those workflows at the same time. Concurrent generated applications and containers use separate host ports. `GET /workflows/executions` returns the workflow ids that are currently running. A workflow that is already executing returns `execution_in_progress`. An empty list or duplicate ids return `invalid_workflow_execution`. A missing workflow returns `not_found`. Agent resource management is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 166 of 166 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. An empty workflow list and duplicate ids returned HTTP 400 with `invalid_workflow_execution`. A missing workflow returned HTTP 404 with `not_found`. `GET /workflows/executions` returned an empty list before execution. Workflow `fb18a5d0-7b21-4462-a1b8-23ece949984f` for project `fe59db3b-daef-4e9c-bc56-562487a179eb` and workflow `3ca483e6-7bbb-4059-8776-5b4ec37449e4` for project `be57aaba-8fe5-4b99-8204-ec4eccaae706` were executed together. While they were running, `GET /workflows/executions` returned both workflow ids, and a second execute of the first workflow returned HTTP 409 with `execution_in_progress`. Parallel execution returned HTTP 200 in 5278 ms. Both workflows waited at `HUMAN_APPROVAL` with approval `pending`, and each completed architecture, development, testing, Docker build, and container verification. Task `6d0d2c53-9613-4655-8fd4-ab67335444b4` ran container `maigha-factory-6d0d2c53-9613-4655-8fd4-ab67335444b4` on host port `3802`. Task `99556ef7-6487-4340-be6c-235f39bf0551` ran container `maigha-factory-99556ef7-6487-4340-be6c-235f39bf0551` on host port `59060`. Both containers were running together, and each returned HTTP 200 with Hello Maigha AI Factory. Both workspaces listed fileCount `5` and gitInitialized `true`, and both `server.js` files contain Hello Maigha AI Factory. After execution, the running list was empty. After restart, both workflows were still at `HUMAN_APPROVAL` with approval `pending`, and both workspaces were still listed. `GET /health` returned status `ok`.
+- Files changed:
+  - `package.json`
+  - `src/projects/generated-port.ts`
+  - `src/projects/generated-port.test.ts`
+  - `src/workflow/parallel.ts`
+  - `src/workflow/parallel.test.ts`
+  - `src/workflow/execute.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.

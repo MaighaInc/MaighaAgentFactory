@@ -12,7 +12,8 @@ import { createLlmProvider } from "../llm/create-provider.js";
 import { buildWorkspaceImage } from "../projects/docker-build.js";
 import { verifyContainerHealth } from "../projects/docker-health.js";
 import { captureContainerLogs } from "../projects/docker-logs.js";
-import { startWorkspaceContainer } from "../projects/docker-start.js";
+import { containerNameFor, removeWorkspaceContainer, startWorkspaceContainer } from "../projects/docker-start.js";
+import { withGeneratedAppPort } from "../projects/generated-port.js";
 import type { ProjectStore, WorkflowRecord } from "../projects/store.js";
 import { listWorkspaceFiles, workspacePathFor, writeWorkspaceFiles } from "../projects/workspace.js";
 import { commitWorkspaceFiles } from "../projects/workspace-git.js";
@@ -170,7 +171,9 @@ export async function executeWorkflow(
       const cycle = await runControlledRepairCycles({
         alreadyUsed: 0,
         execute: async () => {
-          const execution = await executeQaTestPlan(workspacePath, testPlan, config.generatedAppPort);
+          const execution = await withGeneratedAppPort(config.generatedAppPort, (port) =>
+            executeQaTestPlan(workspacePath, testPlan, port),
+          );
           const executionStored = projects.saveAgentRun(
             project.id,
             task.id,
@@ -303,7 +306,10 @@ export async function executeWorkflow(
       if (!buildRun?.result.dockerBuild) {
         return fail("CONTAINER_TEST", "docker-start", "A successful image build is required.");
       }
-      const startedContainer = await startWorkspaceContainer(task.id, config.generatedAppPort);
+      await removeWorkspaceContainer(containerNameFor(task.id));
+      const startedContainer = await withGeneratedAppPort(config.generatedAppPort, (port) =>
+        startWorkspaceContainer(task.id, port),
+      );
       projects.saveAgentRun(project.id, task.id, {
         taskId: task.id,
         agentId: "docker-start",

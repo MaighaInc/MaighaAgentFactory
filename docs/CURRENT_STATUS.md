@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 10 — Multiple projects and parallel agents |
-| Last completed task | 10.1 — Manage multiple project workspaces |
-| Next task | 10.2 — Add parallel task execution |
+| Last completed task | 10.2 — Add parallel task execution |
+| Next task | 10.3 — Add agent resource management |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -23,7 +23,7 @@ Last updated: 2026-12-10
 | Application runnable | Yes. API on `127.0.0.1:3800`, dashboard on `127.0.0.1:3801`, generated applications on `127.0.0.1:3802`. Local Docker registry verification uses `127.0.0.1:3803`. Staging deployments use `127.0.0.1:3804` |
 | Health endpoint | `GET /health` |
 | Agent API | `GET /agents`, `GET /agents/:id` |
-| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover`, `GET /workflows/:id/approval`, `POST /workflows/:id/approve`, `POST /workflows/:id/reject`, `POST /workflows/:id/execute` |
+| Workflow API | `POST /projects/:id/tasks/:taskId/workflow`, `GET /projects/:id/tasks/:taskId/workflow`, `GET /workflows/:id`, `GET /workflows/:id/dependencies`, `POST /workflows/:id/advance`, `POST /workflows/:id/retry`, `GET /workflows/:id/timeout`, `GET /workflows/:id/history`, `GET /workflows/recovery`, `GET /workflows/:id/recovery`, `POST /workflows/:id/recover`, `GET /workflows/:id/approval`, `POST /workflows/:id/approve`, `POST /workflows/:id/reject`, `POST /workflows/:id/execute`, `POST /workflows/execute`, `GET /workflows/executions` |
 | Project API | `POST /projects`, `GET /projects`, `GET /projects/:id`, `GET /projects/:id/workspaces`, `GET /workspaces` |
 | Task API | `GET /projects/:id/tasks`, `POST /projects/:id/tasks`, `PATCH /tasks/:id` |
 | Requirement API | `POST /projects/:id/requirements` |
@@ -40,7 +40,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 10.1 multiple project workspaces |
+| Uncommitted work | TASK 10.2 parallel task execution |
 
 ## Completed
 
@@ -104,6 +104,7 @@ Last updated: 2026-12-10
 - TASK 9.7 records registry pushes, staging deployments, and deployment verification results as deployment history.
 - Milestone 9 acceptance passed: the platform can deliver a complete, tested application through an approval-controlled deployment workflow.
 - TASK 10.1 lists isolated generated workspaces for each project and across projects.
+- TASK 10.2 executes workflows for multiple projects in parallel.
 
 ## In progress
 
@@ -111,11 +112,11 @@ None.
 
 ## Next
 
-TASK 10.2 will add parallel task execution. It starts only after confirmation.
+TASK 10.3 will add agent resource management. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 10.1: Manage multiple project workspaces`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 10.2: Add parallel task execution`.
 
 ## Environment recorded on 2026-12-10
 
@@ -240,6 +241,15 @@ curl http://127.0.0.1:3800/workspaces
 ```
 
 Each project listing returns only that project's generated task workspaces. `GET /workspaces` returns the workspaces for every project.
+
+Execute workflows for multiple projects in parallel:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/workflows/execute
+curl http://127.0.0.1:3800/workflows/executions
+```
+
+Send `{ "workflowIds": ["WORKFLOW_ID", "WORKFLOW_ID"] }` to run those workflows at the same time. Concurrent generated applications use separate host ports.
 
 In a second PowerShell window:
 

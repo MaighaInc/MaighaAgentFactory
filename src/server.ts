@@ -25,7 +25,8 @@ import { buildWorkspaceImage } from "./projects/docker-build.js";
 import { pushWorkspaceImage } from "./projects/docker-registry.js";
 import { startStagingContainer } from "./projects/docker-staging.js";
 import { verifyStagingDeployment } from "./projects/docker-verify.js";
-import { startWorkspaceContainer } from "./projects/docker-start.js";
+import { containerNameFor, removeWorkspaceContainer, startWorkspaceContainer } from "./projects/docker-start.js";
+import { withGeneratedAppPort } from "./projects/generated-port.js";
 import { verifyContainerHealth } from "./projects/docker-health.js";
 import { captureContainerLogs } from "./projects/docker-logs.js";
 import { dependencyFor, parseAdvanceTarget } from "./workflow/dependencies.js";
@@ -33,6 +34,12 @@ import { workflowTimeoutStatus } from "./workflow/timeouts.js";
 import { workflowRecoveryPlan } from "./workflow/recovery.js";
 import { approvalBlocksAdvance } from "./workflow/approval.js";
 import { executeWorkflow } from "./workflow/execute.js";
+import {
+  beginWorkflowExecution,
+  endWorkflowExecution,
+  listRunningWorkflows,
+  parseWorkflowIds,
+} from "./workflow/parallel.js";
 import {
   createGithubPullRequest,
   createGithubRepository,
@@ -442,6 +449,62 @@ async function handleRequest(
       return;
     }
 
+    if (method === "GET" && url.pathname === "/workflows/executions") {
+      sendJson(response, 200, { workflowIds: listRunningWorkflows() });
+      return;
+    }
+
+    if (method === "POST" && url.pathname === "/workflows/execute") {
+      const workflowIds = parseWorkflowIds(await readJsonBody(request));
+      if (!workflowIds) {
+        sendJson(response, 400, {
+          error: "invalid_workflow_execution",
+          message: "workflowIds must be a non-empty list of unique workflow ids.",
+        });
+        return;
+      }
+
+      const ready = [];
+      for (const workflowId of workflowIds) {
+        const loaded = projects.getWorkflow(workflowId);
+        if (!loaded) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        const current = applyWorkflowTimeout(loaded);
+        if (current.timedOut) {
+          sendJson(response, 409, {
+            error: "workflow_timed_out",
+            message: "The workflow stage timed out. Human intervention is required.",
+            workflow: current,
+          });
+          return;
+        }
+        ready.push(current);
+      }
+
+      if (!beginWorkflowExecution(workflowIds)) {
+        sendJson(response, 409, {
+          error: "execution_in_progress",
+          message: "A workflow is already executing.",
+        });
+        return;
+      }
+
+      try {
+        const results = await Promise.all(ready.map((workflow) => executeWorkflow(projects, config, workflow.id)));
+        const executions = results.map((result, index) => ({
+          workflowId: workflowIds[index],
+          result: result ?? null,
+        }));
+        const failed = executions.some((item) => !item.result || item.result.status === "failed");
+        sendJson(response, failed ? 502 : 200, { executions });
+      } finally {
+        endWorkflowExecution(workflowIds);
+      }
+      return;
+    }
+
     const workflowExecuteMatch = /^\/workflows\/([^/]+)\/execute$/.exec(url.pathname);
     if (method === "POST" && workflowExecuteMatch?.[1]) {
       const loaded = projects.getWorkflow(decodeURIComponent(workflowExecuteMatch[1]));
@@ -458,12 +521,24 @@ async function handleRequest(
         });
         return;
       }
-      const executed = await executeWorkflow(projects, config, current.id);
-      if (!executed) {
-        sendJson(response, 404, { error: "not_found" });
+      if (!beginWorkflowExecution([current.id])) {
+        sendJson(response, 409, {
+          error: "execution_in_progress",
+          message: "The workflow is already executing.",
+          workflow: current,
+        });
         return;
       }
-      sendJson(response, executed.status === "failed" ? 502 : 200, executed);
+      try {
+        const executed = await executeWorkflow(projects, config, current.id);
+        if (!executed) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        sendJson(response, executed.status === "failed" ? 502 : 200, executed);
+      } finally {
+        endWorkflowExecution([current.id]);
+      }
       return;
     }
 
@@ -824,7 +899,10 @@ async function handleRequest(
 
         const started = Date.now();
         try {
-          const startedContainer = await startWorkspaceContainer(task.id, config.generatedAppPort);
+          await removeWorkspaceContainer(containerNameFor(task.id));
+          const startedContainer = await withGeneratedAppPort(config.generatedAppPort, (port) =>
+            startWorkspaceContainer(task.id, port),
+          );
           const stored = projects.saveAgentRun(project.id, task.id, {
             taskId: task.id,
             agentId: "docker-start",
@@ -1242,7 +1320,9 @@ async function handleRequest(
         const cycle = await runControlledRepairCycles({
           alreadyUsed,
           execute: async () => {
-            const execution = await executeQaTestPlan(workspacePath, testPlan, config.generatedAppPort);
+            const execution = await withGeneratedAppPort(config.generatedAppPort, (port) =>
+              executeQaTestPlan(workspacePath, testPlan, port),
+            );
             const executionStored = projects.saveAgentRun(
               project.id,
               task.id,
@@ -1503,7 +1583,10 @@ async function handleRequest(
         }
 
         const started = Date.now();
-        const execution = await executeQaTestPlan(workspacePath, qaRun.result.testPlan, config.generatedAppPort);
+        const testPlan = qaRun.result.testPlan;
+        const execution = await withGeneratedAppPort(config.generatedAppPort, (port) =>
+          executeQaTestPlan(workspacePath, testPlan, port),
+        );
         const stored = projects.saveAgentRun(
           project.id,
           task.id,
@@ -1609,7 +1692,9 @@ async function handleRequest(
       }
 
       try {
-        const result = await runWorkspaceApplication(workspacePath, config.generatedAppPort);
+        const result = await withGeneratedAppPort(config.generatedAppPort, (port) =>
+          runWorkspaceApplication(workspacePath, port),
+        );
         sendJson(response, result.greetingFound && result.statusCode === 200 ? 200 : 502, result);
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : "Generated application failed to run.";

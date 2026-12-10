@@ -2321,6 +2321,158 @@ async function createWorkflowAtApproval(baseUrl: string): Promise<string> {
   return created.id;
 }
 
+test("POST workflows execute runs workflows for multiple projects in parallel", async () => {
+  await withServer(async (baseUrl, workspaceRoot) => {
+    const createReadyWorkflow = async (name: string) => {
+      const projectResponse = await fetch(`${baseUrl}/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name,
+          description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const project = (await projectResponse.json()) as { id: string };
+      const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const submitted = (await requirementResponse.json()) as { task: { id: string } };
+      const workflowResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workflow`,
+        { method: "POST" },
+      );
+      const workflow = (await workflowResponse.json()) as { id: string };
+      return { projectId: project.id, taskId: submitted.task.id, workflowId: workflow.id };
+    };
+
+    const invalidResponse = await fetch(`${baseUrl}/workflows/execute`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workflowIds: [] }),
+    });
+    const invalid = (await invalidResponse.json()) as { error: string };
+    assert.equal(invalidResponse.status, 400);
+    assert.equal(invalid.error, "invalid_workflow_execution");
+
+    const missingResponse = await fetch(`${baseUrl}/workflows/execute`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workflowIds: ["missing-workflow"] }),
+    });
+    const missing = (await missingResponse.json()) as { error: string };
+    assert.equal(missingResponse.status, 404);
+    assert.equal(missing.error, "not_found");
+
+    const first = await createReadyWorkflow("Hello Factory One");
+    const second = await createReadyWorkflow("Hello Factory Two");
+
+    try {
+      const started = Date.now();
+      const executeResponse = await fetch(`${baseUrl}/workflows/execute`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ workflowIds: [first.workflowId, second.workflowId] }),
+      });
+      const executed = (await executeResponse.json()) as {
+        executions: Array<{
+          workflowId: string;
+          result: {
+            status: string;
+            error: string | null;
+            workflow: { state: string; approvalStatus: string; projectId: string; taskId: string };
+          } | null;
+        }>;
+      };
+      const elapsed = Date.now() - started;
+      assert.equal(executeResponse.status, 200);
+      assert.equal(executed.executions.length, 2);
+      assert.equal(executed.executions[0]?.workflowId, first.workflowId);
+      assert.equal(executed.executions[1]?.workflowId, second.workflowId);
+      assert.equal(executed.executions[0]?.result?.status, "waiting_for_approval");
+      assert.equal(executed.executions[1]?.result?.status, "waiting_for_approval");
+      assert.equal(executed.executions[0]?.result?.workflow.state, "HUMAN_APPROVAL");
+      assert.equal(executed.executions[1]?.result?.workflow.state, "HUMAN_APPROVAL");
+      assert.equal(executed.executions[0]?.result?.workflow.projectId, first.projectId);
+      assert.equal(executed.executions[1]?.result?.workflow.projectId, second.projectId);
+      assert.equal(executed.executions[0]?.result?.error, null);
+      assert.equal(executed.executions[1]?.result?.error, null);
+      assert.equal(elapsed > 0, true);
+
+      const firstStart = await fetch(`${baseUrl}/projects/${first.projectId}/tasks/${first.taskId}/docker/start`);
+      const secondStart = await fetch(`${baseUrl}/projects/${second.projectId}/tasks/${second.taskId}/docker/start`);
+      const firstRuns = (await firstStart.json()) as {
+        runs: Array<{ result: { dockerStart?: { hostPort: number; running: boolean; containerName: string } } }>;
+      };
+      const secondRuns = (await secondStart.json()) as {
+        runs: Array<{ result: { dockerStart?: { hostPort: number; running: boolean; containerName: string } } }>;
+      };
+      const firstPort = firstRuns.runs.find((run) => run.result.dockerStart)?.result.dockerStart?.hostPort;
+      const secondPort = secondRuns.runs.find((run) => run.result.dockerStart)?.result.dockerStart?.hostPort;
+      assert.equal(firstRuns.runs.some((run) => run.result.dockerStart?.running === true), true);
+      assert.equal(secondRuns.runs.some((run) => run.result.dockerStart?.running === true), true);
+      assert.equal(typeof firstPort, "number");
+      assert.equal(typeof secondPort, "number");
+      assert.notEqual(firstPort, secondPort);
+
+      const firstInspect = execFileSync("docker", ["inspect", containerNameFor(first.taskId), "--format", "{{.State.Running}}"], {
+        encoding: "utf8",
+        windowsHide: true,
+      });
+      const secondInspect = execFileSync(
+        "docker",
+        ["inspect", containerNameFor(second.taskId), "--format", "{{.State.Running}}"],
+        { encoding: "utf8", windowsHide: true },
+      );
+      assert.equal(firstInspect.trim(), "true");
+      assert.equal(secondInspect.trim(), "true");
+
+      const workspacesResponse = await fetch(`${baseUrl}/workspaces`);
+      const workspaces = (await workspacesResponse.json()) as {
+        workspaces: Array<{ projectId: string; taskId: string; workspacePath: string }>;
+      };
+      assert.equal(
+        workspaces.workspaces.some(
+          (workspace) => workspace.projectId === first.projectId && workspace.taskId === first.taskId,
+        ),
+        true,
+      );
+      assert.equal(
+        workspaces.workspaces.some(
+          (workspace) => workspace.projectId === second.projectId && workspace.taskId === second.taskId,
+        ),
+        true,
+      );
+      assert.equal(
+        readFileSync(join(workspaceRoot, first.projectId, first.taskId, "server.js"), "utf8").includes(
+          "Hello Maigha AI Factory",
+        ),
+        true,
+      );
+      assert.equal(
+        readFileSync(join(workspaceRoot, second.projectId, second.taskId, "server.js"), "utf8").includes(
+          "Hello Maigha AI Factory",
+        ),
+        true,
+      );
+
+      const runningResponse = await fetch(`${baseUrl}/workflows/executions`);
+      const running = (await runningResponse.json()) as { workflowIds: string[] };
+      assert.equal(runningResponse.status, 200);
+      assert.equal(running.workflowIds.includes(first.workflowId), false);
+      assert.equal(running.workflowIds.includes(second.workflowId), false);
+    } finally {
+      await removeWorkspaceContainer(containerNameFor(first.taskId));
+      await removeWorkspaceContainer(containerNameFor(second.taskId));
+      await removeWorkspaceImage(`maigha-factory-${first.taskId.toLowerCase()}:latest`);
+      await removeWorkspaceImage(`maigha-factory-${second.taskId.toLowerCase()}:latest`);
+    }
+  });
+});
+
 test("POST workflow execute runs the software development workflow through approval", async () => {
   await withServer(async (baseUrl) => {
     const projectResponse = await fetch(`${baseUrl}/projects`, {
