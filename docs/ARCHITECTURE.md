@@ -1,0 +1,137 @@
+# Architecture
+
+Maigha AI Agent Factory is a modular monolith. One Node.js process serves the REST API, runs the agents, stores factory state, and controls Docker. A separate React dashboard talks to that API. Cursor is a development tool and is not part of the runtime.
+
+## Runtime shape
+
+| Process | Bind | Role |
+|---|---|---|
+| API | `127.0.0.1:3800` | REST API, agent execution, persistence, Docker control |
+| Dashboard | `127.0.0.1:3801` | Operator interface. Vite proxies `/api` to the API |
+| Generated application | `127.0.0.1:3802` | Default host port for a generated application container |
+| Local registry verification | `127.0.0.1:3803` | Host port used when a local Docker registry is verified |
+| Staging deployment | `127.0.0.1:3804` | Default host port for an approved staging container |
+
+`API_HOST`, `API_PORT`, `GENERATED_APP_PORT`, and `STAGING_APP_PORT` can override the API and application ports. Concurrent generated applications and containers receive a separate host port when the preferred port is busy.
+
+The API uses the Node.js built-in HTTP server. Configuration is loaded from environment variables. Application logs are structured JSON written by the factory logger.
+
+## Modules
+
+| Area | Location | Responsibility |
+|---|---|---|
+| Startup | `src/index.ts` | Load configuration, open the store, and start the API |
+| Configuration | `src/config.ts` | Validate environment values and supply defaults |
+| HTTP API | `src/server.ts` | Route requests, validate input, and call the owning module |
+| Health | `src/health.ts` | Report API health |
+| Persistence | `src/projects/store.ts` | Store projects, tasks, runs, workflows, and operational records in SQLite |
+| Workspaces | `src/projects/workspace.ts` | Keep generated files inside `data/workspaces/<projectId>/<taskId>` |
+| Workspace Git | `src/projects/workspace-git.ts` | Initialize each generated workspace and commit on `feature/generated-application` |
+| LLM access | `src/llm/` | Provide mock and OpenAI-compatible completions, and record token usage |
+| Agents | `src/agents/` | Architect, Developer, QA, and DevOps behavior, plus resource and performance views |
+| Workflow | `src/workflow/` | Own workflow state, execution, recovery, approval, queueing, and concurrency |
+| Docker | `src/projects/docker-build.ts` and the related Docker modules | Build, start, inspect, and record generated application containers |
+| GitHub | `src/github/` | Report status, link or create repositories, publish branches, and open pull requests |
+| Dashboard | `apps/dashboard/` | Show health, projects, tasks, workflow progress, agents, logs, artifacts, tests, images, and approvals |
+
+Each module owns its records and rules. The HTTP layer translates requests into those module calls and returns JSON.
+
+## Request flow
+
+1. The dashboard or an API client sends a request to the API.
+2. The API validates the body and path identifiers.
+3. The owning module reads or writes SQLite, the workspace, Git, GitHub, or Docker.
+4. The API returns the stored result or a structured error.
+
+A requirement submitted in plain English creates a task and can start the Architect Agent. Workflow execution then runs architecture, development, testing, Docker build, and container verification, and stops at human approval before deployment.
+
+## Agents
+
+The registered workflow agents are Architect, Developer, QA, and DevOps.
+
+| Agent | Stage | Result |
+|---|---|---|
+| Architect | `ARCHITECTURE` | Architecture documentation and acceptance criteria |
+| Developer | `DEVELOPMENT` | Generated source files, package configuration, and defect repairs |
+| QA | `TESTING` | Test plan, execution results, failure report, and repair cycles |
+| DevOps | `DOCKER_BUILD` | Dockerfile and `.dockerignore` for the generated application |
+
+Agent calls go through a provider-independent LLM interface. The default provider is `mock`. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY`. Status responses do not include the API key.
+
+Each agent run records task id, agent id, status, input references, output artifacts, errors, duration, and model usage when a model was called. Agent resource allocations mark an agent busy while work runs and are released when the work finishes.
+
+## Workflow
+
+The orchestrator owns workflow state. Agents return results to the orchestrator.
+
+```text
+TASK_CREATED
+→ ARCHITECTURE
+→ DEVELOPMENT
+→ TESTING
+→ DOCKER_BUILD
+→ CONTAINER_TEST
+→ HUMAN_APPROVAL
+→ DEPLOYMENT
+→ COMPLETED
+```
+
+A workflow advances only to the next state. Retries are limited to three attempts, after which human intervention is required. A stage that exceeds `WORKFLOW_TIMEOUT_MS` is marked timed out. Recovery resumes an unfinished workflow from stored state, or restores a stage stopped by timeout or the retry limit. Deployment stays blocked until a human approves the workflow. Automated repair cycles stop after three attempts.
+
+Workflow execution can run one workflow, run several workflows in parallel, or process queued workflows in submission order. `MAX_CONCURRENT_WORKFLOWS` limits how many workflows may run at once. The default limit is 2.
+
+## Persistence
+
+SQLite stores factory state at `data/factory.sqlite` unless `DATABASE_PATH` is set. The store uses `node:sqlite`.
+
+Stored records include projects, tasks, agent runs, workflow state, workflow history, GitHub repository links, published branches, pull requests, registry pushes, staging deployments, deployment verification, deployment history, agent resource allocations, queued workflow executions, and model usage events.
+
+Generated application files live outside SQLite, under the workspace root. The default root is `data/workspaces`.
+
+## Workspaces and Git
+
+Each project task has an isolated workspace at `<workspaceRoot>/<projectId>/<taskId>`. Workspace paths accept only safe identifiers, and generated file paths must stay inside that workspace.
+
+The Developer Agent writes source files into the workspace. The DevOps Agent writes Docker files into the same workspace. Each workspace is its own Git repository. Generated work is committed locally on `feature/generated-application` with the identity Maigha Agent Factory / factory@local.
+
+`GET /projects/:id/workspaces` lists one project's workspaces. `GET /workspaces` lists workspaces across projects.
+
+## Docker and deployment
+
+Docker operations are performed by the backend.
+
+- A generated image is built from the task workspace.
+- The application container is started with memory, CPU, and process limits, and published on a host port.
+- Health verification checks that the container serves Hello Maigha AI Factory.
+- Container logs are captured with the image tag.
+- A built image can be pushed to the configured Docker registry.
+- After approval, the application can be deployed to a staging container.
+- Staging verification records whether the deployment is running and healthy.
+- Registry pushes, staging deployments, and verification results are stored as deployment history.
+
+Production deployment is outside the agent workflow. Agents do not receive production credentials.
+
+## GitHub
+
+`GITHUB_TOKEN` or `GH_TOKEN` authenticates GitHub requests. Status responses do not include the token. A project can link an existing repository or create a repository, which is private by default. Generated work can be published to `feature/<taskId>`, and a pull request can be opened from that branch into the repository default branch.
+
+## Monitoring
+
+Model completions record input tokens, output tokens, total tokens, and estimated cost. Totals are available for the factory, a project, a task, and an agent.
+
+Agent performance metrics summarize stored runs for each registered agent, including success rate, duration, token usage, and estimated cost. Metrics can be read for all agents, one agent, one project, or one task.
+
+## Dashboard
+
+The dashboard is a React and Vite application styled with Tailwind CSS. It displays backend health, manages projects, shows development task status, workflow progress, agent status, current tasks, agent logs, generated artifacts, QA test results, Docker image information, deployment approval controls, and workflow execution.
+
+The dashboard calls `/api/...` on port 3801. Vite forwards those requests to the API on port 3800.
+
+## Boundaries
+
+- Generated files stay inside the task workspace.
+- Shell and Docker operations are performed by controlled backend services.
+- Secrets stay in environment variables and are omitted from status responses.
+- Human approval is required before staging deployment.
+- The factory does not deploy directly to production.
+- Kubernetes, microservices, Redis, and Kafka are outside this architecture.

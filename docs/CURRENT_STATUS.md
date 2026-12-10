@@ -6,9 +6,9 @@ Last updated: 2026-12-10
 
 | Item | Value |
 |---|---|
-| Milestone | 10 — Multiple projects and parallel agents |
-| Last completed task | 10.7 — Add agent performance metrics |
-| Next task | None. Milestone 10 planned tasks are complete. |
+| Milestone | 11 — Platform documentation |
+| Last completed task | 11.1 — Write the architecture document |
+| Next task | 11.2 — Write the technology decisions document |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -41,7 +41,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 10.7 agent performance metrics |
+| Uncommitted work | TASK 11.1 architecture document |
 
 ## Completed
 
@@ -112,6 +112,7 @@ Last updated: 2026-12-10
 - TASK 10.6 records model token usage and estimated cost for completions, projects, tasks, and agents.
 - TASK 10.7 reports agent performance metrics for runs, duration, token usage, and estimated cost.
 - Milestone 10 acceptance passed: Maigha Agent Factory can manage multiple software development projects.
+- TASK 11.1 documents the runtime shape, modules, agents, workflow, persistence, workspaces, Docker, GitHub, monitoring, dashboard, and system boundaries.
 
 ## In progress
 
@@ -119,11 +120,11 @@ None.
 
 ## Next
 
-Milestone 10 planned tasks are complete. Further work starts only after confirmation.
+TASK 11.2 will write the technology decisions document. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 10.7: Add agent performance metrics`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 11.1: Write the architecture document`.
 
 ## Environment recorded on 2026-12-10
 
@@ -148,7 +149,7 @@ Commit messages use the task number and describe what the commit contains, for e
 | ENV-002 | API port 3800, dashboard port 3801, generated application port 3802, local Docker registry port 3803, and staging application port 3804 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
 | ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, architect output, and reopen checks passed on Node v22.13.0. | Open, watch |
-| DOC-001 | Architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog documents are not written yet. | Open |
+| DOC-001 | Technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog documents are not written yet. The architecture document is written. | Open |
 
 ## Outstanding defects
 

@@ -224,6 +224,16 @@ Milestone 10 acceptance passed: Maigha Agent Factory can manage multiple softwar
 
 Planned work: multiple project workspaces, parallel task execution, agent resource management, execution queue, concurrency controls, cost and token monitoring, agent performance metrics.
 
+## Milestone 11 — Platform documentation
+
+Acceptance: the architecture and supporting documents describe the implemented platform.
+
+| Task | Name | Status |
+|---|---|---|
+| 11.1 | Write the architecture document | Done |
+
+Planned work: architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog.
+
 ## Security constraints carried through every milestone
 
 - Isolated workspace per generated project

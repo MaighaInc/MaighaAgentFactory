@@ -1236,4 +1236,18 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
+- Note: Committed as `TASK 10.7: Add agent performance metrics` (`e220167`). The verification API and containers were stopped afterward, the verification images were removed, and the verification database and workspace were removed.
+
+## TASK 11.1 — Write the architecture document
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Documented the implemented architecture in `docs/ARCHITECTURE.md`. The document describes the modular monolith, runtime processes and ports, module responsibilities, request flow, agents, workflow states, persistence, isolated workspaces, Docker and deployment, GitHub integration, monitoring, the dashboard, and system boundaries. The README links to the architecture document.
+- Evidence: `docs/ARCHITECTURE.md` exists and names the API on port 3800, the dashboard on port 3801, generated applications on port 3802, local registry verification on port 3803, and staging deployments on port 3804. The referenced source locations exist: `src/index.ts`, `src/config.ts`, `src/server.ts`, `src/health.ts`, `src/projects/store.ts`, `src/projects/workspace.ts`, `src/projects/workspace-git.ts`, `src/llm/`, `src/agents/`, `src/workflow/`, `src/projects/docker-build.ts`, `src/github/`, and `apps/dashboard/`. The workflow states in the document match `src/workflow/states.ts`: `TASK_CREATED`, `ARCHITECTURE`, `DEVELOPMENT`, `TESTING`, `DOCKER_BUILD`, `CONTAINER_TEST`, `HUMAN_APPROVAL`, `DEPLOYMENT`, and `COMPLETED`. `npm run typecheck` passed. `npm test` passed 189 of 189 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed.
+- Files changed:
+  - `docs/ARCHITECTURE.md`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit.
