@@ -173,6 +173,32 @@ export interface TaskPullRequestRecord {
   updatedAt: string;
 }
 
+export interface TaskStagingDeploymentRecord {
+  projectId: string;
+  taskId: string;
+  workflowId: string;
+  containerName: string;
+  containerId: string;
+  image: string;
+  hostPort: number;
+  running: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface TaskStagingDeploymentRow {
+  project_id: string;
+  task_id: string;
+  workflow_id: string;
+  container_name: string;
+  container_id: string;
+  image: string;
+  host_port: number;
+  running: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface TaskRegistryPushRecord {
   projectId: string;
   taskId: string;
@@ -263,6 +289,12 @@ export interface ProjectStore {
     push: Omit<TaskRegistryPushRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
   ): TaskRegistryPushRecord | undefined;
   getTaskRegistryPush(taskId: string): TaskRegistryPushRecord | undefined;
+  saveTaskStagingDeployment(
+    projectId: string,
+    taskId: string,
+    deployment: Omit<TaskStagingDeploymentRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+  ): TaskStagingDeploymentRecord | undefined;
+  getTaskStagingDeployment(taskId: string): TaskStagingDeploymentRecord | undefined;
   close(): void;
 }
 
@@ -375,6 +407,19 @@ export function openProjectStore(databasePath: string): ProjectStore {
       to_state TEXT NOT NULL,
       detail TEXT NOT NULL,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS task_staging_deployments (
+      task_id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      workflow_id TEXT NOT NULL,
+      container_name TEXT NOT NULL,
+      container_id TEXT NOT NULL,
+      image TEXT NOT NULL,
+      host_port INTEGER NOT NULL,
+      running INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS task_registry_pushes (
@@ -613,6 +658,39 @@ export function openProjectStore(databasePath: string): ProjectStore {
     FROM task_registry_pushes
     WHERE task_id = ?
   `);
+
+  const upsertTaskStagingDeployment = database.prepare(`
+    INSERT INTO task_staging_deployments (
+      task_id, project_id, workflow_id, container_name, container_id, image, host_port, running, created_at, updated_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(task_id) DO UPDATE SET
+      workflow_id = excluded.workflow_id,
+      container_name = excluded.container_name,
+      container_id = excluded.container_id,
+      image = excluded.image,
+      host_port = excluded.host_port,
+      running = excluded.running,
+      updated_at = excluded.updated_at
+  `);
+  const selectTaskStagingDeployment = database.prepare(`
+    SELECT project_id, task_id, workflow_id, container_name, container_id, image, host_port, running, created_at, updated_at
+    FROM task_staging_deployments
+    WHERE task_id = ?
+  `);
+
+  const mapTaskStagingDeployment = (row: TaskStagingDeploymentRow): TaskStagingDeploymentRecord => ({
+    projectId: row.project_id,
+    taskId: row.task_id,
+    workflowId: row.workflow_id,
+    containerName: row.container_name,
+    containerId: row.container_id,
+    image: row.image,
+    hostPort: row.host_port,
+    running: row.running === 1,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
 
   const mapTaskRegistryPush = (row: TaskRegistryPushRow): TaskRegistryPushRecord => ({
     projectId: row.project_id,
@@ -1072,6 +1150,36 @@ export function openProjectStore(databasePath: string): ProjectStore {
     getTaskRegistryPush(taskId: string): TaskRegistryPushRecord | undefined {
       const row = selectTaskRegistryPush.get(taskId) as unknown as TaskRegistryPushRow | undefined;
       return row ? mapTaskRegistryPush(row) : undefined;
+    },
+    saveTaskStagingDeployment(
+      projectId: string,
+      taskId: string,
+      deployment: Omit<TaskStagingDeploymentRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+    ): TaskStagingDeploymentRecord | undefined {
+      const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
+      if (!task || task.project_id !== projectId) {
+        return undefined;
+      }
+      const existing = selectTaskStagingDeployment.get(taskId) as unknown as TaskStagingDeploymentRow | undefined;
+      const now = new Date().toISOString();
+      upsertTaskStagingDeployment.run(
+        taskId,
+        projectId,
+        deployment.workflowId,
+        deployment.containerName,
+        deployment.containerId,
+        deployment.image,
+        deployment.hostPort,
+        deployment.running ? 1 : 0,
+        existing?.created_at ?? now,
+        now,
+      );
+      const stored = selectTaskStagingDeployment.get(taskId) as unknown as TaskStagingDeploymentRow | undefined;
+      return stored ? mapTaskStagingDeployment(stored) : undefined;
+    },
+    getTaskStagingDeployment(taskId: string): TaskStagingDeploymentRecord | undefined {
+      const row = selectTaskStagingDeployment.get(taskId) as unknown as TaskStagingDeploymentRow | undefined;
+      return row ? mapTaskStagingDeployment(row) : undefined;
     },
     listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[] {
       return (selectWorkflowHistory.all(workflowId) as unknown as WorkflowHistoryRow[]).map((row) => ({

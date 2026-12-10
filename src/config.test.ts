@@ -25,6 +25,7 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.dockerRegistry, "");
   assert.equal(config.dockerRegistryUsername, "");
   assert.equal(config.dockerRegistryPassword, "");
+  assert.equal(config.stagingAppPort, 3804);
 });
 
 test("loadConfig reads Docker registry settings", () => {

@@ -2,11 +2,11 @@
 
 Internal AI-powered software engineering platform. A requirement submitted in plain English is taken through architecture, development, testing, Docker build, container verification, and human approval before deployment.
 
-The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, open a pull request for that branch, and push a built application image to a Docker registry.
+The dashboard displays backend health, manages software projects stored in SQLite, shows development task status, shows workflow progress, shows agent status, shows current tasks, shows agent logs, shows generated artifacts, shows QA test results, shows Docker image information, provides deployment approval controls, and operates workflow execution. The API can use a mock LLM provider or an OpenAI-compatible model endpoint, and it can link or create GitHub repositories for a project, publish generated work on a feature branch, open a pull request for that branch, push a built application image to a Docker registry, and deploy an approved application to staging.
 
 ## Current position
 
-Milestone 9 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, and pushes a built application image to a Docker registry. Staging deployment is left for a later task.
+Milestone 9 is in progress. The API reports GitHub status, lists repositories for the configured owner, links an existing repository to a project, creates a private repository for a project, publishes generated work to `feature/<taskId>` on the linked repository, opens a pull request from that branch into the repository default branch, pushes a built application image to a Docker registry, and deploys an approved application to staging. Deployment verification is left for a later task.
 
 See:
 
@@ -186,7 +186,16 @@ curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker
 curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/docker/push
 ```
 
-`DOCKER_REGISTRY` names the registry host. The pushed image is tagged `<registry>/maigha-factory-<taskId>:latest`. `DOCKER_REGISTRY_USERNAME` and `DOCKER_REGISTRY_PASSWORD` are used when the registry requires login. The stored record includes the registry, source image, registry image, image id, and digest, and it does not include the password. Staging deployment is left for a later task.
+`DOCKER_REGISTRY` names the registry host. The pushed image is tagged `<registry>/maigha-factory-<taskId>:latest`. `DOCKER_REGISTRY_USERNAME` and `DOCKER_REGISTRY_PASSWORD` are used when the registry requires login. The stored record includes the registry, source image, registry image, image id, and digest, and it does not include the password.
+
+Deploy an approved application to staging:
+
+```powershell
+curl -Method POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy/staging
+curl http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy/staging
+```
+
+Staging deployment requires human approval. It uses the pushed registry image when one exists, otherwise the built image. The staging container is named `maigha-factory-staging-<taskId>` and is published on `127.0.0.1`, using `STAGING_APP_PORT` or port 3804. Deployment verification is left for a later task.
 
 List the registered workflow agents:
 
@@ -327,7 +336,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 9.4: Add Docker registry support
+TASK 9.5: Add staging deployment
 
-Push a built application image to the configured Docker registry and store the registry image record.
+Deploy an approved application image to a staging container and store the staging deployment record.
 ```

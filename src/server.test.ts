@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { removeWorkspaceImage } from "./projects/docker-build.js";
+import { removeStagingContainer, stagingContainerNameFor } from "./projects/docker-staging.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -1246,6 +1247,167 @@ test("POST docker build creates an image from the generated workspace", async ()
       assert.equal(listedResponse.status, 200);
       assert.equal(listed.runs.some((run) => run.id === body.id), true);
     } finally {
+      await removeWorkspaceImage(imageTag);
+    }
+  });
+});
+
+async function waitForGreeting(port: number): Promise<string> {
+  const deadline = Date.now() + 8000;
+  let lastError = "Staging application did not respond.";
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/`);
+      return await response.text();
+    } catch (error: unknown) {
+      lastError = error instanceof Error ? error.message : lastError;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+  throw new Error(lastError);
+}
+
+test("POST staging deployment starts the approved application on the staging port", async () => {
+  const stagingPort = await freePort();
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const imageTag = `maigha-factory-${submitted.task.id.toLowerCase()}:latest`;
+    const stagingName = stagingContainerNameFor(submitted.task.id);
+    const verificationName = `maigha-factory-${submitted.task.id.toLowerCase()}`;
+
+    try {
+      const missingDeployment = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging`,
+      );
+      const missingDeploymentBody = (await missingDeployment.json()) as { error: string };
+      assert.equal(missingDeployment.status, 404);
+      assert.equal(missingDeploymentBody.error, "staging_deployment_not_found");
+
+      const beforeApproval = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging`,
+        { method: "POST" },
+      );
+      const beforeApprovalBody = (await beforeApproval.json()) as { error: string };
+      assert.equal(beforeApproval.status, 409);
+      assert.equal(beforeApprovalBody.error, "approval_required");
+
+      const workflowResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workflow`,
+        { method: "POST" },
+      );
+      const workflow = (await workflowResponse.json()) as { id: string };
+      assert.equal(workflowResponse.status, 201);
+
+      const executeResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/execute`, { method: "POST" });
+      const executed = (await executeResponse.json()) as { status: string; workflow: { state: string; approvalStatus: string } };
+      assert.equal(executeResponse.status, 200);
+      assert.equal(executed.status, "waiting_for_approval");
+      assert.equal(executed.workflow.state, "HUMAN_APPROVAL");
+      assert.equal(executed.workflow.approvalStatus, "pending");
+
+      const pendingDeploy = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging`,
+        { method: "POST" },
+      );
+      const pendingBody = (await pendingDeploy.json()) as { error: string };
+      assert.equal(pendingDeploy.status, 409);
+      assert.equal(pendingBody.error, "approval_required");
+
+      const approveResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/approve`, { method: "POST" });
+      assert.equal(approveResponse.status, 200);
+
+      const deployResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging`,
+        { method: "POST" },
+      );
+      const deployed = (await deployResponse.json()) as {
+        containerName: string;
+        image: string;
+        hostPort: number;
+        running: boolean;
+        workflowId: string;
+      };
+      assert.equal(deployResponse.status, 200);
+      assert.equal(deployed.containerName, stagingName);
+      assert.equal(deployed.image, imageTag);
+      assert.equal(deployed.hostPort, stagingPort);
+      assert.equal(deployed.running, true);
+      assert.equal(deployed.workflowId, workflow.id);
+
+      const greeting = await waitForGreeting(stagingPort);
+      assert.equal(greeting.includes("Hello Maigha AI Factory"), true);
+
+      const readResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging`);
+      const read = (await readResponse.json()) as { containerName: string; running: boolean };
+      assert.equal(readResponse.status, 200);
+      assert.equal(read.containerName, stagingName);
+      assert.equal(read.running, true);
+    } finally {
+      await removeStagingContainer(stagingName);
+      await removeWorkspaceContainer(verificationName);
+      await removeWorkspaceImage(imageTag);
+    }
+  }, "300000", { STAGING_APP_PORT: String(stagingPort) });
+});
+
+test("POST staging deployment stays blocked after a rejection", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Hello Factory",
+        description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+      }),
+    });
+    const submitted = (await requirementResponse.json()) as { task: { id: string } };
+    const imageTag = `maigha-factory-${submitted.task.id.toLowerCase()}:latest`;
+    const verificationName = `maigha-factory-${submitted.task.id.toLowerCase()}`;
+
+    try {
+      const workflowResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/workflow`,
+        { method: "POST" },
+      );
+      const workflow = (await workflowResponse.json()) as { id: string };
+      const executeResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/execute`, { method: "POST" });
+      assert.equal(executeResponse.status, 200);
+      const rejectResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/reject`, { method: "POST" });
+      assert.equal(rejectResponse.status, 200);
+
+      const deployResponse = await fetch(
+        `${baseUrl}/projects/${project.id}/tasks/${submitted.task.id}/deploy/staging`,
+        { method: "POST" },
+      );
+      const body = (await deployResponse.json()) as { error: string };
+      assert.equal(deployResponse.status, 409);
+      assert.equal(body.error, "approval_required");
+    } finally {
+      await removeWorkspaceContainer(verificationName);
       await removeWorkspaceImage(imageTag);
     }
   });

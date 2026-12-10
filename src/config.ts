@@ -24,6 +24,7 @@ export interface FactoryConfig {
   dockerRegistry: string;
   dockerRegistryUsername: string;
   dockerRegistryPassword: string;
+  stagingAppPort: number;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -189,5 +190,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
       env.DOCKER_REGISTRY_USERNAME && env.DOCKER_REGISTRY_USERNAME !== "" ? env.DOCKER_REGISTRY_USERNAME : "",
     dockerRegistryPassword:
       env.DOCKER_REGISTRY_PASSWORD && env.DOCKER_REGISTRY_PASSWORD !== "" ? env.DOCKER_REGISTRY_PASSWORD : "",
+    stagingAppPort: readPort(env.STAGING_APP_PORT, 3804),
   };
 }

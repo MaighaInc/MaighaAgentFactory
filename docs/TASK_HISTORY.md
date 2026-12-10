@@ -1034,4 +1034,26 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
-- Note: Not committed. Waiting for the requested commit. The verification API and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed. Local registry port 3803 was recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`, which is outside this repository.
+- Note: Committed as `TASK 9.4: Add Docker registry support` (`dedc73c`). The verification API and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed. Local registry port 3803 was recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`, which is outside this repository.
+
+## TASK 9.5 — Add staging deployment
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added approval-controlled staging deployment. `POST /projects/:id/tasks/:taskId/deploy/staging` starts a staging container after the workflow is approved. It uses the pushed registry image when one exists, otherwise the built image. `GET /projects/:id/tasks/:taskId/deploy/staging` returns the stored container, image, host port, and running state. Deployment before approval returns `approval_required`. A rejected workflow stays blocked. A task with no stored deployment returns `staging_deployment_not_found`. Deployment verification is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 157 of 157 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed. GET before a deployment existed returned HTTP 404 with `staging_deployment_not_found`. Staging deployment before approval returned HTTP 409 with `approval_required`. After generation, build, and push, workflow `d3eafc57-c169-4ab4-9df5-8676fe2f34af` for task `1cab1d22-f49c-47f3-9d54-a96e7f9a59fd` waited at `HUMAN_APPROVAL` with approval `pending`. Staging deployment while approval was pending returned HTTP 409 with `approval_required`. After approval, staging deployment returned HTTP 200 with container `maigha-factory-staging-1cab1d22-f49c-47f3-9d54-a96e7f9a59fd`, image `127.0.0.1:3803/maigha-factory-1cab1d22-f49c-47f3-9d54-a96e7f9a59fd:latest`, host port `3804`, and running `true`. GET returned the same stored record. The staging application on `127.0.0.1:3804` returned HTTP 200 and Hello Maigha AI Factory. Docker reported the staging container running and published on `127.0.0.1:3804`. After restart, the stored deployment was still returned, and the staging application still served Hello Maigha AI Factory. `GET /health` returned status `ok`.
+- Files changed:
+  - `.env.example`
+  - `package.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/projects/docker-staging.ts`
+  - `src/projects/docker-staging.test.ts`
+  - `src/projects/store.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit. The verification API, staging container, verification container, and local registry were stopped afterward, the verification images were removed, and the verification database and workspace were removed. Staging port 3804 was recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`, which is outside this repository.

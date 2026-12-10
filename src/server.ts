@@ -23,6 +23,7 @@ import { parseCreateTask, parseTaskStatus, TaskValidationError } from "./project
 import { parseCreateProject, ProjectValidationError } from "./projects/validation.js";
 import { buildWorkspaceImage } from "./projects/docker-build.js";
 import { pushWorkspaceImage } from "./projects/docker-registry.js";
+import { startStagingContainer } from "./projects/docker-staging.js";
 import { startWorkspaceContainer } from "./projects/docker-start.js";
 import { verifyContainerHealth } from "./projects/docker-health.js";
 import { captureContainerLogs } from "./projects/docker-logs.js";
@@ -831,6 +832,67 @@ async function handleRequest(
         }
         return;
       }
+    }
+
+    const stagingDeployMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/deploy\/staging$/.exec(url.pathname);
+    if (stagingDeployMatch?.[1] && stagingDeployMatch[2] && (method === "GET" || method === "POST")) {
+      const projectId = decodeURIComponent(stagingDeployMatch[1]);
+      const taskId = decodeURIComponent(stagingDeployMatch[2]);
+      const project = projects.getProject(projectId);
+      const task = projects.getTask(taskId);
+      if (!project || !task || task.projectId !== projectId) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      if (method === "GET") {
+        const stored = projects.getTaskStagingDeployment(taskId);
+        if (!stored || stored.projectId !== projectId) {
+          sendJson(response, 404, { error: "staging_deployment_not_found" });
+          return;
+        }
+        sendJson(response, 200, stored);
+        return;
+      }
+      const workflow = projects.getWorkflowForTask(taskId);
+      if (!workflow || workflow.approvalStatus !== "approved") {
+        sendJson(response, 409, {
+          error: "approval_required",
+          message: "Staging deployment requires human approval.",
+        });
+        return;
+      }
+      const pushed = projects.getTaskRegistryPush(taskId);
+      const buildRun = [...projects.listAgentRuns(taskId)]
+        .reverse()
+        .find((run) => run.agentId === "docker-build" && run.status === "succeeded" && run.result.dockerBuild);
+      const image = pushed?.registryImage ?? buildRun?.result.dockerBuild?.imageTag;
+      if (!image) {
+        sendJson(response, 409, {
+          error: "image_required",
+          message: "A successful Docker image build is required.",
+        });
+        return;
+      }
+      try {
+        const deployed = await startStagingContainer(task.id, config.stagingAppPort, image);
+        const stored = projects.saveTaskStagingDeployment(projectId, taskId, {
+          workflowId: workflow.id,
+          containerName: deployed.containerName,
+          containerId: deployed.containerId,
+          image: deployed.image,
+          hostPort: deployed.hostPort,
+          running: deployed.running,
+        });
+        sendJson(response, deployed.running ? 200 : 502, stored);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Staging deployment failed.";
+        const missingImage = message.includes("image is missing");
+        sendJson(response, missingImage ? 409 : 502, {
+          error: missingImage ? "image_required" : "staging_deploy_failed",
+          message,
+        });
+      }
+      return;
     }
 
     const dockerPushMatch = /^\/projects\/([^/]+)\/tasks\/([^/]+)\/docker\/push$/.exec(url.pathname);
