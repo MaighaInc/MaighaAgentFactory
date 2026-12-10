@@ -62,6 +62,8 @@ export interface WorkflowRecord {
   state: WorkflowState;
   retryCount: number;
   humanInterventionRequired: boolean;
+  stageStartedAt: string;
+  timedOut: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -73,6 +75,8 @@ interface WorkflowRow {
   state: string;
   retry_count: number;
   human_intervention_required: number;
+  stage_started_at: string | null;
+  timed_out: number;
   created_at: string;
   updated_at: string;
 }
@@ -103,6 +107,7 @@ export interface ProjectStore {
   getWorkflow(id: string): WorkflowRecord | undefined;
   updateWorkflowState(id: string, state: WorkflowState): WorkflowRecord | undefined;
   recordWorkflowRetry(id: string): { workflow: WorkflowRecord; allowed: boolean } | undefined;
+  markWorkflowTimedOut(id: string): WorkflowRecord | undefined;
   close(): void;
 }
 
@@ -114,6 +119,8 @@ function mapWorkflow(row: WorkflowRow): WorkflowRecord {
     state: isWorkflowState(row.state) ? row.state : "TASK_CREATED",
     retryCount: row.retry_count ?? 0,
     humanInterventionRequired: row.human_intervention_required === 1,
+    stageStartedAt: row.stage_started_at && row.stage_started_at !== "" ? row.stage_started_at : row.updated_at,
+    timedOut: row.timed_out === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -197,6 +204,8 @@ export function openProjectStore(databasePath: string): ProjectStore {
       state TEXT NOT NULL,
       retry_count INTEGER NOT NULL DEFAULT 0,
       human_intervention_required INTEGER NOT NULL DEFAULT 0,
+      stage_started_at TEXT NOT NULL DEFAULT '',
+      timed_out INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -258,29 +267,40 @@ export function openProjectStore(databasePath: string): ProjectStore {
   if (!workflowColumns.some((column) => column.name === "human_intervention_required")) {
     database.exec("ALTER TABLE workflows ADD COLUMN human_intervention_required INTEGER NOT NULL DEFAULT 0");
   }
+  if (!workflowColumns.some((column) => column.name === "stage_started_at")) {
+    database.exec("ALTER TABLE workflows ADD COLUMN stage_started_at TEXT NOT NULL DEFAULT ''");
+  }
+  if (!workflowColumns.some((column) => column.name === "timed_out")) {
+    database.exec("ALTER TABLE workflows ADD COLUMN timed_out INTEGER NOT NULL DEFAULT 0");
+  }
 
   const insertWorkflow = database.prepare(`
-    INSERT INTO workflows (id, project_id, task_id, state, retry_count, human_intervention_required, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO workflows (id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const selectWorkflowForTask = database.prepare(`
-    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, created_at, updated_at
+    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, created_at, updated_at
     FROM workflows
     WHERE task_id = ?
   `);
   const selectWorkflow = database.prepare(`
-    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, created_at, updated_at
+    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, created_at, updated_at
     FROM workflows
     WHERE id = ?
   `);
   const updateWorkflow = database.prepare(`
     UPDATE workflows
-    SET state = ?, retry_count = 0, human_intervention_required = 0, updated_at = ?
+    SET state = ?, retry_count = 0, human_intervention_required = 0, stage_started_at = ?, timed_out = 0, updated_at = ?
     WHERE id = ?
   `);
   const updateWorkflowRetry = database.prepare(`
     UPDATE workflows
-    SET retry_count = ?, human_intervention_required = ?, updated_at = ?
+    SET retry_count = ?, human_intervention_required = ?, stage_started_at = ?, timed_out = 0, updated_at = ?
+    WHERE id = ?
+  `);
+  const updateWorkflowTimeout = database.prepare(`
+    UPDATE workflows
+    SET timed_out = 1, human_intervention_required = 1, updated_at = ?
     WHERE id = ?
   `);
 
@@ -411,6 +431,8 @@ export function openProjectStore(databasePath: string): ProjectStore {
         state: "TASK_CREATED",
         retryCount: 0,
         humanInterventionRequired: false,
+        stageStartedAt: now,
+        timedOut: false,
         createdAt: now,
         updatedAt: now,
       };
@@ -420,6 +442,8 @@ export function openProjectStore(databasePath: string): ProjectStore {
         workflow.taskId,
         workflow.state,
         workflow.retryCount,
+        0,
+        workflow.stageStartedAt,
         0,
         workflow.createdAt,
         workflow.updatedAt,
@@ -440,7 +464,8 @@ export function openProjectStore(databasePath: string): ProjectStore {
         return undefined;
       }
 
-      updateWorkflow.run(state, new Date().toISOString(), id);
+      const now = new Date().toISOString();
+      updateWorkflow.run(state, now, now, id);
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? mapWorkflow(updated) : undefined;
     },
@@ -451,14 +476,26 @@ export function openProjectStore(databasePath: string): ProjectStore {
       }
 
       const decision = decideWorkflowRetry(existing.retry_count ?? 0);
+      const now = new Date().toISOString();
       updateWorkflowRetry.run(
         decision.retryCount,
         decision.humanInterventionRequired ? 1 : 0,
-        new Date().toISOString(),
+        decision.allowed ? now : (existing.stage_started_at ?? now),
+        now,
         id,
       );
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? { workflow: mapWorkflow(updated), allowed: decision.allowed } : undefined;
+    },
+    markWorkflowTimedOut(id: string): WorkflowRecord | undefined {
+      const existing = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
+      if (!existing) {
+        return undefined;
+      }
+
+      updateWorkflowTimeout.run(new Date().toISOString(), id);
+      const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
+      return updated ? mapWorkflow(updated) : undefined;
     },
     close(): void {
       database.close();

@@ -11,6 +11,7 @@ export interface FactoryConfig {
   databasePath: string;
   workspaceRoot: string;
   generatedAppPort: number;
+  workflowTimeoutMs: number;
   llmProvider: LlmProviderName;
   llmModel: string;
   llmBaseUrl: string;
@@ -55,6 +56,19 @@ function readLlmProvider(value: string | undefined): LlmProviderName {
   }
 
   throw new Error(`Invalid LLM_PROVIDER "${value}". Use mock or openai-compatible.`);
+}
+
+function readWorkflowTimeout(value: string | undefined): number {
+  if (value === undefined || value === "") {
+    return 300000;
+  }
+
+  const timeout = Number(value);
+  if (!Number.isInteger(timeout) || timeout < 1 || timeout > 3600000) {
+    throw new Error(`Invalid WORKFLOW_TIMEOUT_MS "${value}". Use an integer from 1 to 3600000.`);
+  }
+
+  return timeout;
 }
 
 function readTimeout(value: string | undefined): number {
@@ -106,6 +120,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
     workspaceRoot:
       env.WORKSPACE_ROOT && env.WORKSPACE_ROOT !== "" ? env.WORKSPACE_ROOT : "data/workspaces",
     generatedAppPort: readPort(env.GENERATED_APP_PORT, 3802),
+    workflowTimeoutMs: readWorkflowTimeout(env.WORKFLOW_TIMEOUT_MS),
     llmProvider,
     llmModel: env.LLM_MODEL && env.LLM_MODEL !== "" ? env.LLM_MODEL : defaultModel(llmProvider),
     llmBaseUrl: readBaseUrl(env.LLM_BASE_URL),

@@ -26,6 +26,8 @@ import { startWorkspaceContainer } from "./projects/docker-start.js";
 import { verifyContainerHealth } from "./projects/docker-health.js";
 import { captureContainerLogs } from "./projects/docker-logs.js";
 import { dependencyFor, parseAdvanceTarget } from "./workflow/dependencies.js";
+import { workflowTimeoutStatus } from "./workflow/timeouts.js";
+import type { WorkflowRecord } from "./projects/store.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
@@ -158,11 +160,52 @@ async function handleRequest(
       return;
     }
 
-    const workflowAdvanceMatch = /^\/workflows\/([^/]+)\/advance$/.exec(url.pathname);
-    if (method === "POST" && workflowAdvanceMatch?.[1]) {
-      const workflow = projects.getWorkflow(decodeURIComponent(workflowAdvanceMatch[1]));
+    const applyWorkflowTimeout = (workflow: WorkflowRecord): WorkflowRecord => {
+      if (workflow.timedOut) {
+        return workflow;
+      }
+      const status = workflowTimeoutStatus(workflow.stageStartedAt, Date.now(), config.workflowTimeoutMs);
+      if (!status.timedOut) {
+        return workflow;
+      }
+      return projects.markWorkflowTimedOut(workflow.id) ?? workflow;
+    };
+
+    const workflowTimeoutMatch = /^\/workflows\/([^/]+)\/timeout$/.exec(url.pathname);
+    if (method === "GET" && workflowTimeoutMatch?.[1]) {
+      const workflow = projects.getWorkflow(decodeURIComponent(workflowTimeoutMatch[1]));
       if (!workflow) {
         sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      const current = applyWorkflowTimeout(workflow);
+      const status = workflowTimeoutStatus(current.stageStartedAt, Date.now(), config.workflowTimeoutMs);
+      sendJson(response, 200, {
+        workflowId: current.id,
+        state: current.state,
+        stageStartedAt: current.stageStartedAt,
+        timedOut: current.timedOut,
+        humanInterventionRequired: current.humanInterventionRequired,
+        elapsedMs: status.elapsedMs,
+        timeoutMs: config.workflowTimeoutMs,
+      });
+      return;
+    }
+
+    const workflowAdvanceMatch = /^\/workflows\/([^/]+)\/advance$/.exec(url.pathname);
+    if (method === "POST" && workflowAdvanceMatch?.[1]) {
+      const loaded = projects.getWorkflow(decodeURIComponent(workflowAdvanceMatch[1]));
+      if (!loaded) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      const workflow = applyWorkflowTimeout(loaded);
+      if (workflow.timedOut) {
+        sendJson(response, 409, {
+          error: "workflow_timed_out",
+          message: "The workflow stage timed out. Human intervention is required.",
+          workflow,
+        });
         return;
       }
 
@@ -188,6 +231,20 @@ async function handleRequest(
 
     const workflowRetryMatch = /^\/workflows\/([^/]+)\/retry$/.exec(url.pathname);
     if (method === "POST" && workflowRetryMatch?.[1]) {
+      const loaded = projects.getWorkflow(decodeURIComponent(workflowRetryMatch[1]));
+      if (!loaded) {
+        sendJson(response, 404, { error: "not_found" });
+        return;
+      }
+      const current = applyWorkflowTimeout(loaded);
+      if (current.timedOut) {
+        sendJson(response, 409, {
+          error: "workflow_timed_out",
+          message: "The workflow stage timed out. Human intervention is required.",
+          workflow: current,
+        });
+        return;
+      }
       const recorded = projects.recordWorkflowRetry(decodeURIComponent(workflowRetryMatch[1]));
       if (!recorded) {
         sendJson(response, 404, { error: "not_found" });

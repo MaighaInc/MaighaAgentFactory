@@ -32,6 +32,7 @@ async function freePort(): Promise<number> {
 
 async function withServer(
   run: (baseUrl: string, workspaceRoot: string) => Promise<void>,
+  workflowTimeoutMs = "300000",
 ): Promise<void> {
   const workspaceRoot = mkdtempSync(join(tmpdir(), "maigha-server-workspace-"));
   const config = loadConfig({
@@ -42,6 +43,7 @@ async function withServer(
     API_PORT: "3800",
     WORKSPACE_ROOT: workspaceRoot,
     GENERATED_APP_PORT: String(await freePort()),
+    WORKFLOW_TIMEOUT_MS: workflowTimeoutMs,
   });
   const logger = createLogger(config.logLevel);
   const projects: ProjectStore = openProjectStore(":memory:");
@@ -1597,6 +1599,68 @@ test("POST docker start requires a successful image build", async () => {
 
     assert.equal(response.status, 409);
     assert.equal(body.error, "image_required");
+  });
+});
+
+test("GET workflow timeout marks an expired stage and blocks further progress", async () => {
+  await withServer(async (baseUrl) => {
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hello Factory" }),
+    });
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Write the greeting" }),
+    });
+    const task = (await taskResponse.json()) as { id: string };
+    const createdResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+    });
+    const created = (await createdResponse.json()) as { id: string; timedOut: boolean };
+    assert.equal(created.timedOut, false);
+
+    const freshResponse = await fetch(`${baseUrl}/workflows/${created.id}/timeout`);
+    const fresh = (await freshResponse.json()) as { timedOut: boolean; timeoutMs: number };
+    assert.equal(freshResponse.status, 200);
+    assert.equal(fresh.timedOut, false);
+    assert.equal(fresh.timeoutMs, 40);
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 80);
+    });
+
+    const expiredResponse = await fetch(`${baseUrl}/workflows/${created.id}/timeout`);
+    const expired = (await expiredResponse.json()) as {
+      timedOut: boolean;
+      humanInterventionRequired: boolean;
+      state: string;
+    };
+    assert.equal(expiredResponse.status, 200);
+    assert.equal(expired.timedOut, true);
+    assert.equal(expired.humanInterventionRequired, true);
+    assert.equal(expired.state, "TASK_CREATED");
+
+    const advanceResponse = await fetch(`${baseUrl}/workflows/${created.id}/advance`, { method: "POST" });
+    const advance = (await advanceResponse.json()) as { error: string };
+    assert.equal(advanceResponse.status, 409);
+    assert.equal(advance.error, "workflow_timed_out");
+
+    const retryResponse = await fetch(`${baseUrl}/workflows/${created.id}/retry`, { method: "POST" });
+    const retry = (await retryResponse.json()) as { error: string };
+    assert.equal(retryResponse.status, 409);
+    assert.equal(retry.error, "workflow_timed_out");
+  }, "40");
+});
+
+test("GET workflow timeout returns 404 for a missing workflow", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/workflows/missing-workflow/timeout`);
+    const body = (await response.json()) as { error: string };
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
   });
 });
 

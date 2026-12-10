@@ -13,6 +13,7 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.databasePath, "data/factory.sqlite");
   assert.equal(config.workspaceRoot, "data/workspaces");
   assert.equal(config.generatedAppPort, 3802);
+  assert.equal(config.workflowTimeoutMs, 300000);
   assert.equal(config.llmProvider, "mock");
   assert.equal(config.llmModel, "mock-model");
   assert.equal(config.llmApiKey, "");
@@ -57,6 +58,15 @@ test("loadConfig reads provided environment values", () => {
 
 test("loadConfig rejects an unknown log level", () => {
   assert.throws(() => loadConfig({ LOG_LEVEL: "verbose" }), /Invalid LOG_LEVEL/);
+});
+
+test("loadConfig reads the workflow timeout", () => {
+  const config = loadConfig({ WORKFLOW_TIMEOUT_MS: "50" });
+  assert.equal(config.workflowTimeoutMs, 50);
+});
+
+test("loadConfig rejects an invalid workflow timeout", () => {
+  assert.throws(() => loadConfig({ WORKFLOW_TIMEOUT_MS: "0" }), /Invalid WORKFLOW_TIMEOUT_MS/);
 });
 
 test("loadConfig rejects an invalid API port", () => {

@@ -687,4 +687,26 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 7.4: Add workflow retries` (`0d11574`). The verification server was stopped afterward, and the verification database and workspace were removed.
+
+## TASK 7.5 — Add workflow timeouts
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added workflow stage timeouts. `GET /workflows/:id/timeout` reports elapsed time against `WORKFLOW_TIMEOUT_MS`, default 300000. A stage that exceeds the timeout is marked timed out and requests human intervention. Advance and retry then return `workflow_timed_out`. Workflow execution history is left for a later task.
+- Evidence: `npm run typecheck` passed. `npm test` passed 112 of 112 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 8 of 8, and the dashboard build passed. The verification API ran with `WORKFLOW_TIMEOUT_MS=50`. A new workflow `70cd410d-cc3c-42f2-bab9-aa7e8b625f39` started with timedOut false. The first timeout check returned HTTP 200 with timedOut false, humanInterventionRequired false, elapsedMs 10, and timeoutMs 50. After waiting, the timeout check returned HTTP 200 with timedOut true, humanInterventionRequired true, state `TASK_CREATED`, elapsedMs 126, and timeoutMs 50. `GET /workflows/:id` returned timedOut true, humanInterventionRequired true, and state `TASK_CREATED`. Advance returned HTTP 409 with `workflow_timed_out`. Retry returned HTTP 409 with `workflow_timed_out`. The stored state remained `TASK_CREATED` and timedOut true. A missing workflow returned HTTP 404. `GET /health` still returned status `ok`.
+- Files changed:
+  - `.env.example`
+  - `package.json`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/projects/store.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `src/workflow/timeouts.ts`
+  - `src/workflow/timeouts.test.ts`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit. The verification server was stopped afterward, and the verification database and workspace were removed.
