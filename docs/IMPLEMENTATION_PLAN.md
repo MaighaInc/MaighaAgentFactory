@@ -242,6 +242,16 @@ Milestone 11 acceptance passed: the architecture and supporting documents descri
 
 Planned work: architecture, technology decisions, agent specifications, workflow design, security model, troubleshooting, and changelog.
 
+## Milestone 12 — Remaining operator surfaces
+
+Acceptance: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
+
+| Task | Name | Status |
+|---|---|---|
+| 12.1 | Show model provider configuration and execution limits | Done |
+
+Planned work: Settings for model configuration and execution limits, model usage and cost, and agent performance metrics.
+
 ## Security constraints carried through every milestone
 
 - Isolated workspace per generated project

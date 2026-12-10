@@ -11,6 +11,7 @@ import { qaRepairCycleRun, runControlledRepairCycles } from "./agents/qa-repair.
 import { runQaAgent } from "./agents/qa.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
+import { describeFactorySettings } from "./settings.js";
 import { describeLlmStatus } from "./llm/create-provider.js";
 import { createMonitoredLlmProvider, usageSummaryResponse } from "./llm/usage.js";
 import { LlmError } from "./llm/types.js";
@@ -157,6 +158,11 @@ async function handleRequest(
   try {
     if (method === "GET" && url.pathname === "/health") {
       sendJson(response, 200, buildHealthResponse(config.factoryName));
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/settings") {
+      sendJson(response, 200, describeFactorySettings(config));
       return;
     }
 

@@ -32,7 +32,8 @@ The API uses the Node.js built-in HTTP server. Configuration is loaded from envi
 | Workflow | `src/workflow/` | Own workflow state, execution, recovery, approval, queueing, and concurrency |
 | Docker | `src/projects/docker-build.ts` and the related Docker modules | Build, start, inspect, and record generated application containers |
 | GitHub | `src/github/` | Report status, link or create repositories, publish branches, and open pull requests |
-| Dashboard | `apps/dashboard/` | Show health, projects, tasks, workflow progress, agents, logs, artifacts, tests, images, and approvals |
+| Settings | `src/settings.ts` | Report model configuration and execution limits without secrets |
+| Dashboard | `apps/dashboard/` | Show health, projects, tasks, workflow progress, agents, logs, artifacts, tests, images, approvals, and settings |
 
 Each module owns its records and rules. The HTTP layer translates requests into those module calls and returns JSON.
 
@@ -123,7 +124,7 @@ Agent performance metrics summarize stored runs for each registered agent, inclu
 
 ## Dashboard
 
-The dashboard is a React and Vite application styled with Tailwind CSS. It displays backend health, manages projects, shows development task status, workflow progress, agent status, current tasks, agent logs, generated artifacts, QA test results, Docker image information, deployment approval controls, and workflow execution.
+The dashboard is a React and Vite application styled with Tailwind CSS. It displays backend health, manages projects, shows development task status, workflow progress, agent status, current tasks, agent logs, generated artifacts, QA test results, Docker image information, deployment approval controls, workflow execution, and model provider configuration with execution limits.
 
 The dashboard calls `/api/...` on port 3801. Vite forwards those requests to the API on port 3800.
 

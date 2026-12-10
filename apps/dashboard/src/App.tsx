@@ -7,6 +7,7 @@ import { DockerImagesPanel } from "./DockerImagesPanel";
 import { HealthPanel } from "./HealthPanel";
 import { LogsPanel } from "./LogsPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
+import { SettingsPanel } from "./SettingsPanel";
 import { TestResultsPanel } from "./TestResultsPanel";
 import { WorkflowsPanel } from "./WorkflowsPanel";
 
@@ -19,7 +20,8 @@ type ViewId =
   | "artifacts"
   | "tests"
   | "docker"
-  | "deployments";
+  | "deployments"
+  | "settings";
 
 const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "dashboard", label: "Dashboard" },
@@ -31,6 +33,7 @@ const navigation: Array<{ id: ViewId; label: string }> = [
   { id: "tests", label: "Tests" },
   { id: "docker", label: "Docker" },
   { id: "deployments", label: "Deployments" },
+  { id: "settings", label: "Settings" },
 ];
 
 export function App() {
@@ -156,6 +159,15 @@ export function App() {
                 Select a project task to review and decide deployment approval.
               </p>
               <DeploymentsPanel />
+            </>
+          ) : null}
+          {view === "settings" ? (
+            <>
+              <h2 className="text-lg font-semibold">Settings</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">
+                Review model provider configuration and execution limits.
+              </p>
+              <SettingsPanel />
             </>
           ) : null}
         </main>

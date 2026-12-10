@@ -227,6 +227,69 @@ test("POST /projects/:id/tasks rejects a blank title", async () => {
   });
 });
 
+test("GET /settings reports model configuration and execution limits without secrets", async () => {
+  await withServer(
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/settings`);
+      const body = (await response.json()) as {
+        factoryName: string;
+        llm: {
+          provider: string;
+          model: string;
+          apiKeyConfigured: boolean;
+          ready: boolean;
+          timeoutMs: number;
+        };
+        execution: {
+          workflowTimeoutMs: number;
+          maxConcurrentWorkflows: number;
+          runningWorkflows: number;
+          availableWorkflows: number;
+          maxWorkflowRetries: number;
+          maxRepairCycles: number;
+        };
+        github: { owner: string; tokenConfigured: boolean };
+        ports: { api: number; generatedApp: number; staging: number };
+        docker: { registryConfigured: boolean; registry: string | null };
+      };
+      const serialized = JSON.stringify(body);
+
+      assert.equal(response.status, 200);
+      assert.equal(body.factoryName, "Factory Test");
+      assert.equal(body.llm.provider, "mock");
+      assert.equal(body.llm.model, "mock-model");
+      assert.equal(body.llm.apiKeyConfigured, true);
+      assert.equal(body.llm.ready, true);
+      assert.equal(body.llm.timeoutMs, 30000);
+      assert.equal(body.execution.workflowTimeoutMs, 300000);
+      assert.equal(body.execution.maxConcurrentWorkflows, 4);
+      assert.equal(body.execution.runningWorkflows, 0);
+      assert.equal(body.execution.availableWorkflows, 4);
+      assert.equal(body.execution.maxWorkflowRetries, 3);
+      assert.equal(body.execution.maxRepairCycles, 3);
+      assert.equal(body.github.owner, "MaighaInc");
+      assert.equal(body.github.tokenConfigured, true);
+      assert.equal(body.ports.api, 3800);
+      assert.equal(body.ports.staging, 3804);
+      assert.equal(body.docker.registryConfigured, true);
+      assert.equal(body.docker.registry, "127.0.0.1:3803");
+      assert.equal(serialized.includes("settings-secret-key"), false);
+      assert.equal(serialized.includes("settings-secret-token"), false);
+      assert.equal(serialized.includes("settings-secret-password"), false);
+      assert.equal(serialized.includes("settings-secret-user"), false);
+    },
+    "300000",
+    {
+      LLM_API_KEY: "settings-secret-key",
+      GITHUB_TOKEN: "settings-secret-token",
+      MAX_CONCURRENT_WORKFLOWS: "4",
+      DOCKER_REGISTRY: "127.0.0.1:3803",
+      DOCKER_REGISTRY_USERNAME: "settings-secret-user",
+      DOCKER_REGISTRY_PASSWORD: "settings-secret-password",
+    },
+  );
+});
+
 test("GET /llm/status reports the mock provider without an API key", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/llm/status`);

@@ -1334,4 +1334,27 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 11.7: Write the changelog` (`9c8ade2`).
+
+## TASK 12.1 — Show model provider configuration and execution limits
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Added `GET /settings` and a dashboard Settings page. The page shows model provider configuration, execution limits, GitHub owner and token status, ports, and Docker registry configuration. Secrets are omitted.
+- Evidence: `GET /settings` returned the mock provider, model `mock-model`, workflow timeout `300000`, maximum concurrent workflows `2`, maximum workflow retries `3`, and maximum repair cycles `3`. The response did not include API keys, GitHub tokens, or registry credentials. The Settings page displayed those values at `http://127.0.0.1:3801`. Refresh settings reloaded the same values. Projects still listed the empty project state, and Dashboard still reported health status `ok`. `npm run typecheck` passed. `npm test` passed 190 of 190 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 43 of 43, and the dashboard build passed.
+- Files changed:
+  - `src/settings.ts`
+  - `src/server.ts`
+  - `src/server.test.ts`
+  - `apps/dashboard/src/settings.ts`
+  - `apps/dashboard/src/settings.test.ts`
+  - `apps/dashboard/src/SettingsPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.

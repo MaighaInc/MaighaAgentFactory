@@ -66,6 +66,10 @@ The first documented platform version. It accepts a plain-English requirement an
 - Documented architecture, technology decisions, agent specifications, workflow design, the security model, and troubleshooting.
 - Recorded this changelog for the implemented platform.
 
+### Operator settings
+
+- Added `GET /settings` and a Settings page that shows model provider configuration and execution limits without secrets.
+
 ### Current limits
 
 - LangGraph.js is a preferred orchestration library and is not introduced in this version.
