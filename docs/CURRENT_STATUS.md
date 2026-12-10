@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 | Item | Value |
 |---|---|
 | Milestone | 11 — Platform documentation |
-| Last completed task | 11.3 — Write the agent specifications document |
-| Next task | 11.4 — Write the workflow design document |
+| Last completed task | 11.4 — Write the workflow design document |
+| Next task | 11.5 — Write the security model document |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -41,7 +41,7 @@ Last updated: 2026-12-10
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 11.3 agent specifications document |
+| Uncommitted work | TASK 11.4 workflow design document |
 
 ## Completed
 
@@ -115,6 +115,7 @@ Last updated: 2026-12-10
 - TASK 11.1 documents the runtime shape, modules, agents, workflow, persistence, workspaces, Docker, GitHub, monitoring, dashboard, and system boundaries.
 - TASK 11.2 documents the chosen technologies and the reasons for them.
 - TASK 11.3 documents the registered agents, their inputs, outputs, supporting steps, and limits.
+- TASK 11.4 documents workflow states, execution, approval, retries, timeouts, recovery, queueing, and concurrency.
 
 ## In progress
 
@@ -122,11 +123,11 @@ None.
 
 ## Next
 
-TASK 11.4 will write the workflow design document. It starts only after confirmation.
+TASK 11.5 will write the security model document. It starts only after confirmation.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
-Commit messages use the task number and describe what the commit contains, for example `TASK 11.3: Write the agent specifications document`.
+Commit messages use the task number and describe what the commit contains, for example `TASK 11.4: Write the workflow design document`.
 
 ## Environment recorded on 2026-12-10
 
@@ -151,7 +152,7 @@ Commit messages use the task number and describe what the commit contains, for e
 | ENV-002 | API port 3800, dashboard port 3801, generated application port 3802, local Docker registry port 3803, and staging application port 3804 are assigned. Recorded in `E:\MaiGit\docs\LOCAL_PORT_MAPPING.md`. | Resolved |
 | ENV-003 | Six unused Docker volumes from earlier local projects remain, about 291 MB. Images were removed on request. | Open, optional cleanup |
 | ENV-004 | Node.js reports that `node:sqlite` is experimental. The current create, list, detail, task, architect output, and reopen checks passed on Node v22.13.0. | Open, watch |
-| DOC-001 | Workflow design, security model, troubleshooting, and changelog documents are not written yet. The architecture, technology decisions, and agent specifications documents are written. | Open |
+| DOC-001 | Security model, troubleshooting, and changelog documents are not written yet. The architecture, technology decisions, agent specifications, and workflow design documents are written. | Open |
 
 ## Outstanding defects
 

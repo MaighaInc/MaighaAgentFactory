@@ -13,6 +13,7 @@ See:
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — runtime shape, modules, and system boundaries
 - [docs/TECHNOLOGY_DECISIONS.md](docs/TECHNOLOGY_DECISIONS.md) — chosen technologies and the reasons for them
 - [docs/AGENT_SPECIFICATIONS.md](docs/AGENT_SPECIFICATIONS.md) — registered agents, inputs, outputs, and limits
+- [docs/WORKFLOW_DESIGN.md](docs/WORKFLOW_DESIGN.md) — workflow states, execution, approval, and recovery
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — milestone roadmap and task sequence
 - [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) — what is done, what is next, and open issues
 - [docs/TASK_HISTORY.md](docs/TASK_HISTORY.md) — completed task log
@@ -421,7 +422,7 @@ One verified task at a time. The next task starts only after explicit confirmati
 Commit messages include the task number and a description of the change:
 
 ```text
-TASK 11.3: Write the agent specifications document
+TASK 11.4: Write the workflow design document
 
-Document the registered agents, their inputs, outputs, and limits.
+Document workflow states, execution, approval, and recovery.
 ```

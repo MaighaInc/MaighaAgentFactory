@@ -1278,4 +1278,18 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `TASK 11.3: Write the agent specifications document` (`7d819bc`).
+
+## TASK 11.4 — Write the workflow design document
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: Documented workflow design in `docs/WORKFLOW_DESIGN.md`. The document describes workflow states, dependencies, advance rules, execution, approval, retries, timeouts, history, recovery, queueing, concurrency, and failure handling. The README links to the workflow design document.
+- Evidence: `docs/WORKFLOW_DESIGN.md` exists and lists `TASK_CREATED`, `ARCHITECTURE`, `DEVELOPMENT`, `TESTING`, `DOCKER_BUILD`, `CONTAINER_TEST`, `HUMAN_APPROVAL`, `DEPLOYMENT`, and `COMPLETED`. Those states match `src/workflow/states.ts`. The document records a retry limit of 3, which matches `maxWorkflowRetries` in `src/workflow/retries.ts`. It records approval statuses `none`, `pending`, `approved`, and `rejected`, which match `src/workflow/approval.ts`. It records history events `created`, `advanced`, `approval_requested`, `approved`, `rejected`, `retried`, `retry_limit_reached`, `timed_out`, and `recovered`, which match the workflow history event type in `src/projects/store.ts`. It records recovery reasons `completed`, `timed_out`, `human_intervention`, and `stored_state`, which match `src/workflow/recovery.ts`. The README includes the workflow design link. `npm run typecheck` passed. `npm test` passed 189 of 189 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 41 of 41, and the dashboard build passed.
+- Files changed:
+  - `docs/WORKFLOW_DESIGN.md`
+  - `README.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
