@@ -99,6 +99,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed workflow dependency status on the Workflows page, including the current state, the previous dependency, and the next state.
 - Showed workflow approval status on the Workflows page, including the current state, the approval decision, and whether approval is required.
 - Showed running workflow executions on the Workflows page, including the current state, project, and task.
+- Showed one workflow record by id on the Workflows page, including the stored state, project, task, retries, and approval.
 
 ### Current limits
 

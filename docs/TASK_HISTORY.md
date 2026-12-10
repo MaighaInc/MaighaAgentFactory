@@ -1980,4 +1980,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `f626d36`.
+
+## TASK 12.32 — Show one workflow record by id on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows one stored workflow record by id, including the current state, project, task, retry count, human intervention, timeout, and approval. A workflow id can be entered directly, or a project task can be selected to load that task's workflow. A missing workflow reports that the record was not found. A task without a workflow reports that a workflow must be created first. The record can be refreshed.
+- Evidence: The Workflows page showed `Enter a workflow id to view its record.` before a record was loaded. Loading an empty workflow id showed `Enter a workflow id before loading a workflow record.`. Loading `missing-workflow` showed `Workflow record was not found.`. Loading `bc66249a-7335-4125-9b0e-152ff1b9c052` showed state `TASK_CREATED`, approval Not requested, retry count 0, human intervention No, timed out No, project `aa1112b9-1fb3-4d62-a636-6c0ec88904d1`, and task `25fa87c8-880a-47ed-aacc-96d0b68ed389`. `Workflow record check created` is that project. `Workflow record check pending` (`8fb88f05-7b26-40f6-8088-29c755df4df5`, task `1de7d4f6-d00a-4f41-90b7-b56a7452633d`, workflow `b75b3b49-f9cb-4681-82f3-4d94c45e6de6`) showed state `HUMAN_APPROVAL`, approval Pending, and retry count 0. `Workflow record check completed` (`01b17baa-eff8-404a-8503-942d42678e2a`, task `613a9f24-a3ae-4d00-bfdf-dce983ecffcb`, workflow `3b211ec4-2782-4955-b08e-04a53d35bcad`) showed state `COMPLETED`, approval Approved, and retry count 0. `Workflow record check retried` (`4a538bb0-ded4-4008-9d57-4b53990e32dc`, task `9cbbf479-69d3-4fe3-b4e4-c098269213a5`, workflow `f6577ea1-daa9-4e6a-a4c8-8a6cabae4193`) showed state `TASK_CREATED`, approval Not requested, and retry count 1. `Workflow record check missing` showed `Create a workflow before viewing its record.`. Refresh kept the created workflow at `TASK_CREATED`. `GET /workflows/bc66249a-7335-4125-9b0e-152ff1b9c052` returned state `TASK_CREATED` and approvalStatus `none`. `GET /workflows/missing-workflow` returned HTTP 404. Agents showed idle resource counts: Architect completed 96, Developer 55, QA 40, and DevOps 95. Projects listed isolated workspaces, and `GET /projects/8fb88f05-7b26-40f6-8088-29c755df4df5/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Manual health returned HTTP 200 with status `ok`. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with the workflow record, Dashboard, Projects, Agents, Deployments, GitHub, Settings, and Manual without horizontal overflow. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 164 of 164, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowRecord.ts`
+  - `apps/dashboard/src/workflowRecord.test.ts`
+  - `apps/dashboard/src/WorkflowRecordPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
