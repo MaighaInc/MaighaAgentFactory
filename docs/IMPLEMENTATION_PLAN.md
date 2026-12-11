@@ -333,6 +333,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.81 | Recover a selected task workflow from the dashboard | Done |
 | 12.82 | Approve a selected task workflow from the dashboard | Done |
 | 12.83 | Reject a selected task workflow from the dashboard | Done |
+| 12.84 | Execute a selected task workflow from the dashboard | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 

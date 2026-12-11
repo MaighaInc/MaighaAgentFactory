@@ -151,6 +151,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Recovered a selected task workflow from the Workflows page when recovery is available, and showed whether recovery can resume stored state, restore a stopped workflow, or is unavailable because the workflow is completed.
 - Approved a selected task workflow from the Workflows page when approval can be recorded, and showed whether approval is available, whether approval is required, and the current approval decision.
 - Rejected a selected task workflow from the Workflows page when rejection can be recorded, and showed whether rejection is available, whether approval is required, and the current approval decision.
+- Executed a selected task workflow from the Workflows page when execution is allowed, and showed whether execution is available, the execution reason, status, step count, and error.
 
 ### Current limits
 
