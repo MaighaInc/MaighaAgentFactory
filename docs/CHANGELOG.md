@@ -149,6 +149,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Advanced a selected task workflow from the Workflows page when the next state is allowed, and showed whether that advance is ready, waiting for approval, timed out, or completed.
 - Retried a selected task workflow from the Workflows page when another retry is allowed, and showed the retry count, remaining retries, and whether another retry is allowed.
 - Recovered a selected task workflow from the Workflows page when recovery is available, and showed whether recovery can resume stored state, restore a stopped workflow, or is unavailable because the workflow is completed.
+- Approved a selected task workflow from the Workflows page when approval can be recorded, and showed whether approval is available, whether approval is required, and the current approval decision.
 
 ### Current limits
 
