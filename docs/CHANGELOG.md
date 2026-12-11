@@ -187,6 +187,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed the latest failed workflow queue error for a selected workflow on the Workflows page, including the failed count, error, queue item, workflow, task, and project.
 - Showed the latest completed workflow queue result for a selected workflow on the Workflows page, including the completed count, result, queue item, workflow, task, and project.
 - Showed queued workflow queue items for a selected workflow on the Workflows page, including the queued count, first queued item, last queued item, and each queued item.
+- Showed completed workflow queue items for a selected workflow on the Workflows page, including the completed count, first completed item, last completed item, and each completed item.
 
 ### Current limits
 
