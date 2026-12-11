@@ -132,6 +132,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed the approval status of a selected task on the Workflows page, including the task status and current state.
 - Showed whether a selected task is waiting for approval on the Workflows page, including the approval status, task status, and current state.
 - Showed whether a selected task has been approved on the Workflows page, including the approval status, task status, and current state.
+- Showed whether a selected task has been rejected on the Workflows page, including the approval status, task status, and current state.
 
 ### Current limits
 
