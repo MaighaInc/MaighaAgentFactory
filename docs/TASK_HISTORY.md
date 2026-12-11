@@ -2380,4 +2380,24 @@
   - `docs/IMPLEMENTATION_PLAN.md`
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
+- Note: Committed as `33914da`.
+
+## TASK 12.52 — Show the workflow identifier of a selected task on the dashboard
+
+- Date: 2026-12-10
+- Result: Passed
+- Summary: The Workflows page now shows the workflow identifier of a selected project task, including the current state, approval status, project id, and task id. The identifier stays with the selected task after the workflow advances, and a second task on the same project shows its own workflow identifier. A task without a workflow reports that a workflow must be created first. The identifier can be refreshed.
+- Evidence: The Workflows page showed `Select a task to view the workflow identifier.` before a task was selected. `Workflow id check created` (`0454d914-4b8c-4954-8293-dc3a9ab4a488`, task `4f9de5ae-41ca-4577-b5e5-2b50ce353e18`, workflow `47ec739a-9e88-4126-833b-7a83537709b8`) showed workflow `47ec739a-9e88-4126-833b-7a83537709b8`, state `TASK_CREATED`, and approval Not requested. Refresh kept that identifier. The other task on the same project (`762d66bc-eb6e-46ff-bb91-a4eceea2bda9`, workflow `97ea647b-7b6b-41fc-9d6f-8960ed9dac42`) showed workflow `97ea647b-7b6b-41fc-9d6f-8960ed9dac42`. `Workflow id check advanced` (`b757479e-6305-482f-b28b-e9fbf01d55f9`, task `b85eda5d-007e-4b21-974c-521535370c82`, workflow `c716d094-848d-4c43-9752-e5b7a01c38f4`) showed the same identifier and state `ARCHITECTURE`. `Workflow id check pending` (`ec2a8478-5d67-460d-b0bf-25d1c270658b`, task `48bd6741-e67f-4eab-b18b-44b6b85c8b2a`, workflow `15459fae-707b-41a2-b01a-9505af490463`) showed state `HUMAN_APPROVAL` and approval Pending. `Workflow id check approved` (`faa57790-d992-4699-852d-19ca684d3cee`, task `630b01b4-cb2e-4525-bd20-208a64a29411`, workflow `a15bb81c-2fd7-48d8-81b5-e21688cc8245`) showed state `HUMAN_APPROVAL` and approval Approved. `Workflow id check deployment` (`ef64c484-c5ba-46ad-9aa5-2abbe89944f3`, task `90897355-b71f-4f93-a223-7b9d293b424d`, workflow `14502755-8660-435d-991c-2e390b299106`) showed state `DEPLOYMENT` and approval Approved. `Workflow id check finished` (`7f04da38-498d-484b-b404-7164debbb0df`, task `1b91679a-0ca3-4429-a46d-4f6d25472945`, workflow `f8de6ec5-3762-453e-acb9-00f053eff5e4`) showed state `COMPLETED` and approval Approved. `Workflow id check rejected` (`d6f4ce80-4683-457f-b1ca-63fcb71fafe5`, task `15a50cd6-bffa-4fed-838a-0215008947ac`, workflow `c22663f3-7746-4d35-b009-95e923162b87`) showed state `HUMAN_APPROVAL` and approval Rejected. `Workflow id check missing` showed `Create a workflow before viewing the workflow identifier.`. `Workflow id check refresh` (`1be75380-c890-4a3a-9a9a-5573133add0b`, task `8580cc8d-882a-477e-ab79-48788140d5cc`, workflow `7d87712a-28f3-46a0-9d19-853064f4cfc8`) showed workflow `7d87712a-28f3-46a0-9d19-853064f4cfc8` and state `TASK_CREATED`, then the same identifier and state `ARCHITECTURE` after advance and refresh. `GET /workflows/15459fae-707b-41a2-b01a-9505af490463` returned id `15459fae-707b-41a2-b01a-9505af490463`, state `HUMAN_APPROVAL`, and approvalStatus `pending`. `GET /workflows/47ec739a-9e88-4126-833b-7a83537709b8` returned id `47ec739a-9e88-4126-833b-7a83537709b8`. `GET /workflows/97ea647b-7b6b-41fc-9d6f-8960ed9dac42` returned id `97ea647b-7b6b-41fc-9d6f-8960ed9dac42`. `GET /workflows/f8de6ec5-3762-453e-acb9-00f053eff5e4` returned state `COMPLETED`. `GET /workflows/c22663f3-7746-4d35-b009-95e923162b87` returned approvalStatus `rejected`. Agents showed idle resource counts: Architect completed 183, Developer 142, QA 127, and DevOps 269. Projects listed isolated workspaces, and `GET /projects/ec2a8478-5d67-460d-b0bf-25d1c270658b/workspaces` returned only that project's workspace. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with the workflow identifier without horizontal overflow. Related pages Dashboard, Projects, Agents, Workflows, Logs, Artifacts, Tests, Docker, Deployments, GitHub, Usage, Settings, and Manual loaded. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 255 of 255, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/workflowId.ts`
+  - `apps/dashboard/src/workflowId.test.ts`
+  - `apps/dashboard/src/WorkflowIdPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
