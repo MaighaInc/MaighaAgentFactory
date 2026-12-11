@@ -3261,3 +3261,23 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
+
+## TASK 12.96 — Show the workflow queue item count on the dashboard
+
+- Date: 2026-12-11
+- Result: Passed
+- Summary: The Workflows page now shows the workflow queue item count. The panel shows whether queue items are recorded, the reason, and the total, queued, running, completed, and failed counts. When no queue item is recorded, the panel reports that no workflow queue item is recorded. Queueing a workflow increases the total count and the queued count. After that item is processed, the queued count decreases and the completed count increases. Refresh keeps the current counts.
+- Evidence: The Workflows page showed has items Yes, reason Workflow queue items are recorded, item count 24, queued count 0, running count 0, completed count 23, and failed count 1. Refresh kept those counts. After one workflow was queued, refresh showed item count 25, queued count 1, running count 0, completed count 23, and failed count 1. Refresh kept those counts. After processing, refresh showed item count 25, queued count 0, running count 0, completed count 24, and failed count 1. Refresh kept those counts. `Task queue count check queued` (`eb34f3f3-0040-49cc-bd0f-e85a4063bce3`, task `8babad9b-4c2e-406e-ae4b-d72e0271ac49`, workflow `18ed1bd0-50ce-43a4-a600-7f804ac95d91`) was queued as `f3712a25-8d38-4e53-b624-7d108597c9b5`. `GET /workflows/18ed1bd0-50ce-43a4-a600-7f804ac95d91` returned state HUMAN_APPROVAL and approvalStatus pending after processing. `GET /workflows/queue/f3712a25-8d38-4e53-b624-7d108597c9b5` returned status completed and resultStatus waiting_for_approval. `GET /workflows/queue` returned 25 items, including 24 completed items and 1 failed item. `GET /workflows/5f283fe5-a049-4346-85fe-995311290175` returned state ARCHITECTURE for the sibling task. `GET /projects/778950a4-c1e1-4325-8050-94123677ff6e/tasks/0faffeb6-5dca-4bc0-9572-7a80058994e2/workflow` returned status 404. The latest workflow queue item panel showed item count 25, latest status Completed, latest result Waiting for approval, and latest queue item `f3712a25-8d38-4e53-b624-7d108597c9b5`. The oldest workflow queue item panel showed item count 25 and oldest queue item `5f97d390-d60d-4e76-9fa2-1ac6cd91e47a`. The completed workflow queue status panel showed completed Yes, completed count 24, failed count 1, queued count 0, and completed queue item `f3712a25-8d38-4e53-b624-7d108597c9b5`. The failed workflow queue status panel showed failed Yes, failed count 1, and completed count 24. The queued workflow presence panel showed queued No and queued count 0. The running workflow queue status panel showed running No and running count 0. The task queue panel showed can queue Yes, queue status Completed, result Waiting for approval, queue item `f3712a25-8d38-4e53-b624-7d108597c9b5`, approval Pending, and state `HUMAN_APPROVAL` for the processed task. The sibling task showed can queue Yes, queue status None, status In progress, and state `ARCHITECTURE`. The missing task showed queue status None, state No workflow, and workflow None. The workflow state panel showed state `HUMAN_APPROVAL`, step 7 of 9, and approval Pending for the processed task. The approval panel showed Pending. The execution panel showed can execute No and that workflow execution is waiting for human approval. Agents showed idle resource counts: Architect completed 225, Developer 185, QA 169, and DevOps 353. `GET /projects/eb34f3f3-0040-49cc-bd0f-e85a4063bce3/workspaces` returned 18 files. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with the workflow queue item count panel without horizontal overflow. Related pages Dashboard, Projects, Agents, Workflows, Logs, Artifacts, Tests, Docker, Deployments, GitHub, Usage, Settings, and Manual loaded. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 431 of 431, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/taskQueueCount.ts`
+  - `apps/dashboard/src/taskQueueCount.test.ts`
+  - `apps/dashboard/src/TaskQueueCountPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit.
