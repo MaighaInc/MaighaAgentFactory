@@ -128,6 +128,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed when a selected task was created on the Workflows page, including the updated time, task status, current state, and approval status.
 - Showed when a selected task was last updated on the Workflows page, including the created time, task status, current state, and approval status.
 - Showed whether a selected task has a workflow on the Workflows page, including the task status, current state, and approval status.
+- Showed the current workflow state of a selected task on the Workflows page, including the step, task status, and approval status.
 
 ### Current limits
 
