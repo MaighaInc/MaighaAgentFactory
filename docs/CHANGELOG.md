@@ -136,6 +136,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed whether approval is required for a selected task on the Workflows page, including the approval status, task status, and current state.
 - Showed whether a selected task has no approval decision on the Workflows page, including the approval status, task status, and current state.
 - Showed whether a selected task has a recorded approval decision on the Workflows page, including the approval status, task status, and current state.
+- Showed whether a selected task can advance on the Workflows page, including the reason, next state, approval status, task status, and current state.
 
 ### Current limits
 
