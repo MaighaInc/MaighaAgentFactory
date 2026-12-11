@@ -157,6 +157,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Created and executed a selected task workflow from the Workflows page when creation or execution is allowed, and showed the execution status, step count, and resulting state.
 - Processed the next queued workflow from the Workflows page when a queued workflow exists, and showed the queued count, next queue item, and processed result.
 - Processed all queued workflows from the Workflows page when a queued workflow exists, and showed the queued count, processed count, and last processed result.
+- Showed whether any workflow is queued on the Workflows page, including the queued count, running count, and next queued item.
 
 ### Current limits
 
