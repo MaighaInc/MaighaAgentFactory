@@ -358,6 +358,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.106 | Show running workflow queue items on the dashboard | Done |
 | 12.107 | Show one workflow queue item by id on the dashboard | Done |
 | 12.108 | Show workflow queue items for a selected project on the dashboard | Done |
+| 12.109 | Show workflow queue items for a selected task on the dashboard | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 
