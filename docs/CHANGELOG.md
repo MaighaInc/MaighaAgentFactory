@@ -184,6 +184,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed whether a selected workflow has no queue items on the Workflows page, including the empty status and queued and running counts.
 - Showed the next queued workflow item for a selected workflow on the Workflows page, including the queued count, next status, queue item, workflow, task, and project.
 - Showed the running workflow queue item for a selected workflow on the Workflows page, including the running count, running status, queue item, workflow, task, and project.
+- Showed the latest failed workflow queue error for a selected workflow on the Workflows page, including the failed count, error, queue item, workflow, task, and project.
 
 ### Current limits
 
