@@ -300,6 +300,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.48 | Show the current state of a selected workflow on the dashboard | Done |
 | 12.49 | Show when a selected workflow was created on the dashboard | Done |
 | 12.50 | Show when a selected workflow was last updated on the dashboard | Done |
+| 12.51 | Show the project and task identifiers of a selected workflow on the dashboard | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 
