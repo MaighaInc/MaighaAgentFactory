@@ -147,6 +147,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed the workflow timeout status of a selected task on the Workflows page, including whether the current stage is within the timeout or timed out, elapsed time, timeout, remaining time, human intervention, approval status, task status, and current state.
 - Showed the workflow dependency status of a selected task on the Workflows page, including the state it depends on, the next state, whether a next state exists, approval status, task status, and current state.
 - Advanced a selected task workflow from the Workflows page when the next state is allowed, and showed whether that advance is ready, waiting for approval, timed out, or completed.
+- Retried a selected task workflow from the Workflows page when another retry is allowed, and showed the retry count, remaining retries, and whether another retry is allowed.
 
 ### Current limits
 
