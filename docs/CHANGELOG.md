@@ -154,6 +154,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Executed a selected task workflow from the Workflows page when execution is allowed, and showed whether execution is available, the execution reason, status, step count, and error.
 - Queued a selected task workflow from the Workflows page when the workflow is not already queued or running, and showed the queue status, result, and queue item.
 - Created a selected task workflow from the Workflows page when the task does not already have a workflow, and showed whether creation is available and whether the task has a workflow.
+- Created and executed a selected task workflow from the Workflows page when creation or execution is allowed, and showed the execution status, step count, and resulting state.
 
 ### Current limits
 
