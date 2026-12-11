@@ -123,6 +123,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed the project identifier of a selected task on the Workflows page, including the current state and approval status.
 - Showed the task identifier of a selected task on the Workflows page, including the current state and approval status.
 - Showed the title of a selected task on the Workflows page, including the task status, current state, and approval status.
+- Showed the description of a selected task on the Workflows page, including the task status, current state, and approval status.
 
 ### Current limits
 
