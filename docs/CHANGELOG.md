@@ -138,6 +138,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed whether a selected task has a recorded approval decision on the Workflows page, including the approval status, task status, and current state.
 - Showed whether a selected task can advance on the Workflows page, including the reason, next state, approval status, task status, and current state.
 - Showed whether a selected task is blocked from advancing on the Workflows page, including the reason, next state, approval status, task status, and current state.
+- Showed whether a selected task workflow has timed out on the Workflows page, including the timeout state, human intervention, elapsed time, timeout, stage start time, approval status, task status, and current state.
 
 ### Current limits
 
