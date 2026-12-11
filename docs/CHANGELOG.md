@@ -174,6 +174,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed completed workflow queue items on the Workflows page, including the completed count, first completed item, last completed item, and each completed item.
 - Showed failed workflow queue items on the Workflows page, including the failed count, first failed item, last failed item, and each failed item.
 - Showed running workflow queue items on the Workflows page, including the running count, first running item, last running item, and each running item.
+- Showed one workflow queue item by id on the Workflows page, including the status, result, error, queue item, workflow, task, and project.
 
 ### Current limits
 
