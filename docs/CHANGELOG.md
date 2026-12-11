@@ -158,6 +158,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Processed the next queued workflow from the Workflows page when a queued workflow exists, and showed the queued count, next queue item, and processed result.
 - Processed all queued workflows from the Workflows page when a queued workflow exists, and showed the queued count, processed count, and last processed result.
 - Showed whether any workflow is queued on the Workflows page, including the queued count, running count, and next queued item.
+- Showed whether any workflow queue item is running on the Workflows page, including the running count, queued count, and running queue item.
 
 ### Current limits
 
