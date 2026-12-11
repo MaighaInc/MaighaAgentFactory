@@ -143,6 +143,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed whether a selected task workflow requires human intervention on the Workflows page, including the reason, retry count, timed-out flag, approval status, task status, and current state.
 - Showed the retry count of a selected task workflow on the Workflows page, including the retry limit, used count, count status, approval status, task status, and current state.
 - Showed the stage start time of a selected task workflow on the Workflows page, including the elapsed time, created time, updated time, approval status, task status, and current state.
+- Showed the workflow retry status of a selected task on the Workflows page, including remaining retries, whether another retry is allowed, human intervention, timed-out flag, approval status, task status, and current state.
 
 ### Current limits
 
