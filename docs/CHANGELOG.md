@@ -169,6 +169,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed the running workflow queue item on the Workflows page, including the running count, running status, queue item, workflow, task, and project.
 - Showed the latest failed workflow queue error on the Workflows page, including the failed count, error, queue item, workflow, task, and project.
 - Showed the latest completed workflow queue result on the Workflows page, including the completed count, result, queue item, workflow, task, and project.
+- Showed workflow queue items in submission order on the Workflows page, including the item count, first queue item, last queue item, and each item status.
 
 ### Current limits
 
