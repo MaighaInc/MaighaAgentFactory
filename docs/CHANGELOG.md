@@ -167,6 +167,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed whether the workflow queue is empty on the Workflows page, including the queued, running, completed, and failed counts.
 - Showed the next queued workflow item on the Workflows page, including the queued count, next status, queue item, workflow, task, and project.
 - Showed the running workflow queue item on the Workflows page, including the running count, running status, queue item, workflow, task, and project.
+- Showed the latest failed workflow queue error on the Workflows page, including the failed count, error, queue item, workflow, task, and project.
 
 ### Current limits
 
