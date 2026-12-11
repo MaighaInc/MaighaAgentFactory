@@ -321,6 +321,7 @@ Acceptance: the dashboard shows model configuration, execution limits, model usa
 | 12.69 | Show whether a selected task can advance on the dashboard | Done |
 | 12.70 | Show whether a selected task is blocked from advancing on the dashboard | Done |
 | 12.71 | Show whether a selected task workflow has timed out on the dashboard | Done |
+| 12.72 | Show whether a selected task workflow is completed on the dashboard | Done |
 
 Milestone 12 acceptance passed: the dashboard shows model configuration, execution limits, model usage and cost, and agent performance.
 
