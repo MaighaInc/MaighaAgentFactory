@@ -3281,3 +3281,23 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
+
+## TASK 12.97 — Show whether the workflow queue is empty on the dashboard
+
+- Date: 2026-12-11
+- Result: Passed
+- Summary: The Workflows page now shows whether the workflow queue is empty. The panel shows whether the queue is empty, the reason, and the total, queued, running, completed, and failed counts. The queue is empty when no queue item is queued or running. Completed and failed items do not keep the queue from being empty. Queueing a workflow reports that the queue is not empty. After that item is processed, the queue is empty again. Refresh keeps the current empty status.
+- Evidence: The Workflows page showed empty Yes, reason The workflow queue is empty, item count 25, queued count 0, running count 0, completed count 24, and failed count 1. Refresh kept that status. After one workflow was queued, refresh showed empty No, reason The workflow queue is not empty, item count 26, queued count 1, running count 0, completed count 24, and failed count 1. Refresh kept that status. After processing, refresh showed empty Yes, reason The workflow queue is empty, item count 26, queued count 0, running count 0, completed count 25, and failed count 1. Refresh kept that status. `Task queue empty check queued` (`84b79d25-4608-42f4-979e-b81ddb16eea4`, task `8381d4f1-1f2c-4126-8931-03fbc729ab31`, workflow `b2d376ed-9595-4203-b4e6-5eb4c67fe779`) was queued as `e8a2c6b6-3a6d-4127-a648-90919c1f35d8`. `GET /workflows/b2d376ed-9595-4203-b4e6-5eb4c67fe779` returned state HUMAN_APPROVAL and approvalStatus pending after processing. `GET /workflows/queue/e8a2c6b6-3a6d-4127-a648-90919c1f35d8` returned status completed and resultStatus waiting_for_approval. `GET /workflows/queue` returned 26 items, including 25 completed items and 1 failed item. `GET /workflows/91915578-2cf8-4fa8-a349-c445f2a09157` returned state ARCHITECTURE for the sibling task. `GET /projects/d9af0f02-b667-4ad9-8a19-60ff082248de/tasks/181ac878-541a-491b-aa0e-520fba60ce67/workflow` returned status 404. The workflow queue item count panel showed item count 26, queued count 0, running count 0, completed count 25, and failed count 1. The latest workflow queue item panel showed item count 26, latest status Completed, latest result Waiting for approval, and latest queue item `e8a2c6b6-3a6d-4127-a648-90919c1f35d8`. The completed workflow queue status panel showed completed Yes, completed count 25, failed count 1, queued count 0, and completed queue item `e8a2c6b6-3a6d-4127-a648-90919c1f35d8`. The failed workflow queue status panel showed failed Yes, failed count 1, and completed count 25. The queued workflow presence panel showed queued No and queued count 0. The running workflow queue status panel showed running No and running count 0. The task queue panel showed can queue Yes, queue status Completed, result Waiting for approval, queue item `e8a2c6b6-3a6d-4127-a648-90919c1f35d8`, approval Pending, and state `HUMAN_APPROVAL` for the processed task. The sibling task showed can queue Yes, queue status None, status In progress, and state `ARCHITECTURE`. The missing task showed queue status None, state No workflow, and workflow None. The workflow state panel showed state `HUMAN_APPROVAL`, step 7 of 9, and approval Pending for the processed task. The approval panel showed Pending. The execution panel showed can execute No and that workflow execution is waiting for human approval. Agents showed idle resource counts: Architect completed 226, Developer 186, QA 170, and DevOps 355. `GET /projects/84b79d25-4608-42f4-979e-b81ddb16eea4/workspaces` returned 18 files. GitHub showed owner `MaighaInc`. Settings showed provider `mock`, model `mock-model`, and workflow timeout 300000 ms. Dashboard health showed status `ok`. The mobile layout at 390×844 showed Workflows with the workflow queue empty status panel without horizontal overflow. Related pages Dashboard, Projects, Agents, Workflows, Logs, Artifacts, Tests, Docker, Deployments, GitHub, Usage, Settings, and Manual loaded. `npm run typecheck` passed. `npm test` passed 204 of 204 tests. `npm run build` passed. Dashboard typecheck passed, dashboard tests passed 436 of 436, and the dashboard build passed.
+- Files changed:
+  - `apps/dashboard/src/taskQueueEmpty.ts`
+  - `apps/dashboard/src/taskQueueEmpty.test.ts`
+  - `apps/dashboard/src/TaskQueueEmptyPanel.tsx`
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Not committed. Waiting for the requested commit.
