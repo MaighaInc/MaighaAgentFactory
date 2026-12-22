@@ -23,7 +23,7 @@ test("parseCookies reads cookie pairs and skips malformed parts", () => {
 test("SessionStore creates, reads, and destroys sessions", () => {
   let now = 1_000;
   const store = new SessionStore(60_000, () => now);
-  const session = store.create({ subject: "user-1", email: "operator@example.test", name: "Test Operator" });
+  const session = store.create({ subject: "user-1", email: "operator@example.test", name: "Test Operator", roles: ["viewer"] });
 
   assert.equal(session.expiresAt, 61_000);
   assert.equal(store.get(session.id)?.user.email, "operator@example.test");
@@ -37,7 +37,7 @@ test("SessionStore creates, reads, and destroys sessions", () => {
 test("SessionStore expires sessions after the time to live", () => {
   let now = 1_000;
   const store = new SessionStore(60_000, () => now);
-  const session = store.create({ subject: "user-1", email: "", name: "" });
+  const session = store.create({ subject: "user-1", email: "", name: "", roles: [] });
 
   now = 60_999;
   assert.notEqual(store.get(session.id), null);

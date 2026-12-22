@@ -146,6 +146,7 @@ test("loadConfig uses default OIDC settings", () => {
   assert.equal(config.oidcClientSecret, "");
   assert.equal(config.oidcRedirectUri, "http://127.0.0.1:3801/api/auth/callback");
   assert.equal(config.oidcScopes, "openid profile email");
+  assert.equal(config.oidcRolesClaim, "roles");
   assert.equal(config.oidcSessionTtlMs, 28800000);
   assert.equal(config.dashboardUrl, "http://127.0.0.1:3801");
 });
@@ -157,6 +158,7 @@ test("loadConfig reads OIDC settings", () => {
     OIDC_CLIENT_SECRET: "secret",
     OIDC_REDIRECT_URI: "https://factory.example.test/api/auth/callback",
     OIDC_SCOPES: "openid  profile   email",
+    OIDC_ROLES_CLAIM: "groups",
     OIDC_SESSION_TTL_MS: "600000",
     DASHBOARD_URL: "https://factory.example.test/",
   });
@@ -166,6 +168,7 @@ test("loadConfig reads OIDC settings", () => {
   assert.equal(config.oidcClientSecret, "secret");
   assert.equal(config.oidcRedirectUri, "https://factory.example.test/api/auth/callback");
   assert.equal(config.oidcScopes, "openid profile email");
+  assert.equal(config.oidcRolesClaim, "groups");
   assert.equal(config.oidcSessionTtlMs, 600000);
   assert.equal(config.dashboardUrl, "https://factory.example.test");
 });
@@ -181,5 +184,9 @@ test("loadConfig rejects invalid OIDC settings", () => {
   assert.throws(
     () => loadConfig({ OIDC_ISSUER: "https://id.example.test", OIDC_CLIENT_ID: "maf-client", OIDC_SCOPES: "profile email" }),
     /Invalid OIDC_SCOPES/,
+  );
+  assert.throws(
+    () => loadConfig({ OIDC_ROLES_CLAIM: "bad claim" }),
+    /Invalid OIDC_ROLES_CLAIM/,
   );
 });

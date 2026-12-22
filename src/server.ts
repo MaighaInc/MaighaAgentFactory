@@ -11,6 +11,7 @@ import { qaRepairCycleRun, runControlledRepairCycles } from "./agents/qa-repair.
 import { runQaAgent } from "./agents/qa.js";
 import { AuthFlow } from "./auth/flow.js";
 import { isOidcConfigured, OidcError } from "./auth/oidc.js";
+import { hasPermission, requiredPermission } from "./auth/roles.js";
 import { parseCookies, stateCookieName } from "./auth/sessions.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
@@ -203,12 +204,29 @@ async function handleRequest(
       return;
     }
 
+    if (auth.configured && session !== null && !publicAuthPath) {
+      const permission = requiredPermission(method, url.pathname);
+      if (!hasPermission(session.user.roles, permission)) {
+        sendJson(response, 403, {
+          error: "role_required",
+          message: "Your role cannot use this route.",
+          required: permission,
+        });
+        return;
+      }
+    }
+
     if (method === "GET" && url.pathname === "/auth/session") {
       sendJson(response, 200, {
         configured: isOidcConfigured({ issuer: config.oidcIssuer, clientId: config.oidcClientId }),
         authenticated: session !== null,
         user: session
-          ? { subject: session.user.subject, email: session.user.email, name: session.user.name }
+          ? {
+              subject: session.user.subject,
+              email: session.user.email,
+              name: session.user.name,
+              roles: session.user.roles,
+            }
           : null,
         expiresAt: session ? new Date(session.expiresAt).toISOString() : null,
       });

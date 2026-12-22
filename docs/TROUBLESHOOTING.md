@@ -65,6 +65,7 @@ Copy `.env.example` to `.env` only when local overrides are needed. Do not commi
 | `OIDC_ISSUER` | HTTP or HTTPS URL. Set together with `OIDC_CLIENT_ID` |
 | `OIDC_REDIRECT_URI`, `DASHBOARD_URL` | HTTP or HTTPS URL |
 | `OIDC_SCOPES` | Space-separated scopes that include `openid` |
+| `OIDC_ROLES_CLAIM` | Claim name such as `roles` or `groups` |
 | `OIDC_SESSION_TTL_MS` | Integer from 60000 to 604800000 |
 | `DOCKER_REGISTRY` | Registry host, optional port, and optional path |
 
@@ -84,7 +85,7 @@ Login needs `OIDC_ISSUER` and `OIDC_CLIENT_ID` set together. Set `OIDC_CLIENT_SE
 
 A login starts at `GET /auth/login` and finishes at `GET /auth/callback`. A callback without the matching `maf_auth_state` cookie, or with an unknown, expired, or reused state, returns `invalid_auth`. Start again at `GET /auth/login`. A failed token exchange or ID token check returns `auth_failed`.
 
-`GET /auth/session` reports `configured` and `authenticated`. Sessions are kept in API memory, so a restart signs everyone out. When OIDC login is configured, every API route except `GET /health` and the four `/auth/...` routes requires a valid session cookie. A missing, unknown, or expired session returns 401 `authentication_required`. Without OIDC login, the API stays open on loopback.
+`GET /auth/session` reports `configured` and `authenticated`. Sessions are kept in API memory, so a restart signs everyone out. When OIDC login is configured, every API route except `GET /health` and the four `/auth/...` routes requires a valid session cookie. A missing, unknown, or expired session returns 401 `authentication_required`. Without OIDC login, the API stays open on loopback. Roles come from the claim named by `OIDC_ROLES_CLAIM` (default `roles`) and are enforced for every route that needs a session. A signed-in user whose role does not allow the route receives 403 `role_required`.
 
 ## Common API errors
 
@@ -93,6 +94,7 @@ A login starts at `GET /auth/login` and finishes at `GET /auth/callback`. A call
 | `not_found` | The project, task, workflow, agent, or stored record does not exist | Check the id and create the missing record first |
 | `auth_not_configured` | OIDC login is not configured | Set `OIDC_ISSUER` and `OIDC_CLIENT_ID` together |
 | `authentication_required` | The route needs a signed-in session | Sign in through `GET /auth/login`, then send the `maf_session` cookie |
+| `role_required` | The signed-in user's role cannot use this route | Use an account with a role that matches the route, or ask an administrator to add the role to the identity provider claim |
 | `invalid_auth` | Login state is missing, unknown, expired, or rejected by the provider | Start login again at `GET /auth/login` |
 | `auth_failed` | The provider request, token exchange, or ID token check failed | Check `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_REDIRECT_URI`, then retry login |
 | `invalid_project` | Project input is not valid | Send a project name |

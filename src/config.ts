@@ -33,6 +33,7 @@ export interface FactoryConfig {
   oidcClientSecret: string;
   oidcRedirectUri: string;
   oidcScopes: string;
+  oidcRolesClaim: string;
   oidcSessionTtlMs: number;
   dashboardUrl: string;
 }
@@ -223,6 +224,16 @@ function readOidcScopes(value: string | undefined): string {
   return scopes.join(" ");
 }
 
+function readOidcRolesClaim(value: string | undefined): string {
+  if (value === undefined || value === "") {
+    return "roles";
+  }
+  if (!/^[A-Za-z0-9_.:-]+$/.test(value)) {
+    throw new Error(`Invalid OIDC_ROLES_CLAIM "${value}". Use a claim name such as roles or groups.`);
+  }
+  return value;
+}
+
 function defaultModel(provider: LlmProviderName): string {
   return provider === "openai-compatible" ? "gpt-4o-mini" : "mock-model";
 }
@@ -283,6 +294,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
       "OIDC_REDIRECT_URI",
     ),
     oidcScopes: readOidcScopes(env.OIDC_SCOPES),
+    oidcRolesClaim: readOidcRolesClaim(env.OIDC_ROLES_CLAIM),
     oidcSessionTtlMs: readOidcSessionTtl(env.OIDC_SESSION_TTL_MS),
     dashboardUrl: readHttpUrl(env.DASHBOARD_URL, "http://127.0.0.1:3801", "DASHBOARD_URL"),
   };

@@ -18,6 +18,7 @@ interface FakeProvider {
   clientSecret: string;
   nonceOverride: string | null;
   tokenStatus: number | null;
+  roles: unknown;
   lastTokenRequest: URLSearchParams | null;
   close(): Promise<void>;
 }
@@ -36,6 +37,7 @@ async function startProvider(): Promise<FakeProvider> {
     clientSecret,
     nonceOverride: null,
     tokenStatus: null,
+    roles: ["operator"],
     lastTokenRequest: null,
     close: async () => {},
   };
@@ -129,6 +131,7 @@ async function startProvider(): Promise<FakeProvider> {
         nonce: provider.nonceOverride ?? record.nonce,
         email: "operator@example.test",
         name: "Test Operator",
+        ...(provider.roles === undefined ? {} : { roles: provider.roles }),
       });
       const signature = sign("RSA-SHA256", Buffer.from(`${header}.${payload}`), privateKey).toString("base64url");
       response.writeHead(200, { "content-type": "application/json" });
@@ -322,6 +325,7 @@ test("OIDC login flow uses PKCE, sets a session cookie, and logout ends the sess
       subject: "user-1",
       email: "operator@example.test",
       name: "Test Operator",
+      roles: ["operator"],
     });
     assert.ok(sessionBody.expiresAt !== null && Date.parse(sessionBody.expiresAt) > Date.now());
 
@@ -523,4 +527,142 @@ test("API routes stay open on loopback when OIDC is not configured", async () =>
     },
     { configure: false },
   );
+});
+
+test("roles claim controls role permissions in the API", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+
+    provider.roles = ["viewer"];
+    const viewer = await signIn(baseUrl);
+    assert.equal((await fetch(`${baseUrl}/projects`, { headers: { cookie: viewer } })).status, 200);
+    const viewerCreate = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: viewer },
+      body: JSON.stringify({ name: "Viewer", description: "No write." }),
+    });
+    assert.equal(viewerCreate.status, 403);
+    const viewerBody = (await viewerCreate.json()) as { error: string; required: string };
+    assert.equal(viewerBody.error, "role_required");
+    assert.equal(viewerBody.required, "operate");
+    assert.equal(
+      (await fetch(`${baseUrl}/workflows/any/approve`, { method: "POST", headers: { cookie: viewer } })).status,
+      403,
+    );
+
+    provider.roles = ["operator"];
+    const operator = await signIn(baseUrl);
+    const operatorCreate = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: operator },
+      body: JSON.stringify({ name: "Operator", description: "Create." }),
+    });
+    assert.equal(operatorCreate.status, 201);
+    const operatorApprove = await fetch(`${baseUrl}/workflows/any/approve`, {
+      method: "POST",
+      headers: { cookie: operator },
+    });
+    assert.equal(operatorApprove.status, 403);
+    assert.equal(
+      (await fetch(`${baseUrl}/projects/any/tasks/any/deploy/staging`, { method: "POST", headers: { cookie: operator } }))
+        .status,
+      403,
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/projects/any/github`, {
+          method: "POST",
+          headers: { "content-type": "application/json", cookie: operator },
+          body: JSON.stringify({ owner: "MaighaInc", name: "repo" }),
+        })
+      ).status,
+      403,
+    );
+
+    provider.roles = ["approver"];
+    const approver = await signIn(baseUrl);
+    assert.equal((await fetch(`${baseUrl}/projects`, { headers: { cookie: approver } })).status, 200);
+    assert.equal(
+      (await fetch(`${baseUrl}/workflows/any/approve`, { method: "POST", headers: { cookie: approver } })).status,
+      404,
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/projects`, {
+          method: "POST",
+          headers: { "content-type": "application/json", cookie: approver },
+          body: JSON.stringify({ name: "Approver", description: "No." }),
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (await fetch(`${baseUrl}/projects/any/tasks/any/deploy/staging`, { method: "POST", headers: { cookie: approver } }))
+        .status,
+      403,
+    );
+
+    provider.roles = ["release-manager"];
+    const releaseManager = await signIn(baseUrl);
+    assert.equal(
+      (await fetch(`${baseUrl}/workflows/any/reject`, { method: "POST", headers: { cookie: releaseManager } })).status,
+      404,
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/projects/any/tasks/any/deploy/staging`, {
+          method: "POST",
+          headers: { cookie: releaseManager },
+        })
+      ).status,
+      404,
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/projects`, {
+          method: "POST",
+          headers: { "content-type": "application/json", cookie: releaseManager },
+          body: JSON.stringify({ name: "Release manager", description: "No." }),
+        })
+      ).status,
+      403,
+    );
+
+    provider.roles = ["admin"];
+    const administrator = await signIn(baseUrl);
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/projects/any/github`, {
+          method: "POST",
+          headers: { "content-type": "application/json", cookie: administrator },
+          body: JSON.stringify({ owner: "MaighaInc", name: "repo" }),
+        })
+      ).status,
+      404,
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/projects`, {
+          method: "POST",
+          headers: { "content-type": "application/json", cookie: administrator },
+          body: JSON.stringify({ name: "Administrator", description: "Yes." }),
+        })
+      ).status,
+      201,
+    );
+
+    provider.roles = undefined;
+    const noRoles = await signIn(baseUrl);
+    const noRolesSession = await fetch(`${baseUrl}/auth/session`, { headers: { cookie: noRoles } });
+    const noRolesSessionBody = (await noRolesSession.json()) as {
+      authenticated: boolean;
+      user: { roles: string[] };
+    };
+    assert.equal(noRolesSessionBody.authenticated, true);
+    assert.deepEqual(noRolesSessionBody.user.roles, []);
+    const noRolesProjects = await fetch(`${baseUrl}/projects`, { headers: { cookie: noRoles } });
+    assert.equal(noRolesProjects.status, 403);
+    const noRolesBody = (await noRolesProjects.json()) as { error: string };
+    assert.equal(noRolesBody.error, "role_required");
+  });
 });

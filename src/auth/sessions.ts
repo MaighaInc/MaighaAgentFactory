@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
+import type { FactoryRole } from "./roles.js";
 
 export interface AuthUser {
   subject: string;
   email: string;
   name: string;
+  roles: FactoryRole[];
 }
 
 export interface AuthSession {
