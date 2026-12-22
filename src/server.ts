@@ -189,8 +189,21 @@ async function handleRequest(
       return;
     }
 
+    const session = auth.sessionFromCookieHeader(request.headers.cookie);
+    const publicAuthPath =
+      url.pathname === "/auth/login" ||
+      url.pathname === "/auth/callback" ||
+      url.pathname === "/auth/session" ||
+      url.pathname === "/auth/logout";
+    if (auth.configured && !publicAuthPath && session === null) {
+      sendJson(response, 401, {
+        error: "authentication_required",
+        message: "Sign in to use this route.",
+      });
+      return;
+    }
+
     if (method === "GET" && url.pathname === "/auth/session") {
-      const session = auth.sessionFromCookieHeader(request.headers.cookie);
       sendJson(response, 200, {
         configured: isOidcConfigured({ issuer: config.oidcIssuer, clientId: config.oidcClientId }),
         authenticated: session !== null,

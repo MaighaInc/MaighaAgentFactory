@@ -190,6 +190,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed completed workflow queue items for a selected workflow on the Workflows page, including the completed count, first completed item, last completed item, and each completed item.
 
 - Added an OIDC/BFF login flow with PKCE at `GET /auth/login`, `GET /auth/callback`, `GET /auth/session`, and `POST /auth/logout`, with a state cookie and a `maf_session` cookie.
+- Required a valid session on every API route except `GET /health` and the `/auth/...` routes when OIDC login is configured. Unauthenticated requests return 401 `authentication_required`.
 
 ### Current limits
 
@@ -197,4 +198,4 @@ The first documented platform version. It accepts a plain-English requirement an
 - Workflow container verification starts the generated application with Docker Compose when `docker-compose.yml` is present. The Docker CLI start path remains available for an explicit container start.
 - A real model call needs `LLM_API_KEY`. The mock provider works without a key.
 - Agents do not deploy directly to production.
-- The OIDC login flow does not protect API routes yet. TASK 13.2 adds route authentication. Sessions are kept in API memory and end when the API restarts.
+- Roles, separation of duties, and actor audit follow in later Milestone 13 tasks. When OIDC login is not configured, API routes stay open on loopback. Sessions are kept in API memory and end when the API restarts.
