@@ -1,4 +1,5 @@
 import { createHash, createPublicKey, randomBytes, verify as verifySignature, type webcrypto } from "node:crypto";
+import { parseRolesClaim } from "./roles.js";
 import type { AuthUser } from "./sessions.js";
 
 export type OidcErrorCode = "auth_not_configured" | "invalid_auth" | "auth_failed";
@@ -19,6 +20,7 @@ export interface OidcSettings {
   clientSecret: string;
   redirectUri: string;
   scopes: string;
+  rolesClaim: string;
 }
 
 export interface OidcDiscovery {
@@ -276,6 +278,7 @@ export class OidcClient {
           : typeof validatedClaims.preferred_username === "string"
             ? validatedClaims.preferred_username
             : "",
+      roles: parseRolesClaim((claims as Record<string, unknown>)[this.settings.rolesClaim]),
     };
   }
 

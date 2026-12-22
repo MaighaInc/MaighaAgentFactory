@@ -41,6 +41,7 @@ export class AuthFlow {
         clientSecret: config.oidcClientSecret,
         redirectUri: config.oidcRedirectUri,
         scopes: config.oidcScopes,
+        rolesClaim: config.oidcRolesClaim,
       },
       fetch,
       now,

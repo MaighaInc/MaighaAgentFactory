@@ -43,6 +43,7 @@ function clientWithTokenResponse(idToken: string): OidcClient {
       clientSecret: "",
       redirectUri: "http://127.0.0.1:3801/api/auth/callback",
       scopes: "openid profile email",
+      rolesClaim: "roles",
     },
     fetchStub,
   );
@@ -93,6 +94,7 @@ test("OidcClient reports auth_failed when the token endpoint returns no ID token
       clientSecret: "",
       redirectUri: "http://127.0.0.1:3801/api/auth/callback",
       scopes: "openid profile email",
+      rolesClaim: "roles",
     },
     fetchStub,
   );

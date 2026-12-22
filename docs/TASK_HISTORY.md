@@ -3808,3 +3808,33 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Committed on branch `freebuff/task-13-2-authenticated-routes` and opened as a pull request to `main`. Depends on TASK 13.1 in PR #14.
+
+## TASK 13.3 — Add the roles Viewer, Operator, Approver, Release manager, and Administrator, and enforce them in the API
+
+- Date: 2026-12-22
+- Result: Passed
+- Summary: The API now reads factory roles from the ID token claim named by `OIDC_ROLES_CLAIM` (default `roles`). The claim can be a list or a space- or comma-separated string. Accepted values are `viewer`, `operator`, `approver`, `release_manager` (also `release-manager`), and `administrator` (also `admin`). Unknown values are ignored. When OIDC login is configured, the API checks the route permission against the session roles before routing and returns 403 `role_required` when the role is not allowed. Viewer can read. Operator can read, run agents and workflows, and queue, retry, or recover. Approver can read and approve or reject. Release manager can read, approve or reject, and deploy or verify staging. Administrator can use every route, including linking or creating a GitHub repository. A signed-in user with no accepted role is denied every API route except `/health` and the `/auth/...` routes. The session response now includes the user's roles.
+- Evidence: `npm run typecheck` passed. `npx tsx --test src/auth/roles.test.ts src/auth/sessions.test.ts src/auth/oidc.test.ts src/auth/auth.test.ts src/config.test.ts` passed 44 tests. Role tests covered claim parsing, aliases, unknown values, the permission matrix for all five roles, and route-permission mapping. Integration tests used a local OIDC provider: Viewer got 200 on `GET /projects` and 403 `role_required` with `required: operate` on `POST /projects` and on approve; Operator got 201 on `POST /projects` and 403 on approve, staging deploy, and GitHub link; Approver got 404 (role allowed, record missing) on approve and 403 on `POST /projects` and staging deploy; Release manager got 404 on reject and staging deploy and 403 on `POST /projects`; Administrator got 404 on GitHub link for a missing project and 201 on `POST /projects`; a user with no roles claim got 403 `role_required` on `GET /projects` and `roles: []` in `/auth/session`. The full `npm test` passed 231 tests with 0 failures, and `npm run build` passed.
+- Files changed:
+  - `src/auth/roles.ts`
+  - `src/auth/roles.test.ts`
+  - `src/auth/sessions.ts`
+  - `src/auth/sessions.test.ts`
+  - `src/auth/oidc.ts`
+  - `src/auth/oidc.test.ts`
+  - `src/auth/flow.ts`
+  - `src/auth/auth.test.ts`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/server.ts`
+  - `package.json`
+  - `.env.example`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/TROUBLESHOOTING.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Committed on branch `freebuff/task-13-3-roles` and opened as a pull request to `main`. Depends on TASK 13.1 and TASK 13.2 in PR #14 and PR #15.
