@@ -1110,6 +1110,8 @@ All inbound callers have full operator privileges. There is no role model, owner
 
 > **Status: proposed, not implemented.** Nothing in this subsection exists in the current code. It is a target design for running MAF on a shared internal network or with multiple operators.
 
+![Figure 17. Proposed OIDC/BFF login and RBAC flow. This is a target design and is not implemented in the current code.](assets/diagrams/17-oidc-bff-rbac.svg)
+
 **Target architecture.** Put an OIDC-backed Backend-for-Frontend (BFF) or authenticating reverse proxy in front of the dashboard and API. The browser never holds provider tokens or the API directly. The BFF completes the authorization-code flow with PKCE, keeps the session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, and forwards only authenticated, authorised requests to the API on loopback. The API validates a signed identity header or short-lived token from the proxy and trusts requests only from the proxy address.
 
 ```text
@@ -1180,7 +1182,7 @@ Startup sequence (`src/index.ts`): load and validate config → create JSON logg
 
 ## 9.4 Backup and recovery
 
-![Figure 17. Backup and restore steps for the database and workspaces.](assets/diagrams/17-backup-restore.svg)
+![Figure 18. Backup and restore steps for the database and workspaces.](assets/diagrams/18-backup-restore.svg)
 
 No automatic backup exists. A safe manual backup must capture both halves of the state:
 
@@ -1306,7 +1308,7 @@ This is a future path, not current functionality.
 
 # Appendix A. API error codes
 
-![Figure 18. API error codes grouped by HTTP status with the operator action for each group.](assets/diagrams/18-api-error-codes.svg)
+![Figure 19. API error codes grouped by HTTP status with the operator action for each group.](assets/diagrams/19-api-error-codes.svg)
 
 | Error code | Typical HTTP status | Meaning |
 |---|---|---|
@@ -1339,7 +1341,7 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 
 # Appendix B. Glossary
 
-![Figure 19. Plain map of the main glossary terms.](assets/diagrams/19-glossary-map.svg)
+![Figure 20. Plain map of the main glossary terms.](assets/diagrams/20-glossary-map.svg)
 
 | Term | Definition |
 |---|---|
@@ -1361,7 +1363,7 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 
 # Appendix C. Source references
 
-![Figure 20. Topic map to the primary source files.](assets/diagrams/20-source-map.svg)
+![Figure 21. Topic map to the primary source files.](assets/diagrams/21-source-map.svg)
 
 | Topic | Primary source files |
 |---|---|
@@ -1380,7 +1382,7 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 
 # Appendix D. Rebuilding this document
 
-![Figure 21. Document rebuild pipeline from Markdown to HTML and PDF.](assets/diagrams/21-rebuild-pipeline.svg)
+![Figure 22. Document rebuild pipeline from Markdown to HTML and PDF.](assets/diagrams/22-rebuild-pipeline.svg)
 
 The Markdown file is the source. The build script creates the styled HTML file and then the PDF. It runs more than one pass so that the table of contents gets the correct page numbers.
 
@@ -1415,7 +1417,7 @@ On Linux and macOS, use `MAF_PDF_PY=python3 node docs/architecture/tools/build_p
 
 The factory has four managed agents and eight deterministic supporting steps. This appendix explains what each part does, how it is built, and how it exchanges data with the other parts. A managed agent is an LLM-backed module in `src/agents/registry.ts`. A supporting step is fixed code that performs checks, file work or Docker commands. Supporting steps also save records in `agent_runs` with their own agent IDs.
 
-![Figure 22. How agents and supporting steps exchange data through the run store and task workspace.](assets/diagrams/22-agent-data-flow.svg)
+![Figure 23. How agents and supporting steps exchange data through the run store and task workspace.](assets/diagrams/23-agent-data-flow.svg)
 
 | Agent ID | Kind | Workflow stage | Main job | Main outputs |
 |---|---|---|---|---|
@@ -1512,7 +1514,7 @@ No agent sends a message directly to another agent. The workflow stage is the co
 
 The baseline has one workflow template for a task: the nine sequential states in `src/workflow/states.ts`. It has no branching template and no separate approval-only workflow. “Workflow type” in this appendix means the way an operator starts or resumes that workflow. An exit is the result that stops a run, pauses it, or rejects a request before it runs.
 
-![Figure 23. Workflow start modes, one shared template, exit results and admission checks.](assets/diagrams/23-workflow-modes-exits.svg)
+![Figure 24. Workflow start modes, one shared template, exit results and admission checks.](assets/diagrams/24-workflow-modes-exits.svg)
 
 ## F.1 The single workflow template and its gates
 
@@ -1604,7 +1606,7 @@ Queue processing can return `blocked` values `processing`, `execution_in_progres
 
 The factory is a local, single-operator delivery tool. It is strongest when a team needs a small Node.js web application to be designed, written, tested, packaged in Docker, checked in a container and reviewed at a human gate. The scenarios below list the supported ways to use it and the limits of each way.
 
-![Figure 24. Usage scenarios that fit the factory and scenarios that do not fit.](assets/diagrams/24-usage-scenarios.svg)
+![Figure 25. Usage scenarios that fit the factory and scenarios that do not fit.](assets/diagrams/25-usage-scenarios.svg)
 
 ## G.1 Requirement-to-prototype
 
@@ -1726,7 +1728,7 @@ The factory is a local, single-operator delivery tool. It is strongest when a te
 
 This guide gives the normal path for an operator who uses the local factory. Section 5.4 contains extra API examples, and Appendix A lists all error codes.
 
-![Figure 25. Normal operator path in seven steps, with optional actions and safety rules.](assets/diagrams/25-operator-path.svg)
+![Figure 26. Normal operator path in seven steps, with optional actions and safety rules.](assets/diagrams/26-operator-path.svg)
 
 ## H.1 Prepare the environment
 
@@ -1892,7 +1894,7 @@ The dashboard polls the API. It has no live socket channel and keeps no provider
 
 This guide helps a developer change the factory without breaking its core rules. It describes the source layout, local checks, and the steps for common changes.
 
-![Figure 26. Developer change map with the files to edit for each change and the checks to run.](assets/diagrams/26-developer-change-map.svg)
+![Figure 27. Developer change map with the files to edit for each change and the checks to run.](assets/diagrams/27-developer-change-map.svg)
 
 ## I.1 Source map
 

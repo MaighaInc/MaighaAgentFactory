@@ -899,10 +899,10 @@ def diagram_agent_flow():
     b.append(arrow(812, 779, 840, 779, color="teal", width=2.0))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 22 · Agent data exchange", "How agents and supporting steps share data",
+    svg = frame(w, h, "Figure 23 · Agent data exchange", "How agents and supporting steps share data",
                 "All handoffs go through the run store and task workspace; no agent calls another agent directly.", body,
                 "Managed agents use the LLM provider. Supporting QA and Docker steps are fixed code. Both kinds save runs in agent_runs.")
-    write("22-agent-data-flow.svg", svg)
+    write("23-agent-data-flow.svg", svg)
 
 
 # ---------------------------------------------------------------------------
@@ -940,10 +940,10 @@ def diagram_error_codes():
     ], fill=WHITE, accent=NAVY, title_size=13.2, sub_size=11.0, sub_start=41, pad=15, shadow=False))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 18 · API error codes", "What does the API error mean?",
+    svg = frame(w, h, "Figure 19 · API error codes", "What does the API error mean?",
                 "The status shows the kind of problem. The error code shows the exact reason.", body,
                 "Appendix A lists all codes. Some domain modules also return provider, LLM or GitHub codes.")
-    write("18-api-error-codes.svg", svg)
+    write("19-api-error-codes.svg", svg)
 
 
 # ---------------------------------------------------------------------------
@@ -987,10 +987,10 @@ def diagram_glossary():
     ], fill=WHITE, accent=NAVY, title_size=13.5, sub_size=10.5, sub_start=45, sub_lh=20, pad=15, shadow=False))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 19 · Glossary map", "Plain map of the main words",
+    svg = frame(w, h, "Figure 20 · Glossary map", "Plain map of the main words",
                 "Read the top row as the path of work. The cards below hold shared places and control terms.", body,
                 "Appendix B gives the short written definition of each term.")
-    write("19-glossary-map.svg", svg)
+    write("20-glossary-map.svg", svg)
 
 
 # ---------------------------------------------------------------------------
@@ -1042,10 +1042,10 @@ def diagram_source_map():
                       title_size=14.6, sub_size=10.6, sub_start=46, sub_lh=21, title_y=28, pad=15))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 20 · Source reference map", "Where to find each part in the code",
+    svg = frame(w, h, "Figure 21 · Source reference map", "Where to find each part in the code",
                 "Start with the topic, then open the file. Appendix C lists the primary files for each area.", body,
                 "Architecture notes and prior decisions live under docs/ARCHITECTURE.md and related files.")
-    write("20-source-map.svg", svg)
+    write("21-source-map.svg", svg)
 
 
 # ---------------------------------------------------------------------------
@@ -1084,10 +1084,10 @@ def diagram_rebuild():
     ], fill=WHITE, accent=GREEN, title_size=14.2, sub_size=10.8, sub_start=46, sub_lh=24, pad=15, shadow=False))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 21 · Document rebuild pipeline", "From Markdown to HTML and PDF",
+    svg = frame(w, h, "Figure 22 · Document rebuild pipeline", "From Markdown to HTML and PDF",
                 "The Markdown file is the source. The tools rebuild the HTML and PDF in three passes.", body,
                 "The source stays the same; only the generated HTML and PDF outputs change.")
-    write("21-rebuild-pipeline.svg", svg)
+    write("22-rebuild-pipeline.svg", svg)
 
 
 # ---------------------------------------------------------------------------
@@ -1130,10 +1130,10 @@ def diagram_workflow_modes():
     ], fill=PALE_BLUE, accent=BLUE, title_size=13.4, sub_size=10.4, sub_start=44, pad=14, shadow=False))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 23 · Workflow modes and exits", "Ways to start one workflow, and how it can stop",
+    svg = frame(w, h, "Figure 24 · Workflow modes and exits", "Ways to start one workflow, and how it can stop",
                 "Every mode uses the same nine-state template. Admission checks run before any work starts.", body,
                 "A queue item can be completed while its workflow still waits at HUMAN_APPROVAL.")
-    write("23-workflow-modes-exits.svg", svg)
+    write("24-workflow-modes-exits.svg", svg)
 
 
 # ---------------------------------------------------------------------------
@@ -1187,10 +1187,10 @@ def diagram_scenarios():
     ], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=12.2, sub_size=9.8, sub_start=39, pad=12, rx=9, shadow=False))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 24 · Usage scenario guide", "What the factory is good at, and what it is not",
+    svg = frame(w, h, "Figure 25 · Usage scenario guide", "What the factory is good at, and what it is not",
                 "Choose a scenario on the left. The limits on the right are part of the baseline.", body,
                 "Appendix G describes each scenario, its result and its limits.")
-    write("24-usage-scenarios.svg", svg)
+    write("25-usage-scenarios.svg", svg)
 
 
 # ---------------------------------------------------------------------------
@@ -1243,10 +1243,10 @@ def diagram_operator_path():
     ], size=10.8, lh=23, color=INK))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 25 · Operator path", "Normal operator path in seven steps",
+    svg = frame(w, h, "Figure 26 · Operator path", "Normal operator path in seven steps",
                 "Create the work, run the workflow, review at the human gate, approve, then resume to completion.", body,
                 "The deployment stage writes a report only. Review the final workspace and workflow history.")
-    write("25-operator-path.svg", svg)
+    write("26-operator-path.svg", svg)
 
 
 # ---------------------------------------------------------------------------
@@ -1290,10 +1290,10 @@ def diagram_developer_map():
     ], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=13.5, sub_size=10.9, sub_start=43, pad=16, shadow=False))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 26 · Developer change map", "What do you want to change?",
+    svg = frame(w, h, "Figure 27 · Developer change map", "What do you want to change?",
                 "Pick the change you need to make, then edit the listed files and run the checks.", body,
                 "Tests sit beside modules as *.test.ts. Keep error codes and HTTP status codes stable.")
-    write("26-developer-change-map.svg", svg)
+    write("27-developer-change-map.svg", svg)
 
 
 # ---------------------------------------------------------------------------
@@ -1598,10 +1598,53 @@ def diagram_backup_restore():
     b.append(card(44, 560, 1192, 70, "Both halves are needed", ["Database without workspaces leaves missing files. Workspaces without the database lose workflow, run and approval records."], fill=PALE_RED, stroke=RED, accent=RED, title_size=13.0, sub_size=10.4, sub_start=41, pad=15, shadow=False))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 17 · Backup and restore", "Keep the database and workspaces together",
+    svg = frame(w, h, "Figure 18 · Backup and restore", "Keep the database and workspaces together",
                 "There is no automatic backup. A safe copy needs both halves of the state.", body,
                 "Handle SQLite WAL or journal files consistently with the database file. A clean stop is the simplest safe copy.")
-    write("17-backup-restore.svg", svg)
+    write("18-backup-restore.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 18. Section 8.9: Proposed OIDC/BFF login and RBAC flow (not implemented)
+# ---------------------------------------------------------------------------
+def diagram_oidc_rbac():
+    w, h = 1280, 820
+    b = []
+
+    b.append(card(44, 125, 1192, 54, "PROPOSED TARGET DESIGN · NOT IMPLEMENTED", [
+        "This flow does not exist in the current code. The baseline has no inbound sign-in, no role checks and no approver identity.",
+    ], fill=PALE_RED, stroke=RED, accent=RED, title_size=14.0, sub_size=10.7, sub_start=40, pad=15, shadow=False))
+
+    b.append(zone(44, 198, 1192, 350, "PROPOSED LOGIN AND REQUEST PATH", fill="#F7F9FC", stroke=BORDER, dash="7 6", title_color=MUTED))
+    b.append(card(44, 242, 190, 165, "Operator browser", ["Same-origin UI and /api calls.", "Never holds provider tokens.", "Needs HTTPS to the BFF."], fill=PALE_PURPLE, stroke=PURPLE, accent=PURPLE, title_size=12.8, sub_size=9.8, sub_start=43, sub_lh=18, title_y=27, pad=11, shadow=False))
+    b.append(card(286, 242, 286, 165, "BFF / reverse proxy", ["Starts OIDC login with PKCE.", "Session in HttpOnly, Secure,", "SameSite=Lax cookie.", "Forwards identity on loopback."], fill=PALE_BLUE, stroke=BLUE, accent=BLUE, title_size=13.4, sub_size=10.1, sub_start=43, sub_lh=19, title_y=27, pad=13, shadow=False))
+    b.append(card(630, 242, 290, 165, "MAF API · :3800", ["Listens on loopback only.", "Trusts only the proxy address.", "Validates signed identity header", "or short-lived token."], fill=PALE_TEAL, stroke=TEAL, accent=TEAL, title_size=13.4, sub_size=10.1, sub_start=43, sub_lh=19, title_y=27, pad=13, shadow=False))
+    b.append(card(974, 242, 256, 165, "SQLite audit with actor", ["Records actor_subject,", "actor_email, role, request_id,", "source_ip and decision_reason.", "Approval decisions are append-only."], fill=PALE_GREEN, stroke=GREEN, accent=GREEN, title_size=12.6, sub_size=9.8, sub_start=43, sub_lh=18, title_y=27, pad=11, shadow=False))
+    b.append(arrow(234, 324, 286, 324, color="purple", width=2.0, both=True))
+    b.append(arrow(572, 324, 630, 324, color="teal", width=2.0))
+    b.append(arrow(920, 324, 974, 324, color="green", width=2.0))
+
+    b.append(card(286, 438, 420, 88, "OIDC provider · authorization code + PKCE", ["Signs the user in. Returns a code to the BFF.", "The BFF exchanges the code for tokens. The browser does not see them."], fill=PALE_PURPLE, stroke=PURPLE, accent=PURPLE, title_size=12.8, sub_size=9.8, sub_start=39, sub_lh=17, title_y=24, pad=12, shadow=False))
+    b.append(arrow(429, 407, 429, 438, color="purple", width=2.0, both=True))
+    b.append(card(736, 438, 494, 88, "What the browser must never hold", ["No provider access or refresh token. No direct connection to the API.", "No API secrets. The BFF owns login and the session cookie."], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=12.8, sub_size=9.8, sub_start=39, sub_lh=17, title_y=24, pad=12, shadow=False))
+
+    b.append(zone(44, 568, 1192, 195, "PROPOSED RBAC · ROLE CHECKS IN THE API", fill="#F7F9FC", stroke=BORDER, dash="7 6", title_color=MUTED))
+    roles = [
+        (64, "Viewer", ["Read projects and tasks.", "No run or deploy."], BLUE, PALE_BLUE),
+        (294, "Operator", ["Read and run agents/workflows.", "Queue, retry and recover."], TEAL, PALE_TEAL),
+        (524, "Approver", ["Read. Approve or reject.", "No run or deploy."], AMBER, PALE_AMBER),
+        (754, "Release manager", ["Read. Approve or reject.", "Deploy and verify staging."], GREEN, PALE_GREEN),
+        (984, "Administrator", ["All actions.", "Settings and GitHub link."], PURPLE, PALE_PURPLE),
+    ]
+    for x, title, lines, col, fill in roles:
+        b.append(card(x, 608, 216, 130, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=12.6, sub_size=9.4, sub_start=42, sub_lh=17, title_y=26, pad=11, rx=9, shadow=False))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 17 · Proposed · Not implemented", "Proposed OIDC/BFF login and RBAC flow",
+                "Target design only. Nothing in this diagram exists in the current code.", body,
+                "Status: proposed and not implemented. The baseline has no inbound sign-in, no role checks and no approver identity.")
+    write("17-oidc-bff-rbac.svg", svg)
 
 
 if __name__ == "__main__":
@@ -1622,6 +1665,7 @@ if __name__ == "__main__":
     diagram_approval_resume()
     diagram_failure_recovery()
     diagram_backup_restore()
+    diagram_oidc_rbac()
     diagram_context()
     diagram_hld()
     diagram_lld()
