@@ -218,7 +218,7 @@ curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/docker/health
 curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/docker/logs
 ```
 
-To see the application before you approve, open `http://127.0.0.1:3802` in your browser. The container test starts the application on a free loopback port near 3802. If another program uses 3802, read the `hostPort` value from the compose start record:
+To see the application before you approve, open `http://127.0.0.1:3802` in your browser. The container test starts the application with Docker Compose in a container named `maigha-compose-<taskId>`. It uses port 3802 when the port is free; otherwise MAF picks a free loopback port. Read the `hostPort` value from the compose start record to find the port:
 
 ```bash
 curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/docker/compose/start
@@ -323,8 +323,10 @@ Dashboard: open **GitHub** to check the connection, link or create a repository,
 
    ```bash
    docker rm -f maigha-factory-staging-$TASK_ID
-   docker rm -f maigha-factory-$TASK_ID
+   docker rm -f maigha-compose-$TASK_ID
    ```
+
+   The workflow container test uses the name `maigha-compose-<taskId>`. The name `maigha-factory-<taskId>` is used only when you start the container by hand with `POST /projects/PROJECT_ID/tasks/TASK_ID/docker/start`.
 
 2. Stop the dashboard and the API with `Ctrl+C` in their terminals.
 
