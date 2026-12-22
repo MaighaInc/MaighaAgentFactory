@@ -6,11 +6,12 @@ Last updated: 2026-12-22
 
 | Item | Value |
 |---|---|
-| Milestone | 12 — Remaining operator surfaces |
+| Milestone | 13 — Access control and audit identity (planned, not started) |
 | Last completed task | 12.120 — Show completed workflow queue items for a selected workflow on the dashboard |
-| Next task | None. Milestone 12 is complete. |
+| Next task | 13.1 — Add an OIDC/BFF login flow with PKCE and a session cookie (planned) |
 | Milestone 11 complete | Yes |
 | Milestone 12 complete | Yes |
+| Milestone 13 complete | No |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -250,7 +251,7 @@ None.
 
 ## Next
 
-Milestone 12 is complete. TASK 12.120 is committed. No task is open.
+Milestone 12 is complete. TASK 12.120 is committed. The planned next milestone is Milestone 13 — Access control and audit identity. The next task is 13.1 — Add an OIDC/BFF login flow with PKCE and a session cookie. Milestone 13 is planned and not started.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
