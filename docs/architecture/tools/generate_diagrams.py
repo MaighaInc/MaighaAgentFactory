@@ -813,6 +813,97 @@ def diagram_security():
     write("09-security-boundaries.svg", svg)
 
 
+# ---------------------------------------------------------------------------
+# 10. Agent data exchange
+# ---------------------------------------------------------------------------
+def diagram_agent_flow():
+    w, h = 1280, 880
+    b = []
+
+    # Zone 1: steps
+    b.append(zone(44, 125, 1192, 250, "1 · Steps that write and read data", fill="#F7F9FC", stroke=BORDER, dash="7 6", title_color=MUTED))
+
+    b.append(text(64, 171, "ARCHITECTURE", size=10.5, weight=700, color=BLUE, spacing=1.1))
+    b.append(card(64, 182, 252, 82, "Architect", [
+        "LLM writes the design and criteria.",
+        "Files: architecture.md, requirements.md,",
+        "acceptance-criteria.md.",
+    ], fill=PALE_BLUE, accent=BLUE, title_size=14.2, sub_size=10.1, sub_start=42, sub_lh=15, pad=12, rx=10, shadow=False, title_y=24))
+
+    b.append(text(336, 171, "DEVELOPMENT", size=10.5, weight=700, color=BLUE, spacing=1.1))
+    b.append(card(336, 182, 252, 82, "Developer", [
+        "LLM writes application source files.",
+        "Repair mode reads the defect report",
+        "and current files, then fixes them.",
+    ], fill=PALE_BLUE, accent=BLUE, title_size=14.2, sub_size=10.1, sub_start=42, sub_lh=15, pad=12, rx=10, shadow=False, title_y=24))
+
+    b.append(text(608, 171, "TESTING", size=10.5, weight=700, color=TEAL, spacing=1.1))
+    b.append(card(608, 180, 336, 54, "QA · test plan", [
+        "LLM turns architecture and files into test cases.",
+    ], fill=PALE_TEAL, accent=TEAL, title_size=13.5, sub_size=10.1, sub_start=40, pad=12, rx=10, shadow=False, title_y=21))
+    b.append(card(608, 244, 336, 102, "QA supporting steps", [
+        "qa-execute · runs the plan against the app",
+        "qa-report · lists failed cases as defects",
+        "qa-repair · controls repair cycles (max 3)",
+    ], fill=PALE_TEAL, accent=TEAL, title_size=13.2, sub_size=10.1, sub_start=38, sub_lh=18, pad=12, rx=10, shadow=False, title_y=21))
+
+    b.append(text(964, 171, "DOCKER & CONTAINER", size=10.5, weight=700, color=AMBER, spacing=1.1))
+    b.append(card(964, 180, 252, 58, "DevOps · Docker files", [
+        "LLM writes Dockerfile and Compose.",
+    ], fill=PALE_AMBER, accent=AMBER, title_size=13.0, sub_size=9.8, sub_start=40, pad=11, rx=10, shadow=False, title_y=21))
+    b.append(card(964, 248, 252, 98, "Docker supporting steps", [
+        "docker-build · builds the image",
+        "docker-start / docker-compose-start",
+        "docker-health · checks the response",
+        "docker-logs · captures log output",
+    ], fill=PALE_AMBER, accent=AMBER, title_size=12.6, sub_size=9.6, sub_start=36, sub_lh=16, pad=11, rx=10, shadow=False, title_y=20))
+
+    # Read / write arrows between steps and shared data
+    b.append(arrow(334, 379, 334, 451, color="blue", width=2.4, both=True))
+    b.append(pill(334, 415, "read / write runs", fill=WHITE, stroke=BLUE, color=BLUE, size=10.2, h=22))
+    b.append(arrow(924, 379, 924, 451, color="amber", width=2.4, both=True))
+    b.append(pill(924, 415, "read / write files", fill=WHITE, stroke=AMBER, color=AMBER, size=10.2, h=22))
+
+    # Zone 2: shared data
+    b.append(zone(44, 460, 1192, 245, "2 · Shared data channels", fill="#F7F9FC", stroke=BORDER, dash="7 6", title_color=MUTED))
+    b.append(card(64, 496, 540, 176, "Run store · SQLite agent_runs", [
+        "• Each step saves one AgentRunResult: status,",
+        "  errors, artifacts and inputReferences.",
+        "• References link a run to its inputs, for example",
+        "  architect-run:<id> or qa-report-run:<id>.",
+        "• A stage reads the latest successful run.",
+        "• workflow_history records state and decisions.",
+    ], fill=WHITE, accent=BLUE, title_size=14.2, sub_size=10.4, sub_start=42, sub_lh=18, pad=13, rx=11, shadow=False, title_y=26))
+    b.append(card(632, 496, 584, 176, "Task workspace · data/workspaces/<projectId>/<taskId>", [
+        "• Successful artifacts and source files are written",
+        "  with path checks inside the task folder.",
+        "• Git commits save generated files, Docker files",
+        "  and repairs on feature/generated-application.",
+        "• QA runs the app from here; Docker builds from here.",
+        "• Later steps read these files as input.",
+    ], fill=WHITE, accent=AMBER, title_size=13.6, sub_size=10.4, sub_start=42, sub_lh=18, pad=13, rx=11, shadow=False, title_y=26))
+
+    # Zone 3: handoff examples
+    b.append(zone(44, 716, 1192, 114, "3 · Handoff examples", fill="#F7F9FC", stroke=BORDER, dash="7 6", title_color=MUTED))
+    b.append(card(64, 748, 354, 62, "Architect → Developer", [
+        "Run + architecture files are the design input.",
+    ], fill=WHITE, accent=BLUE, title_size=12.2, sub_size=10.2, sub_start=41, pad=12, rx=9, shadow=False, title_y=22))
+    b.append(card(454, 748, 354, 62, "Developer → QA → repair", [
+        "Workspace files, test results and defect loop.",
+    ], fill=WHITE, accent=TEAL, title_size=12.2, sub_size=10.2, sub_start=41, pad=12, rx=9, shadow=False, title_y=22))
+    b.append(card(844, 748, 372, 62, "DevOps → Docker → approval", [
+        "Docker files, image, health, logs and gate.",
+    ], fill=WHITE, accent=AMBER, title_size=12.2, sub_size=10.2, sub_start=41, pad=12, rx=9, shadow=False, title_y=22))
+    b.append(arrow(422, 779, 450, 779, color="blue", width=2.0))
+    b.append(arrow(812, 779, 840, 779, color="teal", width=2.0))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 10 · Agent data exchange", "How agents and supporting steps share data",
+                "All handoffs go through the run store and task workspace; no agent calls another agent directly.", body,
+                "Managed agents use the LLM provider. Supporting QA and Docker steps are fixed code. Both kinds save runs in agent_runs.")
+    write("10-agent-data-flow.svg", svg)
+
+
 if __name__ == "__main__":
     diagram_context()
     diagram_hld()
@@ -823,3 +914,4 @@ if __name__ == "__main__":
     diagram_er_core()
     diagram_er_delivery()
     diagram_security()
+    diagram_agent_flow()

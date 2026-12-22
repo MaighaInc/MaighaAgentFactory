@@ -1391,6 +1391,8 @@ On Linux and macOS, use `MAF_PDF_PY=python3 node docs/architecture/tools/build_p
 
 The factory has four managed agents and eight deterministic supporting steps. This appendix explains what each part does, how it is built, and how it exchanges data with the other parts. A managed agent is an LLM-backed module in `src/agents/registry.ts`. A supporting step is fixed code that performs checks, file work or Docker commands. Supporting steps also save records in `agent_runs` with their own agent IDs.
 
+![Figure 10. How agents and supporting steps exchange data through the run store and task workspace.](assets/diagrams/10-agent-data-flow.svg)
+
 | Agent ID | Kind | Workflow stage | Main job | Main outputs |
 |---|---|---|---|---|
 | `architect` | Managed LLM agent | `ARCHITECTURE` | Turn project and task text into a design and acceptance criteria. | `architecture.md`, `requirements.md`, `acceptance-criteria.md`; structured `architecture` object. |
