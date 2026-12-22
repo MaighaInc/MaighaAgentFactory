@@ -94,13 +94,13 @@ li > p { margin-bottom: 1.4mm; }
 h1.doc-title + p { font-family: 'DocSans', sans-serif; font-size: 11.2pt; color: #586A82; line-height: 1.35; margin-bottom: 4mm; }
 h1.doc-title ~ h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: .08em; color: #0B7A83; margin-top: 4mm; margin-bottom: 1.6mm; }
 
-table { width: 100%; border-collapse: collapse; margin: 2.5mm 0 4mm; font-family: 'DocSans', sans-serif; font-size: 7.75pt; line-height: 1.31; table-layout: auto; }
+table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 2.5mm 0 4mm; font-family: 'DocSans', sans-serif; font-size: 7.75pt; line-height: 1.31; table-layout: auto; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
-th { background: #0B1F3A; color: #fff; font-weight: 650; text-align: left; padding: 1.75mm 2mm; border: 0.4pt solid #0B1F3A; vertical-align: bottom; }
-td { padding: 1.55mm 2mm; border: 0.4pt solid #CBD5E1; vertical-align: top; color: #1B2B42; }
+th { background: #0B1F3A; color: #fff; font-weight: 650; text-align: left; padding: 1.75mm 2mm; border: 0.4pt solid #0B1F3A; vertical-align: bottom; overflow-wrap: break-word; word-break: normal; }
+td { padding: 1.55mm 2mm; border: 0.4pt solid #CBD5E1; vertical-align: top; color: #1B2B42; overflow-wrap: break-word; word-break: normal; }
 tbody tr:nth-child(even) td { background: #F6F8FB; }
-td code, th code { font-size: 7.5pt; }
+td code, th code { font-size: 7.5pt; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
 
 code { font-family: 'DocMono', Consolas, monospace; font-size: 8.4pt; background: #F1F5F9; color: #0B3B5A; padding: 0.25mm 1mm; border-radius: 1.2mm; }
 pre { background: #0B1F3A; color: #E7EEF8; padding: 3.2mm 4mm; border-radius: 2.2mm; margin: 2.5mm 0 4mm; font-family: 'DocMono', Consolas, monospace; font-size: 7.45pt; line-height: 1.41; white-space: pre-wrap; break-inside: avoid; overflow: hidden; }
@@ -110,8 +110,8 @@ blockquote { margin: 3mm 0 4mm; padding: 2.6mm 3.6mm 2.6mm 4.2mm; background: #F
 blockquote p { margin-bottom: 1.4mm; }
 blockquote p:last-child { margin-bottom: 0; }
 
-figure.diagram { margin: 4mm 0 5mm; padding: 0; break-inside: avoid; page-break-inside: avoid; }
-figure.diagram svg { display: block; width: 100%; height: auto; border: 0.5pt solid #D8E1EC; border-radius: 2.4mm; }
+figure.diagram { margin: 4mm 0 5mm; padding: 0; max-width: 100%; break-inside: avoid; page-break-inside: avoid; }
+figure.diagram svg { display: block; width: 100%; max-width: 100%; height: auto; border: 0.5pt solid #D8E1EC; border-radius: 2.4mm; }
 figcaption { font-family: 'DocSans', sans-serif; font-size: 8.4pt; color: #586A82; margin-top: 2.2mm; line-height: 1.35; }
 figcaption::before { content: 'DIAGRAM  '; color: #0B7A83; font-weight: 700; letter-spacing: .08em; font-size: 7.2pt; }
 

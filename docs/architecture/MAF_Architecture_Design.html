@@ -32,13 +32,13 @@ li > p { margin-bottom: 1.4mm; }
 h1.doc-title + p { font-family: 'DocSans', sans-serif; font-size: 11.2pt; color: #586A82; line-height: 1.35; margin-bottom: 4mm; }
 h1.doc-title ~ h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: .08em; color: #0B7A83; margin-top: 4mm; margin-bottom: 1.6mm; }
 
-table { width: 100%; border-collapse: collapse; margin: 2.5mm 0 4mm; font-family: 'DocSans', sans-serif; font-size: 7.75pt; line-height: 1.31; table-layout: auto; }
+table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 2.5mm 0 4mm; font-family: 'DocSans', sans-serif; font-size: 7.75pt; line-height: 1.31; table-layout: auto; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
-th { background: #0B1F3A; color: #fff; font-weight: 650; text-align: left; padding: 1.75mm 2mm; border: 0.4pt solid #0B1F3A; vertical-align: bottom; }
-td { padding: 1.55mm 2mm; border: 0.4pt solid #CBD5E1; vertical-align: top; color: #1B2B42; }
+th { background: #0B1F3A; color: #fff; font-weight: 650; text-align: left; padding: 1.75mm 2mm; border: 0.4pt solid #0B1F3A; vertical-align: bottom; overflow-wrap: break-word; word-break: normal; }
+td { padding: 1.55mm 2mm; border: 0.4pt solid #CBD5E1; vertical-align: top; color: #1B2B42; overflow-wrap: break-word; word-break: normal; }
 tbody tr:nth-child(even) td { background: #F6F8FB; }
-td code, th code { font-size: 7.5pt; }
+td code, th code { font-size: 7.5pt; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
 
 code { font-family: 'DocMono', Consolas, monospace; font-size: 8.4pt; background: #F1F5F9; color: #0B3B5A; padding: 0.25mm 1mm; border-radius: 1.2mm; }
 pre { background: #0B1F3A; color: #E7EEF8; padding: 3.2mm 4mm; border-radius: 2.2mm; margin: 2.5mm 0 4mm; font-family: 'DocMono', Consolas, monospace; font-size: 7.45pt; line-height: 1.41; white-space: pre-wrap; break-inside: avoid; overflow: hidden; }
@@ -48,8 +48,8 @@ blockquote { margin: 3mm 0 4mm; padding: 2.6mm 3.6mm 2.6mm 4.2mm; background: #F
 blockquote p { margin-bottom: 1.4mm; }
 blockquote p:last-child { margin-bottom: 0; }
 
-figure.diagram { margin: 4mm 0 5mm; padding: 0; break-inside: avoid; page-break-inside: avoid; }
-figure.diagram svg { display: block; width: 100%; height: auto; border: 0.5pt solid #D8E1EC; border-radius: 2.4mm; }
+figure.diagram { margin: 4mm 0 5mm; padding: 0; max-width: 100%; break-inside: avoid; page-break-inside: avoid; }
+figure.diagram svg { display: block; width: 100%; max-width: 100%; height: auto; border: 0.5pt solid #D8E1EC; border-radius: 2.4mm; }
 figcaption { font-family: 'DocSans', sans-serif; font-size: 8.4pt; color: #586A82; margin-top: 2.2mm; line-height: 1.35; }
 figcaption::before { content: 'DIAGRAM  '; color: #0B7A83; font-weight: 700; letter-spacing: .08em; font-size: 7.2pt; }
 
@@ -177,92 +177,92 @@ section.toc nav { margin-top: 4mm; font-family: 'DocSans', sans-serif; }
 <section class="toc">
 <h1>Table of contents</h1>
 <nav>
-<a class="toc-row lvl1" href="#sec-4"><span class="toc-text">1. Introduction</span><span class="toc-fill"></span><span class="toc-page">4</span></a>
-<a class="toc-row lvl2" href="#sec-5"><span class="toc-text">1.1 Purpose</span><span class="toc-fill"></span><span class="toc-page">4</span></a>
-<a class="toc-row lvl2" href="#sec-6"><span class="toc-text">1.2 Scope</span><span class="toc-fill"></span><span class="toc-page">4</span></a>
-<a class="toc-row lvl2" href="#sec-7"><span class="toc-text">1.3 Audience and how to read this document</span><span class="toc-fill"></span><span class="toc-page">4</span></a>
-<a class="toc-row lvl2" href="#sec-8"><span class="toc-text">1.4 Architecture principles</span><span class="toc-fill"></span><span class="toc-page">5</span></a>
-<a class="toc-row lvl2" href="#sec-9"><span class="toc-text">1.5 Terminology</span><span class="toc-fill"></span><span class="toc-page">5</span></a>
-<a class="toc-row lvl1" href="#sec-10"><span class="toc-text">2. Architecture drivers and constraints</span><span class="toc-fill"></span><span class="toc-page">6</span></a>
-<a class="toc-row lvl2" href="#sec-11"><span class="toc-text">2.1 Product context</span><span class="toc-fill"></span><span class="toc-page">6</span></a>
-<a class="toc-row lvl2" href="#sec-12"><span class="toc-text">2.2 Functional capabilities</span><span class="toc-fill"></span><span class="toc-page">6</span></a>
-<a class="toc-row lvl2" href="#sec-13"><span class="toc-text">2.3 Non-functional requirements</span><span class="toc-fill"></span><span class="toc-page">7</span></a>
-<a class="toc-row lvl2" href="#sec-14"><span class="toc-text">2.4 Constraints and exclusions</span><span class="toc-fill"></span><span class="toc-page">7</span></a>
-<a class="toc-row lvl2" href="#sec-15"><span class="toc-text">2.5 Key decisions</span><span class="toc-fill"></span><span class="toc-page">7</span></a>
-<a class="toc-row lvl1" href="#sec-16"><span class="toc-text">3. High-level architecture</span><span class="toc-fill"></span><span class="toc-page">9</span></a>
-<a class="toc-row lvl2" href="#sec-17"><span class="toc-text">3.1 Architectural style</span><span class="toc-fill"></span><span class="toc-page">9</span></a>
-<a class="toc-row lvl2" href="#sec-18"><span class="toc-text">3.2 System context</span><span class="toc-fill"></span><span class="toc-page">9</span></a>
-<a class="toc-row lvl2" href="#sec-19"><span class="toc-text">3.3 Container and block view</span><span class="toc-fill"></span><span class="toc-page">10</span></a>
-<a class="toc-row lvl2" href="#sec-20"><span class="toc-text">3.4 Component responsibilities</span><span class="toc-fill"></span><span class="toc-page">11</span></a>
-<a class="toc-row lvl2" href="#sec-21"><span class="toc-text">3.5 Runtime topology and ports</span><span class="toc-fill"></span><span class="toc-page">12</span></a>
-<a class="toc-row lvl2" href="#sec-22"><span class="toc-text">3.6 Primary data flow</span><span class="toc-fill"></span><span class="toc-page">12</span></a>
-<a class="toc-row lvl2" href="#sec-23"><span class="toc-text">3.7 Technology stack</span><span class="toc-fill"></span><span class="toc-page">13</span></a>
-<a class="toc-row lvl1" href="#sec-24"><span class="toc-text">4. Detailed design</span><span class="toc-fill"></span><span class="toc-page">14</span></a>
-<a class="toc-row lvl2" href="#sec-25"><span class="toc-text">4.1 Code organisation</span><span class="toc-fill"></span><span class="toc-page">14</span></a>
-<a class="toc-row lvl2" href="#sec-26"><span class="toc-text">4.2 HTTP request pipeline</span><span class="toc-fill"></span><span class="toc-page">15</span></a>
-<a class="toc-row lvl2" href="#sec-27"><span class="toc-text">4.3 Agent subsystem</span><span class="toc-fill"></span><span class="toc-page">16</span></a>
-<a class="toc-row lvl2" href="#sec-28"><span class="toc-text">4.4 Workflow orchestration</span><span class="toc-fill"></span><span class="toc-page">18</span></a>
-<a class="toc-row lvl2" href="#sec-29"><span class="toc-text">4.5 Queue and concurrency</span><span class="toc-fill"></span><span class="toc-page">21</span></a>
-<a class="toc-row lvl2" href="#sec-30"><span class="toc-text">4.6 Workspace and Git</span><span class="toc-fill"></span><span class="toc-page">22</span></a>
-<a class="toc-row lvl2" href="#sec-31"><span class="toc-text">4.7 Container and delivery pipeline</span><span class="toc-fill"></span><span class="toc-page">23</span></a>
-<a class="toc-row lvl2" href="#sec-32"><span class="toc-text">4.8 LLM gateway and usage accounting</span><span class="toc-fill"></span><span class="toc-page">24</span></a>
-<a class="toc-row lvl2" href="#sec-33"><span class="toc-text">4.9 GitHub integration</span><span class="toc-fill"></span><span class="toc-page">25</span></a>
-<a class="toc-row lvl2" href="#sec-34"><span class="toc-text">4.10 Dashboard</span><span class="toc-fill"></span><span class="toc-page">25</span></a>
-<a class="toc-row lvl2" href="#sec-35"><span class="toc-text">4.11 Errors, logging and observability</span><span class="toc-fill"></span><span class="toc-page">26</span></a>
-<a class="toc-row lvl1" href="#sec-36"><span class="toc-text">5. Protocols and interfaces</span><span class="toc-fill"></span><span class="toc-page">27</span></a>
-<a class="toc-row lvl2" href="#sec-37"><span class="toc-text">5.1 Protocol inventory</span><span class="toc-fill"></span><span class="toc-page">27</span></a>
-<a class="toc-row lvl2" href="#sec-38"><span class="toc-text">5.2 HTTP conventions</span><span class="toc-fill"></span><span class="toc-page">27</span></a>
-<a class="toc-row lvl2" href="#sec-39"><span class="toc-text">5.3 REST API surface</span><span class="toc-fill"></span><span class="toc-page">28</span></a>
-<a class="toc-row lvl2" href="#sec-40"><span class="toc-text">5.4 API usage examples</span><span class="toc-fill"></span><span class="toc-page">29</span></a>
-<a class="toc-row lvl2" href="#sec-41"><span class="toc-text">5.5 Internal module contracts</span><span class="toc-fill"></span><span class="toc-page">30</span></a>
-<a class="toc-row lvl2" href="#sec-42"><span class="toc-text">5.6 Artifact and file interface</span><span class="toc-fill"></span><span class="toc-page">31</span></a>
-<a class="toc-row lvl2" href="#sec-43"><span class="toc-text">5.7 External service contracts</span><span class="toc-fill"></span><span class="toc-page">32</span></a>
-<a class="toc-row lvl2" href="#sec-44"><span class="toc-text">5.8 Configuration interface</span><span class="toc-fill"></span><span class="toc-page">32</span></a>
-<a class="toc-row lvl1" href="#sec-45"><span class="toc-text">6. Data architecture</span><span class="toc-fill"></span><span class="toc-page">34</span></a>
-<a class="toc-row lvl2" href="#sec-46"><span class="toc-text">6.1 Storage overview</span><span class="toc-fill"></span><span class="toc-page">34</span></a>
-<a class="toc-row lvl2" href="#sec-47"><span class="toc-text">6.2 Core data model</span><span class="toc-fill"></span><span class="toc-page">34</span></a>
-<a class="toc-row lvl2" href="#sec-48"><span class="toc-text">6.3 Table catalogue</span><span class="toc-fill"></span><span class="toc-page">35</span></a>
-<a class="toc-row lvl2" href="#sec-49"><span class="toc-text">6.4 Delivery data model</span><span class="toc-fill"></span><span class="toc-page">37</span></a>
-<a class="toc-row lvl2" href="#sec-50"><span class="toc-text">6.5 Integrity, retention and migration</span><span class="toc-fill"></span><span class="toc-page">37</span></a>
-<a class="toc-row lvl2" href="#sec-51"><span class="toc-text">6.6 Workspace layout</span><span class="toc-fill"></span><span class="toc-page">38</span></a>
-<a class="toc-row lvl1" href="#sec-52"><span class="toc-text">7. Runtime behaviour</span><span class="toc-fill"></span><span class="toc-page">39</span></a>
-<a class="toc-row lvl2" href="#sec-53"><span class="toc-text">7.1 End-to-end workflow execution</span><span class="toc-fill"></span><span class="toc-page">39</span></a>
-<a class="toc-row lvl2" href="#sec-54"><span class="toc-text">7.2 Approval, rejection and resume</span><span class="toc-fill"></span><span class="toc-page">40</span></a>
-<a class="toc-row lvl2" href="#sec-55"><span class="toc-text">7.3 Failure, timeout and recovery paths</span><span class="toc-fill"></span><span class="toc-page">41</span></a>
-<a class="toc-row lvl2" href="#sec-56"><span class="toc-text">7.4 Manual operation versus workflow execution</span><span class="toc-fill"></span><span class="toc-page">42</span></a>
-<a class="toc-row lvl1" href="#sec-57"><span class="toc-text">8. Security, authentication and authorization</span><span class="toc-fill"></span><span class="toc-page">43</span></a>
-<a class="toc-row lvl2" href="#sec-58"><span class="toc-text">8.1 Security posture</span><span class="toc-fill"></span><span class="toc-page">43</span></a>
-<a class="toc-row lvl2" href="#sec-59"><span class="toc-text">8.2 Trust boundaries</span><span class="toc-fill"></span><span class="toc-page">43</span></a>
-<a class="toc-row lvl2" href="#sec-60"><span class="toc-text">8.3 Authentication: current state</span><span class="toc-fill"></span><span class="toc-page">44</span></a>
-<a class="toc-row lvl2" href="#sec-61"><span class="toc-text">8.4 Authorization: current state</span><span class="toc-fill"></span><span class="toc-page">44</span></a>
-<a class="toc-row lvl2" href="#sec-62"><span class="toc-text">8.5 Secret management</span><span class="toc-fill"></span><span class="toc-page">44</span></a>
-<a class="toc-row lvl2" href="#sec-63"><span class="toc-text">8.6 Isolation and hardening controls</span><span class="toc-fill"></span><span class="toc-page">45</span></a>
-<a class="toc-row lvl2" href="#sec-64"><span class="toc-text">8.7 Audit and traceability</span><span class="toc-fill"></span><span class="toc-page">45</span></a>
-<a class="toc-row lvl2" href="#sec-65"><span class="toc-text">8.8 Security risks and gaps</span><span class="toc-fill"></span><span class="toc-page">45</span></a>
-<a class="toc-row lvl2" href="#sec-66"><span class="toc-text">8.9 Target authentication and authorization (proposed)</span><span class="toc-fill"></span><span class="toc-page">46</span></a>
-<a class="toc-row lvl1" href="#sec-67"><span class="toc-text">9. Operations and non-functional design</span><span class="toc-fill"></span><span class="toc-page">49</span></a>
-<a class="toc-row lvl2" href="#sec-68"><span class="toc-text">9.1 Deployment runtime</span><span class="toc-fill"></span><span class="toc-page">49</span></a>
-<a class="toc-row lvl2" href="#sec-69"><span class="toc-text">9.2 Startup and shutdown</span><span class="toc-fill"></span><span class="toc-page">49</span></a>
-<a class="toc-row lvl2" href="#sec-70"><span class="toc-text">9.3 Health and monitoring</span><span class="toc-fill"></span><span class="toc-page">49</span></a>
-<a class="toc-row lvl2" href="#sec-71"><span class="toc-text">9.4 Backup and recovery</span><span class="toc-fill"></span><span class="toc-page">50</span></a>
-<a class="toc-row lvl2" href="#sec-72"><span class="toc-text">9.5 Capacity, limits and performance</span><span class="toc-fill"></span><span class="toc-page">50</span></a>
-<a class="toc-row lvl2" href="#sec-73"><span class="toc-text">9.6 Failure modes and handling</span><span class="toc-fill"></span><span class="toc-page">51</span></a>
-<a class="toc-row lvl2" href="#sec-74"><span class="toc-text">9.7 Scalability path</span><span class="toc-fill"></span><span class="toc-page">51</span></a>
-<a class="toc-row lvl2" href="#sec-75"><span class="toc-text">9.8 Change management and versioning</span><span class="toc-fill"></span><span class="toc-page">52</span></a>
-<a class="toc-row lvl1" href="#sec-76"><span class="toc-text">10. Risks, assumptions and roadmap</span><span class="toc-fill"></span><span class="toc-page">53</span></a>
-<a class="toc-row lvl2" href="#sec-77"><span class="toc-text">10.1 Risks</span><span class="toc-fill"></span><span class="toc-page">53</span></a>
-<a class="toc-row lvl2" href="#sec-78"><span class="toc-text">10.2 Assumptions</span><span class="toc-fill"></span><span class="toc-page">53</span></a>
-<a class="toc-row lvl2" href="#sec-79"><span class="toc-text">10.3 Recommended roadmap</span><span class="toc-fill"></span><span class="toc-page">53</span></a>
-<a class="toc-row lvl2" href="#sec-80"><span class="toc-text">10.4 Architecture conformance checklist</span><span class="toc-fill"></span><span class="toc-page">54</span></a>
-<a class="toc-row lvl1" href="#sec-81"><span class="toc-text">Appendix A. API error codes</span><span class="toc-fill"></span><span class="toc-page">55</span></a>
-<a class="toc-row lvl1" href="#sec-82"><span class="toc-text">Appendix B. Glossary</span><span class="toc-fill"></span><span class="toc-page">57</span></a>
-<a class="toc-row lvl1" href="#sec-83"><span class="toc-text">Appendix C. Source references</span><span class="toc-fill"></span><span class="toc-page">58</span></a>
-<a class="toc-row lvl1" href="#sec-84"><span class="toc-text">Appendix D. Rebuilding this document</span><span class="toc-fill"></span><span class="toc-page">60</span></a>
-<a class="toc-row lvl1" href="#sec-85"><span class="toc-text">Appendix E. Agent reference: purpose, mechanism and communication</span><span class="toc-fill"></span><span class="toc-page">62</span></a>
-<a class="toc-row lvl1" href="#sec-93"><span class="toc-text">Appendix F. Workflow execution modes, outcomes and exits</span><span class="toc-fill"></span><span class="toc-page">67</span></a>
-<a class="toc-row lvl1" href="#sec-100"><span class="toc-text">Appendix G. Factory usage scenarios</span><span class="toc-fill"></span><span class="toc-page">72</span></a>
-<a class="toc-row lvl1" href="#sec-112"><span class="toc-text">Appendix H. Operator usage guide</span><span class="toc-fill"></span><span class="toc-page">76</span></a>
-<a class="toc-row lvl1" href="#sec-119"><span class="toc-text">Appendix I. Developer guide</span><span class="toc-fill"></span><span class="toc-page">81</span></a>
+<a class="toc-row lvl1" href="#sec-4"><span class="toc-text">1. Introduction</span><span class="toc-fill"></span><span class="toc-page">5</span></a>
+<a class="toc-row lvl2" href="#sec-5"><span class="toc-text">1.1 Purpose</span><span class="toc-fill"></span><span class="toc-page">5</span></a>
+<a class="toc-row lvl2" href="#sec-6"><span class="toc-text">1.2 Scope</span><span class="toc-fill"></span><span class="toc-page">5</span></a>
+<a class="toc-row lvl2" href="#sec-7"><span class="toc-text">1.3 Audience and how to read this document</span><span class="toc-fill"></span><span class="toc-page">5</span></a>
+<a class="toc-row lvl2" href="#sec-8"><span class="toc-text">1.4 Architecture principles</span><span class="toc-fill"></span><span class="toc-page">6</span></a>
+<a class="toc-row lvl2" href="#sec-9"><span class="toc-text">1.5 Terminology</span><span class="toc-fill"></span><span class="toc-page">6</span></a>
+<a class="toc-row lvl1" href="#sec-10"><span class="toc-text">2. Architecture drivers and constraints</span><span class="toc-fill"></span><span class="toc-page">7</span></a>
+<a class="toc-row lvl2" href="#sec-11"><span class="toc-text">2.1 Product context</span><span class="toc-fill"></span><span class="toc-page">7</span></a>
+<a class="toc-row lvl2" href="#sec-12"><span class="toc-text">2.2 Functional capabilities</span><span class="toc-fill"></span><span class="toc-page">7</span></a>
+<a class="toc-row lvl2" href="#sec-13"><span class="toc-text">2.3 Non-functional requirements</span><span class="toc-fill"></span><span class="toc-page">8</span></a>
+<a class="toc-row lvl2" href="#sec-14"><span class="toc-text">2.4 Constraints and exclusions</span><span class="toc-fill"></span><span class="toc-page">8</span></a>
+<a class="toc-row lvl2" href="#sec-15"><span class="toc-text">2.5 Key decisions</span><span class="toc-fill"></span><span class="toc-page">8</span></a>
+<a class="toc-row lvl1" href="#sec-16"><span class="toc-text">3. High-level architecture</span><span class="toc-fill"></span><span class="toc-page">10</span></a>
+<a class="toc-row lvl2" href="#sec-17"><span class="toc-text">3.1 Architectural style</span><span class="toc-fill"></span><span class="toc-page">10</span></a>
+<a class="toc-row lvl2" href="#sec-18"><span class="toc-text">3.2 System context</span><span class="toc-fill"></span><span class="toc-page">10</span></a>
+<a class="toc-row lvl2" href="#sec-19"><span class="toc-text">3.3 Container and block view</span><span class="toc-fill"></span><span class="toc-page">11</span></a>
+<a class="toc-row lvl2" href="#sec-20"><span class="toc-text">3.4 Component responsibilities</span><span class="toc-fill"></span><span class="toc-page">12</span></a>
+<a class="toc-row lvl2" href="#sec-21"><span class="toc-text">3.5 Runtime topology and ports</span><span class="toc-fill"></span><span class="toc-page">13</span></a>
+<a class="toc-row lvl2" href="#sec-22"><span class="toc-text">3.6 Primary data flow</span><span class="toc-fill"></span><span class="toc-page">13</span></a>
+<a class="toc-row lvl2" href="#sec-23"><span class="toc-text">3.7 Technology stack</span><span class="toc-fill"></span><span class="toc-page">14</span></a>
+<a class="toc-row lvl1" href="#sec-24"><span class="toc-text">4. Detailed design</span><span class="toc-fill"></span><span class="toc-page">15</span></a>
+<a class="toc-row lvl2" href="#sec-25"><span class="toc-text">4.1 Code organisation</span><span class="toc-fill"></span><span class="toc-page">15</span></a>
+<a class="toc-row lvl2" href="#sec-26"><span class="toc-text">4.2 HTTP request pipeline</span><span class="toc-fill"></span><span class="toc-page">16</span></a>
+<a class="toc-row lvl2" href="#sec-27"><span class="toc-text">4.3 Agent subsystem</span><span class="toc-fill"></span><span class="toc-page">17</span></a>
+<a class="toc-row lvl2" href="#sec-28"><span class="toc-text">4.4 Workflow orchestration</span><span class="toc-fill"></span><span class="toc-page">19</span></a>
+<a class="toc-row lvl2" href="#sec-29"><span class="toc-text">4.5 Queue and concurrency</span><span class="toc-fill"></span><span class="toc-page">22</span></a>
+<a class="toc-row lvl2" href="#sec-30"><span class="toc-text">4.6 Workspace and Git</span><span class="toc-fill"></span><span class="toc-page">23</span></a>
+<a class="toc-row lvl2" href="#sec-31"><span class="toc-text">4.7 Container and delivery pipeline</span><span class="toc-fill"></span><span class="toc-page">24</span></a>
+<a class="toc-row lvl2" href="#sec-32"><span class="toc-text">4.8 LLM gateway and usage accounting</span><span class="toc-fill"></span><span class="toc-page">26</span></a>
+<a class="toc-row lvl2" href="#sec-33"><span class="toc-text">4.9 GitHub integration</span><span class="toc-fill"></span><span class="toc-page">26</span></a>
+<a class="toc-row lvl2" href="#sec-34"><span class="toc-text">4.10 Dashboard</span><span class="toc-fill"></span><span class="toc-page">27</span></a>
+<a class="toc-row lvl2" href="#sec-35"><span class="toc-text">4.11 Errors, logging and observability</span><span class="toc-fill"></span><span class="toc-page">27</span></a>
+<a class="toc-row lvl1" href="#sec-36"><span class="toc-text">5. Protocols and interfaces</span><span class="toc-fill"></span><span class="toc-page">29</span></a>
+<a class="toc-row lvl2" href="#sec-37"><span class="toc-text">5.1 Protocol inventory</span><span class="toc-fill"></span><span class="toc-page">29</span></a>
+<a class="toc-row lvl2" href="#sec-38"><span class="toc-text">5.2 HTTP conventions</span><span class="toc-fill"></span><span class="toc-page">29</span></a>
+<a class="toc-row lvl2" href="#sec-39"><span class="toc-text">5.3 REST API surface</span><span class="toc-fill"></span><span class="toc-page">30</span></a>
+<a class="toc-row lvl2" href="#sec-40"><span class="toc-text">5.4 API usage examples</span><span class="toc-fill"></span><span class="toc-page">31</span></a>
+<a class="toc-row lvl2" href="#sec-41"><span class="toc-text">5.5 Internal module contracts</span><span class="toc-fill"></span><span class="toc-page">32</span></a>
+<a class="toc-row lvl2" href="#sec-42"><span class="toc-text">5.6 Artifact and file interface</span><span class="toc-fill"></span><span class="toc-page">33</span></a>
+<a class="toc-row lvl2" href="#sec-43"><span class="toc-text">5.7 External service contracts</span><span class="toc-fill"></span><span class="toc-page">34</span></a>
+<a class="toc-row lvl2" href="#sec-44"><span class="toc-text">5.8 Configuration interface</span><span class="toc-fill"></span><span class="toc-page">35</span></a>
+<a class="toc-row lvl1" href="#sec-45"><span class="toc-text">6. Data architecture</span><span class="toc-fill"></span><span class="toc-page">36</span></a>
+<a class="toc-row lvl2" href="#sec-46"><span class="toc-text">6.1 Storage overview</span><span class="toc-fill"></span><span class="toc-page">36</span></a>
+<a class="toc-row lvl2" href="#sec-47"><span class="toc-text">6.2 Core data model</span><span class="toc-fill"></span><span class="toc-page">36</span></a>
+<a class="toc-row lvl2" href="#sec-48"><span class="toc-text">6.3 Table catalogue</span><span class="toc-fill"></span><span class="toc-page">37</span></a>
+<a class="toc-row lvl2" href="#sec-49"><span class="toc-text">6.4 Delivery data model</span><span class="toc-fill"></span><span class="toc-page">39</span></a>
+<a class="toc-row lvl2" href="#sec-50"><span class="toc-text">6.5 Integrity, retention and migration</span><span class="toc-fill"></span><span class="toc-page">39</span></a>
+<a class="toc-row lvl2" href="#sec-51"><span class="toc-text">6.6 Workspace layout</span><span class="toc-fill"></span><span class="toc-page">40</span></a>
+<a class="toc-row lvl1" href="#sec-52"><span class="toc-text">7. Runtime behaviour</span><span class="toc-fill"></span><span class="toc-page">41</span></a>
+<a class="toc-row lvl2" href="#sec-53"><span class="toc-text">7.1 End-to-end workflow execution</span><span class="toc-fill"></span><span class="toc-page">41</span></a>
+<a class="toc-row lvl2" href="#sec-54"><span class="toc-text">7.2 Approval, rejection and resume</span><span class="toc-fill"></span><span class="toc-page">42</span></a>
+<a class="toc-row lvl2" href="#sec-55"><span class="toc-text">7.3 Failure, timeout and recovery paths</span><span class="toc-fill"></span><span class="toc-page">43</span></a>
+<a class="toc-row lvl2" href="#sec-56"><span class="toc-text">7.4 Manual operation versus workflow execution</span><span class="toc-fill"></span><span class="toc-page">44</span></a>
+<a class="toc-row lvl1" href="#sec-57"><span class="toc-text">8. Security, authentication and authorization</span><span class="toc-fill"></span><span class="toc-page">45</span></a>
+<a class="toc-row lvl2" href="#sec-58"><span class="toc-text">8.1 Security posture</span><span class="toc-fill"></span><span class="toc-page">45</span></a>
+<a class="toc-row lvl2" href="#sec-59"><span class="toc-text">8.2 Trust boundaries</span><span class="toc-fill"></span><span class="toc-page">45</span></a>
+<a class="toc-row lvl2" href="#sec-60"><span class="toc-text">8.3 Authentication: current state</span><span class="toc-fill"></span><span class="toc-page">46</span></a>
+<a class="toc-row lvl2" href="#sec-61"><span class="toc-text">8.4 Authorization: current state</span><span class="toc-fill"></span><span class="toc-page">46</span></a>
+<a class="toc-row lvl2" href="#sec-62"><span class="toc-text">8.5 Secret management</span><span class="toc-fill"></span><span class="toc-page">47</span></a>
+<a class="toc-row lvl2" href="#sec-63"><span class="toc-text">8.6 Isolation and hardening controls</span><span class="toc-fill"></span><span class="toc-page">47</span></a>
+<a class="toc-row lvl2" href="#sec-64"><span class="toc-text">8.7 Audit and traceability</span><span class="toc-fill"></span><span class="toc-page">47</span></a>
+<a class="toc-row lvl2" href="#sec-65"><span class="toc-text">8.8 Security risks and gaps</span><span class="toc-fill"></span><span class="toc-page">48</span></a>
+<a class="toc-row lvl2" href="#sec-66"><span class="toc-text">8.9 Target authentication and authorization (proposed)</span><span class="toc-fill"></span><span class="toc-page">48</span></a>
+<a class="toc-row lvl1" href="#sec-67"><span class="toc-text">9. Operations and non-functional design</span><span class="toc-fill"></span><span class="toc-page">51</span></a>
+<a class="toc-row lvl2" href="#sec-68"><span class="toc-text">9.1 Deployment runtime</span><span class="toc-fill"></span><span class="toc-page">51</span></a>
+<a class="toc-row lvl2" href="#sec-69"><span class="toc-text">9.2 Startup and shutdown</span><span class="toc-fill"></span><span class="toc-page">51</span></a>
+<a class="toc-row lvl2" href="#sec-70"><span class="toc-text">9.3 Health and monitoring</span><span class="toc-fill"></span><span class="toc-page">51</span></a>
+<a class="toc-row lvl2" href="#sec-71"><span class="toc-text">9.4 Backup and recovery</span><span class="toc-fill"></span><span class="toc-page">52</span></a>
+<a class="toc-row lvl2" href="#sec-72"><span class="toc-text">9.5 Capacity, limits and performance</span><span class="toc-fill"></span><span class="toc-page">52</span></a>
+<a class="toc-row lvl2" href="#sec-73"><span class="toc-text">9.6 Failure modes and handling</span><span class="toc-fill"></span><span class="toc-page">53</span></a>
+<a class="toc-row lvl2" href="#sec-74"><span class="toc-text">9.7 Scalability path</span><span class="toc-fill"></span><span class="toc-page">53</span></a>
+<a class="toc-row lvl2" href="#sec-75"><span class="toc-text">9.8 Change management and versioning</span><span class="toc-fill"></span><span class="toc-page">54</span></a>
+<a class="toc-row lvl1" href="#sec-76"><span class="toc-text">10. Risks, assumptions and roadmap</span><span class="toc-fill"></span><span class="toc-page">55</span></a>
+<a class="toc-row lvl2" href="#sec-77"><span class="toc-text">10.1 Risks</span><span class="toc-fill"></span><span class="toc-page">55</span></a>
+<a class="toc-row lvl2" href="#sec-78"><span class="toc-text">10.2 Assumptions</span><span class="toc-fill"></span><span class="toc-page">55</span></a>
+<a class="toc-row lvl2" href="#sec-79"><span class="toc-text">10.3 Recommended roadmap</span><span class="toc-fill"></span><span class="toc-page">55</span></a>
+<a class="toc-row lvl2" href="#sec-80"><span class="toc-text">10.4 Architecture conformance checklist</span><span class="toc-fill"></span><span class="toc-page">56</span></a>
+<a class="toc-row lvl1" href="#sec-81"><span class="toc-text">Appendix A. API error codes</span><span class="toc-fill"></span><span class="toc-page">57</span></a>
+<a class="toc-row lvl1" href="#sec-82"><span class="toc-text">Appendix B. Glossary</span><span class="toc-fill"></span><span class="toc-page">59</span></a>
+<a class="toc-row lvl1" href="#sec-83"><span class="toc-text">Appendix C. Source references</span><span class="toc-fill"></span><span class="toc-page">61</span></a>
+<a class="toc-row lvl1" href="#sec-84"><span class="toc-text">Appendix D. Rebuilding this document</span><span class="toc-fill"></span><span class="toc-page">63</span></a>
+<a class="toc-row lvl1" href="#sec-85"><span class="toc-text">Appendix E. Agent reference: purpose, mechanism and communication</span><span class="toc-fill"></span><span class="toc-page">65</span></a>
+<a class="toc-row lvl1" href="#sec-93"><span class="toc-text">Appendix F. Workflow execution modes, outcomes and exits</span><span class="toc-fill"></span><span class="toc-page">70</span></a>
+<a class="toc-row lvl1" href="#sec-100"><span class="toc-text">Appendix G. Factory usage scenarios</span><span class="toc-fill"></span><span class="toc-page">75</span></a>
+<a class="toc-row lvl1" href="#sec-112"><span class="toc-text">Appendix H. Operator usage guide</span><span class="toc-fill"></span><span class="toc-page">79</span></a>
+<a class="toc-row lvl1" href="#sec-119"><span class="toc-text">Appendix I. Developer guide</span><span class="toc-fill"></span><span class="toc-page">84</span></a>
 </nav>
 </section><h1 id="sec-4">1. Introduction</h1>
 <h2 id="sec-5">1.1 Purpose</h2>
