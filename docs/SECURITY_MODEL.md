@@ -79,7 +79,7 @@ Agent runs store status, artifacts, errors, duration, and model usage. Model usa
 
 ## Authentication
 
-TASK 13.1 adds an OIDC/BFF login flow. It does not protect the API routes yet; TASK 13.2 adds route authentication.
+TASK 13.1 adds an OIDC/BFF login flow. TASK 13.2 requires a valid session on every API route except `GET /health` when OIDC login is configured.
 
 - `GET /auth/login` redirects to the configured OpenID Connect provider with the authorization code flow, PKCE S256, a one-time state value, and a nonce.
 - A short-lived `maf_auth_state` cookie binds the login to the browser. `GET /auth/callback` rejects a missing or different state cookie, an unknown state, an expired state, and a reused state with `invalid_auth`.
@@ -87,6 +87,7 @@ TASK 13.1 adds an OIDC/BFF login flow. It does not protect the API routes yet; T
 - The ID token signature is checked with the provider signing keys. The issuer, audience, expiry, subject, and nonce are checked. Only RS256, RS384, RS512, ES256, ES384, and ES512 are accepted; `none` and other algorithms are rejected.
 - The browser receives an opaque `maf_session` cookie with `HttpOnly`, `SameSite=Lax`, and `Path=/`. The cookie adds `Secure` when the redirect URI uses HTTPS. Provider tokens are not sent to the browser.
 - Sessions are kept in API memory. A restart ends all sessions. `POST /auth/logout` removes the session and clears the cookie.
+- When OIDC login is configured, every route except `GET /health` and the `/auth/...` routes requires a valid session. A missing, unknown, or expired session returns 401 `authentication_required` before routing. Without OIDC login, the API stays open on `127.0.0.1` as in the local baseline.
 
 ## Network binding
 
@@ -94,4 +95,4 @@ The API listens on `127.0.0.1` by default. The dashboard listens on `127.0.0.1:3
 
 ## Out of scope
 
-The current platform does not enforce authentication on API routes yet. The login flow is added by TASK 13.1; route authentication, roles, and actor audit follow in Milestone 13. The platform does not include Kubernetes isolation or production deployment controls beyond the staging approval gate.
+Roles, separation of duties, and actor audit follow in later Milestone 13 tasks. When OIDC login is not configured, API routes stay open on loopback. The platform does not include Kubernetes isolation or production deployment controls beyond the staging approval gate.

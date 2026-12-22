@@ -41,9 +41,10 @@ Each module owns its records and rules. The HTTP layer translates requests into 
 ## Request flow
 
 1. The dashboard or an API client sends a request to the API.
-2. The API validates the body and path identifiers.
-3. The owning module reads or writes SQLite, the workspace, Git, GitHub, or Docker.
-4. The API returns the stored result or a structured error.
+2. When OIDC login is configured, the API checks the session cookie before routing. Every route except `GET /health` and the `/auth/...` routes returns 401 `authentication_required` without a valid session.
+3. The API validates the body and path identifiers.
+4. The owning module reads or writes SQLite, the workspace, Git, GitHub, or Docker.
+5. The API returns the stored result or a structured error.
 
 A requirement submitted in plain English creates a task and can start the Architect Agent. Workflow execution then runs architecture, development, testing, Docker build, and container verification, and stops at human approval before deployment.
 
@@ -123,7 +124,7 @@ Production deployment is outside the agent workflow. Agents do not receive produ
 
 `GET /auth/login` starts an OpenID Connect authorization code flow with PKCE S256, a one-time state value, and a nonce. The API stores the pending code verifier, nonce, and state in memory, and sets a short-lived `maf_auth_state` cookie. `GET /auth/callback` checks the state against the pending record and the cookie, exchanges the code for an ID token at the provider token endpoint, checks the ID token signature and claims, creates an opaque session, sets the `maf_session` cookie, and redirects to `DASHBOARD_URL`. `GET /auth/session` reports the current session. `POST /auth/logout` removes the session and clears the cookie.
 
-Provider tokens are not sent to the browser. Sessions live in API memory, so a restart ends them. API routes are not protected yet; TASK 13.2 adds route authentication.
+Provider tokens are not sent to the browser. Sessions live in API memory, so a restart ends them. When OIDC login is configured, every route except `GET /health` and the `/auth/...` routes requires a valid session. Without OIDC configuration, the API stays open on loopback as in the local baseline.
 
 ## Monitoring
 

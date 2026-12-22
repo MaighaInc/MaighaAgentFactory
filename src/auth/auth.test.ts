@@ -431,3 +431,96 @@ test("callback returns auth_failed when the token endpoint rejects the code", as
     assert.equal(body.error, "auth_failed");
   });
 });
+
+async function signIn(baseUrl: string): Promise<string> {
+  const login = await startLogin(baseUrl);
+  const authorized = await authorizeAtProvider(login.authorizationUrl);
+  const callback = await fetch(
+    `${baseUrl}/auth/callback?code=${encodeURIComponent(authorized.code)}&state=${encodeURIComponent(login.state)}`,
+    { headers: { cookie: login.stateCookie }, redirect: "manual" },
+  );
+  assert.equal(callback.status, 302);
+  const setCookie = callback.headers.getSetCookie().find((cookie) => cookie.startsWith("maf_session="));
+  assert.ok(setCookie);
+  return setCookie.split(";")[0] ?? "";
+}
+
+test("every API route except /health and the auth routes requires a session when OIDC is configured", async () => {
+  await withAuthServer(async ({ baseUrl }) => {
+    const health = await fetch(`${baseUrl}/health`);
+    assert.equal(health.status, 200);
+
+    const sessionResponse = await fetch(`${baseUrl}/auth/session`);
+    assert.equal(sessionResponse.status, 200);
+
+    const login = await fetch(`${baseUrl}/auth/login`, { redirect: "manual" });
+    assert.equal(login.status, 302);
+
+    for (const path of ["/projects", "/settings", "/agents", "/llm/status", "/workflows/queue", "/unknown"]) {
+      const response = await fetch(`${baseUrl}${path}`);
+      const body = (await response.json()) as { error: string };
+      assert.equal(response.status, 401, path);
+      assert.equal(body.error, "authentication_required", path);
+    }
+
+    const create = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Protected Factory", description: "Needs a session." }),
+    });
+    assert.equal(create.status, 401);
+
+    const bogus = await fetch(`${baseUrl}/projects`, { headers: { cookie: "maf_session=bogus" } });
+    assert.equal(bogus.status, 401);
+
+    const cookiePair = await signIn(baseUrl);
+
+    const projects = await fetch(`${baseUrl}/projects`, { headers: { cookie: cookiePair } });
+    assert.equal(projects.status, 200);
+    const projectsBody = (await projects.json()) as { projects: unknown[] };
+    assert.deepEqual(projectsBody.projects, []);
+
+    const created = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: cookiePair },
+      body: JSON.stringify({ name: "Protected Factory", description: "Needs a session." }),
+    });
+    assert.equal(created.status, 201);
+
+    const settings = await fetch(`${baseUrl}/settings`, { headers: { cookie: cookiePair } });
+    assert.equal(settings.status, 200);
+
+    const logout = await fetch(`${baseUrl}/auth/logout`, { method: "POST", headers: { cookie: cookiePair } });
+    assert.equal(logout.status, 200);
+
+    const afterLogout = await fetch(`${baseUrl}/projects`, { headers: { cookie: cookiePair } });
+    assert.equal(afterLogout.status, 401);
+    const afterLogoutBody = (await afterLogout.json()) as { error: string };
+    assert.equal(afterLogoutBody.error, "authentication_required");
+  });
+});
+
+test("API routes stay open on loopback when OIDC is not configured", async () => {
+  await withAuthServer(
+    async ({ baseUrl }) => {
+      const projects = await fetch(`${baseUrl}/projects`);
+      assert.equal(projects.status, 200);
+
+      const settings = await fetch(`${baseUrl}/settings`);
+      assert.equal(settings.status, 200);
+
+      const created = await fetch(`${baseUrl}/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "Local Factory", description: "No OIDC configured." }),
+      });
+      assert.equal(created.status, 201);
+
+      const session = await fetch(`${baseUrl}/auth/session`);
+      const sessionBody = (await session.json()) as { configured: boolean; authenticated: boolean };
+      assert.equal(sessionBody.configured, false);
+      assert.equal(sessionBody.authenticated, false);
+    },
+    { configure: false },
+  );
+});

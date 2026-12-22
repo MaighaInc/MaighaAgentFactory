@@ -3789,3 +3789,22 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Committed on branch `freebuff/task-13-1-oidc-login` and opened as a pull request to `main`.
+
+## TASK 13.2 — Require an authenticated identity on every API route except /health
+
+- Date: 2026-12-22
+- Result: Passed
+- Summary: When OIDC login is configured, the API now checks the `maf_session` cookie before routing. Every API route except `GET /health` and the four `/auth/...` routes returns 401 `authentication_required` when the session is missing, unknown, or expired. A valid session continues to the route as before. Without OIDC login, the API stays open on loopback as in the local baseline. Roles and actor audit follow in later Milestone 13 tasks.
+- Evidence: `npm run typecheck` passed. `npx tsx --test src/auth/auth.test.ts` passed 9 tests. With OIDC configured, unauthenticated requests to `/projects`, `/settings`, `/agents`, `/llm/status`, `/workflows/queue`, `/unknown`, and `POST /projects` returned 401 `authentication_required`; a bogus `maf_session` cookie returned 401; `GET /health`, `GET /auth/session`, and `GET /auth/login` stayed open. After sign-in, `GET /projects` returned 200 with an empty list, `POST /projects` returned 201, and `GET /settings` returned 200. After `POST /auth/logout`, the old cookie returned 401 `authentication_required`. Without OIDC configuration, `GET /projects` and `GET /settings` returned 200, `POST /projects` returned 201, and `GET /auth/session` reported `configured: false`. The full `npm test` passed 225 tests with 0 failures, and `npm run build` passed.
+- Files changed:
+  - `src/server.ts`
+  - `src/auth/auth.test.ts`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/TROUBLESHOOTING.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Committed on branch `freebuff/task-13-2-authenticated-routes` and opened as a pull request to `main`. Depends on TASK 13.1 in PR #14.
