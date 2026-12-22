@@ -3863,3 +3863,29 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Committed on branch `freebuff/task-13-4-separation-of-duties` and opened as a pull request to `main`. Depends on TASK 13.1, TASK 13.2, and TASK 13.3, which are merged to `main`.
+
+## TASK 13.5 — Record actor, role, request ID, source IP, and reason in approval history
+
+- Date: 2026-12-22
+- Result: Passed
+- Summary: Approval and rejection history events now record `actorSubject`, `actorEmail`, `actorRole`, `requestId`, `sourceIp`, and `reason`. The database stores them in new `workflow_history` columns, with migration for existing databases. The API reuses a valid incoming `x-request-id` header (1 to 128 characters from letters, digits, `.`, `_`, `:`, and `-`) or generates a new UUID, and returns it in the `x-request-id` response header. `POST /workflows/:id/approve` and `POST /workflows/:id/reject` accept an optional JSON body `{ "reason": "..." }` with up to 500 characters; an invalid reason returns 400 `invalid_approval_reason`. Without OIDC login, `actorSubject` and `actorRole` are `local`.
+- Evidence: `npm run typecheck` passed. `npx tsx --test src/audit.test.ts src/workflow/approval.test.ts src/projects/store.test.ts src/auth/auth.test.ts` passed 30 tests. The audit tests covered the request ID header, generated fallback IDs, IPv4-mapped source IP removal, and role joining. The approval tests covered empty, trimmed, non-object, non-text, and too-long reasons. The store test confirmed that the audit fields survive a database reopen. The integration test used a local OIDC provider: an invalid reason returned 400 `invalid_approval_reason`; approval with `x-request-id: req-approval-1` and reason `"  Looks good to deploy.  "` returned 200 and the same `x-request-id` header; `GET /workflows/:id/history` showed the approved event with actor subject `user-approver`, email `operator@example.test`, role `approver`, request ID `req-approval-1`, source IP `127.0.0.1`, and reason `Looks good to deploy.`; the created event had empty audit fields. A response without an incoming request ID returned a generated UUID in `x-request-id`. The full `npm test` passed 221 tests with 17 failures. All 17 failures need Docker and failed because the Docker Desktop daemon was not running, the same as in TASK 13.4.
+- Files changed:
+  - `src/audit.ts`
+  - `src/audit.test.ts`
+  - `src/workflow/approval.ts`
+  - `src/workflow/approval.test.ts`
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/server.ts`
+  - `src/auth/auth.test.ts`
+  - `package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/TROUBLESHOOTING.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Committed on branch `freebuff/task-13-5-approval-audit-history` and opened as a pull request to `main`. Depends on TASK 13.4 in PR #17.

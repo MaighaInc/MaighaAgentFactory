@@ -9,6 +9,7 @@ import { executeQaTestPlan, qaExecutionRun } from "./agents/qa-execute.js";
 import { createQaFailureReport, qaFailureReportRun } from "./agents/qa-report.js";
 import { qaRepairCycleRun, runControlledRepairCycles } from "./agents/qa-repair.js";
 import { runQaAgent } from "./agents/qa.js";
+import { actorRoleFor, requestIdFor, sourceIpFor } from "./audit.js";
 import { AuthFlow } from "./auth/flow.js";
 import { isOidcConfigured, OidcError } from "./auth/oidc.js";
 import { hasPermission, requiredPermission } from "./auth/roles.js";
@@ -46,7 +47,7 @@ import { captureContainerLogs } from "./projects/docker-logs.js";
 import { dependencyFor, parseAdvanceTarget } from "./workflow/dependencies.js";
 import { workflowTimeoutStatus } from "./workflow/timeouts.js";
 import { workflowRecoveryPlan } from "./workflow/recovery.js";
-import { approvalBlocksAdvance } from "./workflow/approval.js";
+import { approvalBlocksAdvance, parseApprovalReason } from "./workflow/approval.js";
 import { executeWorkflow } from "./workflow/execute.js";
 import {
   beginWorkflowExecution,
@@ -178,6 +179,8 @@ async function handleRequest(
 ): Promise<void> {
   const method = request.method ?? "GET";
   const url = new URL(request.url ?? "/", `http://${config.apiHost}`);
+  const requestId = requestIdFor(request);
+  response.setHeader("x-request-id", requestId);
 
   logger.info("request received", {
     method,
@@ -521,6 +524,11 @@ async function handleRequest(
         });
         return;
       }
+      const parsedReason = parseApprovalReason(await readOptionalJsonBody(request).catch(() => undefined));
+      if (!parsedReason.ok) {
+        sendJson(response, 400, { error: "invalid_approval_reason", message: parsedReason.message });
+        return;
+      }
       const decision = workflowDecisionMatch[2] === "approve" ? "approved" : "rejected";
       if (
         decision === "approved" &&
@@ -537,7 +545,14 @@ async function handleRequest(
         });
         return;
       }
-      const recorded = projects.recordWorkflowApproval(current.id, decision);
+      const recorded = projects.recordWorkflowApproval(current.id, decision, {
+        actorSubject: session?.user.subject ?? "local",
+        actorEmail: session?.user.email ?? "",
+        actorRole: session ? actorRoleFor(session.user.roles) : "local",
+        requestId,
+        sourceIp: sourceIpFor(request),
+        reason: parsedReason.reason,
+      });
       if (!recorded) {
         sendJson(response, 404, { error: "not_found" });
         return;

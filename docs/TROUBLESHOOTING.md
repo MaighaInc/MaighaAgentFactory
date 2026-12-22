@@ -88,6 +88,8 @@ A login starts at `GET /auth/login` and finishes at `GET /auth/callback`. A call
 
 `GET /auth/session` reports `configured` and `authenticated`. Sessions are kept in API memory, so a restart signs everyone out. When OIDC login is configured, every API route except `GET /health` and the four `/auth/...` routes requires a valid session cookie. A missing, unknown, or expired session returns 401 `authentication_required`. Without OIDC login, the API stays open on loopback. Roles come from the claim named by `OIDC_ROLES_CLAIM` (default `roles`) and are enforced for every route that needs a session. A signed-in user whose role does not allow the route receives 403 `role_required`. A workflow records the subject of the signed-in user who created it. With `APPROVAL_SEPARATION_OF_DUTIES=true` (the default), that user cannot approve the workflow and receives 403 `separation_of_duties`. Use another account that has the approve permission, or set `APPROVAL_SEPARATION_OF_DUTIES=false` when two-person control is not needed.
 
+Every API response includes `x-request-id`. Send your own `x-request-id` header to keep that id on the approval history event. Approval and rejection requests accept an optional JSON body `{ "reason": "..." }` with up to 500 characters. An invalid reason returns 400 `invalid_approval_reason`.
+
 ## Common API errors
 
 | Error | Meaning | What to do |
@@ -97,6 +99,7 @@ A login starts at `GET /auth/login` and finishes at `GET /auth/callback`. A call
 | `authentication_required` | The route needs a signed-in session | Sign in through `GET /auth/login`, then send the `maf_session` cookie |
 | `role_required` | The signed-in user's role cannot use this route | Use an account with a role that matches the route, or ask an administrator to add the role to the identity provider claim |
 | `separation_of_duties` | The signed-in user created the workflow and cannot approve it | Approve with a different account that has the approve permission |
+| `invalid_approval_reason` | The approval reason is not text or is longer than 500 characters | Send an optional reason as text with 500 characters or fewer |
 | `invalid_auth` | Login state is missing, unknown, expired, or rejected by the provider | Start login again at `GET /auth/login` |
 | `auth_failed` | The provider request, token exchange, or ID token check failed | Check `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_REDIRECT_URI`, then retry login |
 | `invalid_project` | Project input is not valid | Send a project name |

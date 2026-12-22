@@ -87,6 +87,15 @@ interface WorkflowRow {
   updated_at: string;
 }
 
+export interface WorkflowHistoryAudit {
+  actorSubject: string;
+  actorEmail: string;
+  actorRole: string;
+  requestId: string;
+  sourceIp: string;
+  reason: string;
+}
+
 export interface WorkflowHistoryRecord {
   id: string;
   workflowId: string;
@@ -94,6 +103,12 @@ export interface WorkflowHistoryRecord {
   fromState: string;
   toState: string;
   detail: string;
+  actorSubject: string;
+  actorEmail: string;
+  actorRole: string;
+  requestId: string;
+  sourceIp: string;
+  reason: string;
   createdAt: string;
 }
 
@@ -104,6 +119,12 @@ interface WorkflowHistoryRow {
   from_state: string;
   to_state: string;
   detail: string;
+  actor_subject: string | null;
+  actor_email: string | null;
+  actor_role: string | null;
+  request_id: string | null;
+  source_ip: string | null;
+  reason: string | null;
   created_at: string;
 }
 
@@ -416,7 +437,11 @@ export interface ProjectStore {
     action: "restore" | "resume" | "none";
     reason: "completed" | "timed_out" | "human_intervention" | "stored_state";
   } | undefined;
-  recordWorkflowApproval(id: string, decision: "approved" | "rejected"): {
+  recordWorkflowApproval(
+    id: string,
+    decision: "approved" | "rejected",
+    audit?: Partial<WorkflowHistoryAudit>,
+  ): {
     workflow: WorkflowRecord;
     allowed: boolean;
   } | undefined;
@@ -628,6 +653,12 @@ export function openProjectStore(databasePath: string): ProjectStore {
       from_state TEXT NOT NULL,
       to_state TEXT NOT NULL,
       detail TEXT NOT NULL,
+      actor_subject TEXT NOT NULL DEFAULT '',
+      actor_email TEXT NOT NULL DEFAULT '',
+      actor_role TEXT NOT NULL DEFAULT '',
+      request_id TEXT NOT NULL DEFAULT '',
+      source_ip TEXT NOT NULL DEFAULT '',
+      reason TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
 
@@ -801,6 +832,20 @@ export function openProjectStore(databasePath: string): ProjectStore {
   if (!workflowColumns.some((column) => column.name === "submitted_by")) {
     database.exec("ALTER TABLE workflows ADD COLUMN submitted_by TEXT NOT NULL DEFAULT ''");
   }
+  const historyColumns = database.prepare("PRAGMA table_info(workflow_history)").all() as Array<{ name: string }>;
+  const historyAuditColumns: Array<{ name: string; definition: string }> = [
+    { name: "actor_subject", definition: "actor_subject TEXT NOT NULL DEFAULT ''" },
+    { name: "actor_email", definition: "actor_email TEXT NOT NULL DEFAULT ''" },
+    { name: "actor_role", definition: "actor_role TEXT NOT NULL DEFAULT ''" },
+    { name: "request_id", definition: "request_id TEXT NOT NULL DEFAULT ''" },
+    { name: "source_ip", definition: "source_ip TEXT NOT NULL DEFAULT ''" },
+    { name: "reason", definition: "reason TEXT NOT NULL DEFAULT ''" },
+  ];
+  for (const column of historyAuditColumns) {
+    if (!historyColumns.some((existing) => existing.name === column.name)) {
+      database.exec(`ALTER TABLE workflow_history ADD COLUMN ${column.definition}`);
+    }
+  }
 
   const insertWorkflow = database.prepare(`
     INSERT INTO workflows (id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, approval_status, submitted_by, created_at, updated_at)
@@ -832,11 +877,15 @@ export function openProjectStore(databasePath: string): ProjectStore {
     WHERE id = ?
   `);
   const insertWorkflowHistory = database.prepare(`
-    INSERT INTO workflow_history (id, workflow_id, event, from_state, to_state, detail, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO workflow_history (
+      id, workflow_id, event, from_state, to_state, detail,
+      actor_subject, actor_email, actor_role, request_id, source_ip, reason, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const selectWorkflowHistory = database.prepare(`
-    SELECT id, workflow_id, event, from_state, to_state, detail, created_at
+    SELECT id, workflow_id, event, from_state, to_state, detail,
+      actor_subject, actor_email, actor_role, request_id, source_ip, reason, created_at
     FROM workflow_history
     WHERE workflow_id = ?
     ORDER BY created_at ASC, rowid ASC
@@ -1218,8 +1267,23 @@ export function openProjectStore(databasePath: string): ProjectStore {
     fromState: string,
     toState: string,
     detail: string,
+    audit: Partial<WorkflowHistoryAudit> = {},
   ): void => {
-    insertWorkflowHistory.run(crypto.randomUUID(), workflowId, event, fromState, toState, detail, new Date().toISOString());
+    insertWorkflowHistory.run(
+      crypto.randomUUID(),
+      workflowId,
+      event,
+      fromState,
+      toState,
+      detail,
+      audit.actorSubject ?? "",
+      audit.actorEmail ?? "",
+      audit.actorRole ?? "",
+      audit.requestId ?? "",
+      audit.sourceIp ?? "",
+      audit.reason ?? "",
+      new Date().toISOString(),
+    );
   };
 
   return {
@@ -1489,7 +1553,11 @@ export function openProjectStore(databasePath: string): ProjectStore {
         reason: plan.reason,
       };
     },
-    recordWorkflowApproval(id: string, decision: "approved" | "rejected"): {
+    recordWorkflowApproval(
+      id: string,
+      decision: "approved" | "rejected",
+      audit: Partial<WorkflowHistoryAudit> = {},
+    ): {
       workflow: WorkflowRecord;
       allowed: boolean;
     } | undefined {
@@ -1510,6 +1578,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
         current.state,
         current.state,
         decision === "approved" ? "Workflow approved for deployment." : "Workflow rejected. Deployment remains blocked.",
+        audit,
       );
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? { workflow: mapWorkflow(updated), allowed: true } : undefined;
@@ -1840,6 +1909,12 @@ export function openProjectStore(databasePath: string): ProjectStore {
         fromState: row.from_state,
         toState: row.to_state,
         detail: row.detail,
+        actorSubject: row.actor_subject ?? "",
+        actorEmail: row.actor_email ?? "",
+        actorRole: row.actor_role ?? "",
+        requestId: row.request_id ?? "",
+        sourceIp: row.source_ip ?? "",
+        reason: row.reason ?? "",
         createdAt: row.created_at,
       }));
     },

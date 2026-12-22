@@ -718,16 +718,57 @@ test("the user who submitted a workflow cannot approve it", async () => {
     assert.equal(selfApprove.status, 403);
     const selfApproveBody = (await selfApprove.json()) as { error: string };
     assert.equal(selfApproveBody.error, "separation_of_duties");
+    assert.match(selfApprove.headers.get("x-request-id") ?? "", /^[0-9a-f-]{36}$/);
     provider.roles = ["approver"];
     provider.subject = "user-approver";
     const approver = await signIn(baseUrl);
+
+    const invalidReason = await fetch(`${baseUrl}/workflows/${workflow.id}/approve`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: approver },
+      body: JSON.stringify({ reason: 42 }),
+    });
+    assert.equal(invalidReason.status, 400);
+    const invalidReasonBody = (await invalidReason.json()) as { error: string };
+    assert.equal(invalidReasonBody.error, "invalid_approval_reason");
+
     const approve = await fetch(`${baseUrl}/workflows/${workflow.id}/approve`, {
       method: "POST",
-      headers: { cookie: approver },
+      headers: { "content-type": "application/json", cookie: approver, "x-request-id": "req-approval-1" },
+      body: JSON.stringify({ reason: "  Looks good to deploy.  " }),
     });
     assert.equal(approve.status, 200);
+    assert.equal(approve.headers.get("x-request-id"), "req-approval-1");
     const approvedBody = (await approve.json()) as { approvalStatus: string; submittedBy: string };
     assert.equal(approvedBody.approvalStatus, "approved");
     assert.equal(approvedBody.submittedBy, "user-admin");
+
+    const historyResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/history`, {
+      headers: { cookie: approver },
+    });
+    assert.equal(historyResponse.status, 200);
+    const historyBody = (await historyResponse.json()) as {
+      events: Array<{
+        event: string;
+        actorSubject: string;
+        actorEmail: string;
+        actorRole: string;
+        requestId: string;
+        sourceIp: string;
+        reason: string;
+      }>;
+    };
+    const approvedEvent = historyBody.events.find((event) => event.event === "approved");
+    assert.ok(approvedEvent);
+    assert.equal(approvedEvent.actorSubject, "user-approver");
+    assert.equal(approvedEvent.actorEmail, "operator@example.test");
+    assert.equal(approvedEvent.actorRole, "approver");
+    assert.equal(approvedEvent.requestId, "req-approval-1");
+    assert.equal(approvedEvent.sourceIp, "127.0.0.1");
+    assert.equal(approvedEvent.reason, "Looks good to deploy.");
+    const createdEvent = historyBody.events.find((event) => event.event === "created");
+    assert.ok(createdEvent);
+    assert.equal(createdEvent.actorSubject, "");
+    assert.equal(createdEvent.reason, "");
   });
 });

@@ -218,7 +218,14 @@ test("workflow store keeps an approval decision across reopen", () => {
     assert.equal(created?.workflow.submittedBy, "user-submitter");
     first.updateWorkflowState(workflowId, "HUMAN_APPROVAL");
     assert.equal(first.getWorkflow(workflowId)?.approvalStatus, "pending");
-    const approved = first.recordWorkflowApproval(workflowId, "approved");
+    const approved = first.recordWorkflowApproval(workflowId, "approved", {
+      actorSubject: "user-approver",
+      actorEmail: "operator@example.test",
+      actorRole: "approver",
+      requestId: "req-1",
+      sourceIp: "127.0.0.1",
+      reason: "Approved for staging.",
+    });
     assert.equal(approved?.allowed, true);
     assert.equal(approved?.workflow.approvalStatus, "approved");
     first.close();
@@ -232,7 +239,14 @@ test("workflow store keeps an approval decision across reopen", () => {
     assert.equal(loaded?.submittedBy, "user-submitter");
     assert.equal(loaded?.state, "HUMAN_APPROVAL");
     assert.equal(history.some((event) => event.event === "approval_requested"), true);
-    assert.equal(history.at(-1)?.event, "approved");
+    const approvedEvent = history.at(-1);
+    assert.equal(approvedEvent?.event, "approved");
+    assert.equal(approvedEvent?.actorSubject, "user-approver");
+    assert.equal(approvedEvent?.actorEmail, "operator@example.test");
+    assert.equal(approvedEvent?.actorRole, "approver");
+    assert.equal(approvedEvent?.requestId, "req-1");
+    assert.equal(approvedEvent?.sourceIp, "127.0.0.1");
+    assert.equal(approvedEvent?.reason, "Approved for staging.");
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
