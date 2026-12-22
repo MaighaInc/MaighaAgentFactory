@@ -87,12 +87,7 @@ interface WorkflowRow {
   updated_at: string;
 }
 
-export interface WorkflowHistoryAudit {
-  actorSubject: string;
-  actorEmail: string;
-  actorRole: string;
-  requestId: string;
-  sourceIp: string;
+export interface WorkflowHistoryAudit extends RequestAudit {
   reason: string;
 }
 
@@ -196,6 +191,14 @@ export interface TaskPullRequestRecord {
   updatedAt: string;
 }
 
+export interface RequestAudit {
+  actorSubject: string;
+  actorEmail: string;
+  actorRole: string;
+  requestId: string;
+  sourceIp: string;
+}
+
 export interface DeploymentHistoryRecord {
   id: string;
   projectId: string;
@@ -203,6 +206,11 @@ export interface DeploymentHistoryRecord {
   event: "registry_pushed" | "staging_deployed" | "deployment_verified";
   status: "succeeded" | "failed";
   detail: string;
+  actorSubject: string;
+  actorEmail: string;
+  actorRole: string;
+  requestId: string;
+  sourceIp: string;
   createdAt: string;
 }
 
@@ -213,6 +221,11 @@ interface DeploymentHistoryRow {
   event: string;
   status: string;
   detail: string;
+  actor_subject: string | null;
+  actor_email: string | null;
+  actor_role: string | null;
+  request_id: string | null;
+  source_ip: string | null;
   created_at: string;
 }
 
@@ -423,15 +436,26 @@ export interface ProjectStore {
   listAgentRuns(taskId: string): AgentRunRecord[];
   listAllAgentRuns(): AgentRunRecord[];
   getAgentRun(id: string): AgentRunRecord | undefined;
-  createWorkflow(projectId: string, taskId: string, submittedBy?: string): { workflow: WorkflowRecord; created: boolean } | undefined;
+  createWorkflow(
+    projectId: string,
+    taskId: string,
+    submittedBy?: string,
+    audit?: Partial<RequestAudit>,
+  ): { workflow: WorkflowRecord; created: boolean } | undefined;
   getWorkflowForTask(taskId: string): WorkflowRecord | undefined;
   getWorkflow(id: string): WorkflowRecord | undefined;
-  updateWorkflowState(id: string, state: WorkflowState): WorkflowRecord | undefined;
-  recordWorkflowRetry(id: string): { workflow: WorkflowRecord; allowed: boolean } | undefined;
-  markWorkflowTimedOut(id: string): WorkflowRecord | undefined;
+  updateWorkflowState(id: string, state: WorkflowState, audit?: Partial<RequestAudit>): WorkflowRecord | undefined;
+  recordWorkflowRetry(
+    id: string,
+    audit?: Partial<RequestAudit>,
+  ): { workflow: WorkflowRecord; allowed: boolean } | undefined;
+  markWorkflowTimedOut(id: string, audit?: Partial<RequestAudit>): WorkflowRecord | undefined;
   listWorkflowHistory(workflowId: string): WorkflowHistoryRecord[];
   listWorkflowsNeedingRecovery(): WorkflowRecord[];
-  recoverWorkflow(id: string): {
+  recoverWorkflow(
+    id: string,
+    audit?: Partial<RequestAudit>,
+  ): {
     workflow: WorkflowRecord;
     recovered: boolean;
     action: "restore" | "resume" | "none";
@@ -466,18 +490,21 @@ export interface ProjectStore {
     projectId: string,
     taskId: string,
     push: Omit<TaskRegistryPushRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+    audit?: Partial<RequestAudit>,
   ): TaskRegistryPushRecord | undefined;
   getTaskRegistryPush(taskId: string): TaskRegistryPushRecord | undefined;
   saveTaskStagingDeployment(
     projectId: string,
     taskId: string,
     deployment: Omit<TaskStagingDeploymentRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+    audit?: Partial<RequestAudit>,
   ): TaskStagingDeploymentRecord | undefined;
   getTaskStagingDeployment(taskId: string): TaskStagingDeploymentRecord | undefined;
   saveTaskDeploymentVerification(
     projectId: string,
     taskId: string,
     verification: Omit<TaskDeploymentVerificationRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+    audit?: Partial<RequestAudit>,
   ): TaskDeploymentVerificationRecord | undefined;
   getTaskDeploymentVerification(taskId: string): TaskDeploymentVerificationRecord | undefined;
   listTaskDeploymentHistory(taskId: string): DeploymentHistoryRecord[];
@@ -669,6 +696,11 @@ export function openProjectStore(databasePath: string): ProjectStore {
       event TEXT NOT NULL,
       status TEXT NOT NULL,
       detail TEXT NOT NULL,
+      actor_subject TEXT NOT NULL DEFAULT '',
+      actor_email TEXT NOT NULL DEFAULT '',
+      actor_role TEXT NOT NULL DEFAULT '',
+      request_id TEXT NOT NULL DEFAULT '',
+      source_ip TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
 
@@ -846,6 +878,14 @@ export function openProjectStore(databasePath: string): ProjectStore {
       database.exec(`ALTER TABLE workflow_history ADD COLUMN ${column.definition}`);
     }
   }
+  const deploymentHistoryColumns = database.prepare("PRAGMA table_info(deployment_history)").all() as Array<{
+    name: string;
+  }>;
+  for (const column of historyAuditColumns.slice(0, 5)) {
+    if (!deploymentHistoryColumns.some((existing) => existing.name === column.name)) {
+      database.exec(`ALTER TABLE deployment_history ADD COLUMN ${column.definition}`);
+    }
+  }
 
   const insertWorkflow = database.prepare(`
     INSERT INTO workflows (id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, approval_status, submitted_by, created_at, updated_at)
@@ -1015,17 +1055,22 @@ export function openProjectStore(databasePath: string): ProjectStore {
   `);
 
   const insertDeploymentHistory = database.prepare(`
-    INSERT INTO deployment_history (id, project_id, task_id, event, status, detail, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO deployment_history (
+      id, project_id, task_id, event, status, detail,
+      actor_subject, actor_email, actor_role, request_id, source_ip, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const selectTaskDeploymentHistory = database.prepare(`
-    SELECT id, project_id, task_id, event, status, detail, created_at
+    SELECT id, project_id, task_id, event, status, detail,
+      actor_subject, actor_email, actor_role, request_id, source_ip, created_at
     FROM deployment_history
     WHERE task_id = ?
     ORDER BY created_at ASC, rowid ASC
   `);
   const selectProjectDeploymentHistory = database.prepare(`
-    SELECT id, project_id, task_id, event, status, detail, created_at
+    SELECT id, project_id, task_id, event, status, detail,
+      actor_subject, actor_email, actor_role, request_id, source_ip, created_at
     FROM deployment_history
     WHERE project_id = ?
     ORDER BY created_at ASC, rowid ASC
@@ -1173,6 +1218,11 @@ export function openProjectStore(databasePath: string): ProjectStore {
         : "deployment_verified",
     status: row.status === "failed" ? "failed" : "succeeded",
     detail: row.detail,
+    actorSubject: row.actor_subject ?? "",
+    actorEmail: row.actor_email ?? "",
+    actorRole: row.actor_role ?? "",
+    requestId: row.request_id ?? "",
+    sourceIp: row.source_ip ?? "",
     createdAt: row.created_at,
   });
 
@@ -1182,8 +1232,22 @@ export function openProjectStore(databasePath: string): ProjectStore {
     event: DeploymentHistoryRecord["event"],
     status: DeploymentHistoryRecord["status"],
     detail: string,
+    audit: Partial<RequestAudit> = {},
   ): void => {
-    insertDeploymentHistory.run(crypto.randomUUID(), projectId, taskId, event, status, detail, new Date().toISOString());
+    insertDeploymentHistory.run(
+      crypto.randomUUID(),
+      projectId,
+      taskId,
+      event,
+      status,
+      detail,
+      audit.actorSubject ?? "",
+      audit.actorEmail ?? "",
+      audit.actorRole ?? "",
+      audit.requestId ?? "",
+      audit.sourceIp ?? "",
+      new Date().toISOString(),
+    );
   };
 
   const mapTaskDeploymentVerification = (row: TaskDeploymentVerificationRow): TaskDeploymentVerificationRecord => ({
@@ -1396,7 +1460,12 @@ export function openProjectStore(databasePath: string): ProjectStore {
       const row = selectAgentRun.get(id) as unknown as AgentRunRow | undefined;
       return row ? mapAgentRun(row) : undefined;
     },
-    createWorkflow(projectId: string, taskId: string, submittedBy: string = ""): { workflow: WorkflowRecord; created: boolean } | undefined {
+    createWorkflow(
+      projectId: string,
+      taskId: string,
+      submittedBy: string = "",
+      audit: Partial<RequestAudit> = {},
+    ): { workflow: WorkflowRecord; created: boolean } | undefined {
       const project = selectProject.get(projectId) as unknown as ProjectRow | undefined;
       const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
       if (!project || !task || task.project_id !== projectId) {
@@ -1437,7 +1506,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
         workflow.createdAt,
         workflow.updatedAt,
       );
-      recordHistory(workflow.id, "created", "", workflow.state, "Workflow created.");
+      recordHistory(workflow.id, "created", "", workflow.state, "Workflow created.", audit);
       return { workflow, created: true };
     },
     getWorkflowForTask(taskId: string): WorkflowRecord | undefined {
@@ -1448,7 +1517,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
       const row = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return row ? mapWorkflow(row) : undefined;
     },
-    updateWorkflowState(id: string, state: WorkflowState): WorkflowRecord | undefined {
+    updateWorkflowState(id: string, state: WorkflowState, audit: Partial<RequestAudit> = {}): WorkflowRecord | undefined {
       const existing = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       if (!existing) {
         return undefined;
@@ -1457,14 +1526,24 @@ export function openProjectStore(databasePath: string): ProjectStore {
       const now = new Date().toISOString();
       const approvalStatus = state === "HUMAN_APPROVAL" ? "pending" : (existing.approval_status ?? "none");
       updateWorkflow.run(state, now, approvalStatus, now, id);
-      recordHistory(id, "advanced", existing.state, state, "Workflow advanced to the next state.");
+      recordHistory(id, "advanced", existing.state, state, "Workflow advanced to the next state.", audit);
       if (state === "HUMAN_APPROVAL") {
-        recordHistory(id, "approval_requested", existing.state, state, "Human approval is required before deployment.");
+        recordHistory(
+          id,
+          "approval_requested",
+          existing.state,
+          state,
+          "Human approval is required before deployment.",
+          audit,
+        );
       }
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? mapWorkflow(updated) : undefined;
     },
-    recordWorkflowRetry(id: string): { workflow: WorkflowRecord; allowed: boolean } | undefined {
+    recordWorkflowRetry(
+      id: string,
+      audit: Partial<RequestAudit> = {},
+    ): { workflow: WorkflowRecord; allowed: boolean } | undefined {
       const existing = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       if (!existing) {
         return undefined;
@@ -1487,11 +1566,12 @@ export function openProjectStore(databasePath: string): ProjectStore {
         decision.allowed
           ? `Workflow retry ${decision.retryCount} recorded.`
           : "Workflow retry limit reached. Human intervention is required.",
+        audit,
       );
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? { workflow: mapWorkflow(updated), allowed: decision.allowed } : undefined;
     },
-    markWorkflowTimedOut(id: string): WorkflowRecord | undefined {
+    markWorkflowTimedOut(id: string, audit: Partial<RequestAudit> = {}): WorkflowRecord | undefined {
       const existing = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       if (!existing) {
         return undefined;
@@ -1499,7 +1579,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
 
       updateWorkflowTimeout.run(new Date().toISOString(), id);
       if (existing.timed_out !== 1) {
-        recordHistory(id, "timed_out", existing.state, existing.state, "Workflow stage timed out.");
+        recordHistory(id, "timed_out", existing.state, existing.state, "Workflow stage timed out.", audit);
       }
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? mapWorkflow(updated) : undefined;
@@ -1507,7 +1587,10 @@ export function openProjectStore(databasePath: string): ProjectStore {
     listWorkflowsNeedingRecovery(): WorkflowRecord[] {
       return (selectWorkflowsNeedingRecovery.all() as unknown as WorkflowRow[]).map(mapWorkflow);
     },
-    recoverWorkflow(id: string): {
+    recoverWorkflow(
+      id: string,
+      audit: Partial<RequestAudit> = {},
+    ): {
       workflow: WorkflowRecord;
       recovered: boolean;
       action: "restore" | "resume" | "none";
@@ -1540,9 +1623,10 @@ export function openProjectStore(databasePath: string): ProjectStore {
           plan.reason === "timed_out"
             ? "Workflow recovered after timeout."
             : "Workflow recovered after human intervention.",
+          audit,
         );
       } else {
-        recordHistory(id, "recovered", current.state, current.state, "Workflow recovered from stored state.");
+        recordHistory(id, "recovered", current.state, current.state, "Workflow recovered from stored state.", audit);
       }
 
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
@@ -1672,6 +1756,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
       projectId: string,
       taskId: string,
       push: Omit<TaskRegistryPushRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+      audit: Partial<RequestAudit> = {},
     ): TaskRegistryPushRecord | undefined {
       const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
       if (!task || task.project_id !== projectId) {
@@ -1698,6 +1783,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
           "registry_pushed",
           "succeeded",
           `Pushed ${stored.registry_image} with digest ${stored.digest}.`,
+          audit,
         );
       }
       return stored ? mapTaskRegistryPush(stored) : undefined;
@@ -1710,6 +1796,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
       projectId: string,
       taskId: string,
       deployment: Omit<TaskStagingDeploymentRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+      audit: Partial<RequestAudit> = {},
     ): TaskStagingDeploymentRecord | undefined {
       const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
       if (!task || task.project_id !== projectId) {
@@ -1737,6 +1824,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
           "staging_deployed",
           stored.running === 1 ? "succeeded" : "failed",
           `Deployed ${stored.image} as ${stored.container_name} on port ${stored.host_port}.`,
+          audit,
         );
       }
       return stored ? mapTaskStagingDeployment(stored) : undefined;
@@ -1749,6 +1837,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
       projectId: string,
       taskId: string,
       verification: Omit<TaskDeploymentVerificationRecord, "projectId" | "taskId" | "createdAt" | "updatedAt">,
+      audit: Partial<RequestAudit> = {},
     ): TaskDeploymentVerificationRecord | undefined {
       const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
       if (!task || task.project_id !== projectId) {
@@ -1779,6 +1868,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
           stored.healthy === 1
             ? `Verified ${stored.container_name} on port ${stored.host_port} as healthy.`
             : `Verified ${stored.container_name} on port ${stored.host_port} as unhealthy.`,
+          audit,
         );
       }
       return stored ? mapTaskDeploymentVerification(stored) : undefined;

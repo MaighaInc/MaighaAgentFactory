@@ -252,6 +252,69 @@ test("workflow store keeps an approval decision across reopen", () => {
   }
 });
 
+test("workflow and deployment history record the actor and request id", () => {
+  const directory = mkdtempSync(join(tmpdir(), "maigha-history-audit-"));
+  const databasePath = join(directory, "factory.sqlite");
+
+  try {
+    const first = openProjectStore(databasePath);
+    const project = first.createProject({ name: "Audit Factory", description: "" });
+    const task = first.createTask(project.id, { title: "Greeting", description: "Show it" });
+    const taskId = task?.id ?? "";
+    const createAudit = {
+      actorSubject: "user-operator",
+      actorEmail: "operator@example.test",
+      actorRole: "operator",
+      requestId: "req-create",
+      sourceIp: "127.0.0.1",
+    };
+    const created = first.createWorkflow(project.id, taskId, "user-operator", createAudit);
+    const workflowId = created?.workflow.id ?? "";
+    first.updateWorkflowState(workflowId, "ARCHITECTURE", { ...createAudit, requestId: "req-advance" });
+    first.recordWorkflowRetry(workflowId, { ...createAudit, requestId: "req-retry" });
+    first.saveTaskStagingDeployment(
+      project.id,
+      taskId,
+      {
+        workflowId,
+        containerName: "maigha-factory-staging-task-1",
+        containerId: "container-1",
+        image: "maigha-factory-task-1:latest",
+        hostPort: 3804,
+        running: true,
+      },
+      { ...createAudit, actorRole: "release_manager", requestId: "req-deploy" },
+    );
+    first.close();
+
+    const second = openProjectStore(databasePath);
+    const history = second.listWorkflowHistory(workflowId);
+    const deploymentHistory = second.listProjectDeploymentHistory(project.id);
+    second.close();
+
+    const createdEvent = history.find((event) => event.event === "created");
+    const advancedEvent = history.find((event) => event.event === "advanced");
+    const retriedEvent = history.find((event) => event.event === "retried");
+    assert.equal(createdEvent?.actorSubject, "user-operator");
+    assert.equal(createdEvent?.actorEmail, "operator@example.test");
+    assert.equal(createdEvent?.actorRole, "operator");
+    assert.equal(createdEvent?.requestId, "req-create");
+    assert.equal(createdEvent?.sourceIp, "127.0.0.1");
+    assert.equal(advancedEvent?.requestId, "req-advance");
+    assert.equal(advancedEvent?.actorSubject, "user-operator");
+    assert.equal(retriedEvent?.requestId, "req-retry");
+    assert.equal(deploymentHistory.length, 1);
+    assert.equal(deploymentHistory[0]?.event, "staging_deployed");
+    assert.equal(deploymentHistory[0]?.actorSubject, "user-operator");
+    assert.equal(deploymentHistory[0]?.actorEmail, "operator@example.test");
+    assert.equal(deploymentHistory[0]?.actorRole, "release_manager");
+    assert.equal(deploymentHistory[0]?.requestId, "req-deploy");
+    assert.equal(deploymentHistory[0]?.sourceIp, "127.0.0.1");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("project repository link persists across reopen", () => {
   const directory = mkdtempSync(join(tmpdir(), "maigha-github-"));
   const databasePath = join(directory, "factory.sqlite");

@@ -386,7 +386,7 @@ Acceptance: every route except `/health` requires a signed-in user. The API enfo
 | 13.3 | Add the roles Viewer, Operator, Approver, Release manager, and Administrator, and enforce them in the API | Done |
 | 13.4 | Add separation of duties for approval | Done |
 | 13.5 | Record actor, role, request ID, source IP, and reason in approval history | Done |
-| 13.6 | Record actor and request ID in workflow and deployment history | Planned |
+| 13.6 | Record actor and request ID in workflow and deployment history | Done |
 | 13.7 | Add CSRF protection, strict CORS, session expiry, and logout | Planned |
 | 13.8 | Add sign-in, sign-out, and role-aware controls to the dashboard | Planned |
 | 13.9 | Update the security model and architecture documents | Planned |

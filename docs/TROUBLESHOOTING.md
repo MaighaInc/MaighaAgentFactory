@@ -88,7 +88,7 @@ A login starts at `GET /auth/login` and finishes at `GET /auth/callback`. A call
 
 `GET /auth/session` reports `configured` and `authenticated`. Sessions are kept in API memory, so a restart signs everyone out. When OIDC login is configured, every API route except `GET /health` and the four `/auth/...` routes requires a valid session cookie. A missing, unknown, or expired session returns 401 `authentication_required`. Without OIDC login, the API stays open on loopback. Roles come from the claim named by `OIDC_ROLES_CLAIM` (default `roles`) and are enforced for every route that needs a session. A signed-in user whose role does not allow the route receives 403 `role_required`. A workflow records the subject of the signed-in user who created it. With `APPROVAL_SEPARATION_OF_DUTIES=true` (the default), that user cannot approve the workflow and receives 403 `separation_of_duties`. Use another account that has the approve permission, or set `APPROVAL_SEPARATION_OF_DUTIES=false` when two-person control is not needed.
 
-Every API response includes `x-request-id`. Send your own `x-request-id` header to keep that id on the approval history event. Approval and rejection requests accept an optional JSON body `{ "reason": "..." }` with up to 500 characters. An invalid reason returns 400 `invalid_approval_reason`.
+Every API response includes `x-request-id`. Send your own `x-request-id` header to keep that id on workflow and deployment history events. Approval and rejection requests accept an optional JSON body `{ "reason": "..." }` with up to 500 characters. An invalid reason returns 400 `invalid_approval_reason`.
 
 ## Common API errors
 
