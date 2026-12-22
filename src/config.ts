@@ -28,6 +28,13 @@ export interface FactoryConfig {
   maxConcurrentWorkflows: number;
   llmInputCostPerMillion: number;
   llmOutputCostPerMillion: number;
+  oidcIssuer: string;
+  oidcClientId: string;
+  oidcClientSecret: string;
+  oidcRedirectUri: string;
+  oidcScopes: string;
+  oidcSessionTtlMs: number;
+  dashboardUrl: string;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -178,12 +185,55 @@ function readGithubOwner(value: string | undefined): string {
   return value;
 }
 
+function readHttpUrl(value: string | undefined, fallback: string, name: string): string {
+  const raw = value && value !== "" ? value : fallback;
+  if (raw === "") {
+    return "";
+  }
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("unsupported protocol");
+    }
+  } catch {
+    throw new Error(`Invalid ${name} "${raw}". Use an http or https URL.`);
+  }
+  return raw.replace(/\/+$/, "");
+}
+
+function readOidcSessionTtl(value: string | undefined): number {
+  if (value === undefined || value === "") {
+    return 28800000;
+  }
+  const ttl = Number(value);
+  if (!Number.isInteger(ttl) || ttl < 60000 || ttl > 604800000) {
+    throw new Error(`Invalid OIDC_SESSION_TTL_MS "${value}". Use an integer from 60000 to 604800000.`);
+  }
+  return ttl;
+}
+
+function readOidcScopes(value: string | undefined): string {
+  if (value === undefined || value === "") {
+    return "openid profile email";
+  }
+  const scopes = value.trim().split(/\s+/);
+  if (!scopes.includes("openid")) {
+    throw new Error(`Invalid OIDC_SCOPES "${value}". Include the openid scope.`);
+  }
+  return scopes.join(" ");
+}
+
 function defaultModel(provider: LlmProviderName): string {
   return provider === "openai-compatible" ? "gpt-4o-mini" : "mock-model";
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig {
   const llmProvider = readLlmProvider(env.LLM_PROVIDER);
+  const oidcIssuer = readHttpUrl(env.OIDC_ISSUER, "", "OIDC_ISSUER");
+  const oidcClientId = env.OIDC_CLIENT_ID && env.OIDC_CLIENT_ID !== "" ? env.OIDC_CLIENT_ID : "";
+  if ((oidcIssuer === "") !== (oidcClientId === "")) {
+    throw new Error("Invalid OIDC configuration. Set OIDC_ISSUER and OIDC_CLIENT_ID together.");
+  }
 
   return {
     nodeEnv: env.NODE_ENV && env.NODE_ENV !== "" ? env.NODE_ENV : "development",
@@ -223,5 +273,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
     maxConcurrentWorkflows: readConcurrency(env.MAX_CONCURRENT_WORKFLOWS),
     llmInputCostPerMillion: readCostRate(env.LLM_INPUT_COST_PER_MILLION, 0.15, "LLM_INPUT_COST_PER_MILLION"),
     llmOutputCostPerMillion: readCostRate(env.LLM_OUTPUT_COST_PER_MILLION, 0.6, "LLM_OUTPUT_COST_PER_MILLION"),
+    oidcIssuer,
+    oidcClientId,
+    oidcClientSecret:
+      env.OIDC_CLIENT_SECRET && env.OIDC_CLIENT_SECRET !== "" ? env.OIDC_CLIENT_SECRET : "",
+    oidcRedirectUri: readHttpUrl(
+      env.OIDC_REDIRECT_URI,
+      "http://127.0.0.1:3801/api/auth/callback",
+      "OIDC_REDIRECT_URI",
+    ),
+    oidcScopes: readOidcScopes(env.OIDC_SCOPES),
+    oidcSessionTtlMs: readOidcSessionTtl(env.OIDC_SESSION_TTL_MS),
+    dashboardUrl: readHttpUrl(env.DASHBOARD_URL, "http://127.0.0.1:3801", "DASHBOARD_URL"),
   };
 }

@@ -137,3 +137,49 @@ test("loadConfig rejects an invalid workflow timeout", () => {
 test("loadConfig rejects an invalid API port", () => {
   assert.throws(() => loadConfig({ API_PORT: "abc" }), /Invalid API_PORT/);
 });
+
+test("loadConfig uses default OIDC settings", () => {
+  const config = loadConfig({});
+
+  assert.equal(config.oidcIssuer, "");
+  assert.equal(config.oidcClientId, "");
+  assert.equal(config.oidcClientSecret, "");
+  assert.equal(config.oidcRedirectUri, "http://127.0.0.1:3801/api/auth/callback");
+  assert.equal(config.oidcScopes, "openid profile email");
+  assert.equal(config.oidcSessionTtlMs, 28800000);
+  assert.equal(config.dashboardUrl, "http://127.0.0.1:3801");
+});
+
+test("loadConfig reads OIDC settings", () => {
+  const config = loadConfig({
+    OIDC_ISSUER: "https://id.example.test/",
+    OIDC_CLIENT_ID: "maf-client",
+    OIDC_CLIENT_SECRET: "secret",
+    OIDC_REDIRECT_URI: "https://factory.example.test/api/auth/callback",
+    OIDC_SCOPES: "openid  profile   email",
+    OIDC_SESSION_TTL_MS: "600000",
+    DASHBOARD_URL: "https://factory.example.test/",
+  });
+
+  assert.equal(config.oidcIssuer, "https://id.example.test");
+  assert.equal(config.oidcClientId, "maf-client");
+  assert.equal(config.oidcClientSecret, "secret");
+  assert.equal(config.oidcRedirectUri, "https://factory.example.test/api/auth/callback");
+  assert.equal(config.oidcScopes, "openid profile email");
+  assert.equal(config.oidcSessionTtlMs, 600000);
+  assert.equal(config.dashboardUrl, "https://factory.example.test");
+});
+
+test("loadConfig rejects invalid OIDC settings", () => {
+  assert.throws(() => loadConfig({ OIDC_ISSUER: "ftp://id.example.test" }), /Invalid OIDC_ISSUER/);
+  assert.throws(() => loadConfig({ OIDC_ISSUER: "https://id.example.test" }), /OIDC_ISSUER and OIDC_CLIENT_ID/);
+  assert.throws(() => loadConfig({ OIDC_CLIENT_ID: "maf-client" }), /OIDC_ISSUER and OIDC_CLIENT_ID/);
+  assert.throws(
+    () => loadConfig({ OIDC_ISSUER: "https://id.example.test", OIDC_CLIENT_ID: "maf-client", OIDC_SESSION_TTL_MS: "1" }),
+    /Invalid OIDC_SESSION_TTL_MS/,
+  );
+  assert.throws(
+    () => loadConfig({ OIDC_ISSUER: "https://id.example.test", OIDC_CLIENT_ID: "maf-client", OIDC_SCOPES: "profile email" }),
+    /Invalid OIDC_SCOPES/,
+  );
+});

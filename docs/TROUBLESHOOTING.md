@@ -62,6 +62,10 @@ Copy `.env.example` to `.env` only when local overrides are needed. Do not commi
 | `LLM_OUTPUT_COST_PER_MILLION` | Number greater than or equal to 0 |
 | `LLM_BASE_URL` | HTTP or HTTPS URL |
 | `GITHUB_OWNER` | GitHub account or organization name |
+| `OIDC_ISSUER` | HTTP or HTTPS URL. Set together with `OIDC_CLIENT_ID` |
+| `OIDC_REDIRECT_URI`, `DASHBOARD_URL` | HTTP or HTTPS URL |
+| `OIDC_SCOPES` | Space-separated scopes that include `openid` |
+| `OIDC_SESSION_TTL_MS` | Integer from 60000 to 604800000 |
 | `DOCKER_REGISTRY` | Registry host, optional port, and optional path |
 
 An invalid value throws during configuration load. Correct the value and start the API again.
@@ -74,11 +78,22 @@ To call an OpenAI-compatible endpoint, set `LLM_PROVIDER=openai-compatible` and 
 
 A failed model request returns `llm_failed`. Check `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_TIMEOUT_MS`.
 
+## Authentication
+
+Login needs `OIDC_ISSUER` and `OIDC_CLIENT_ID` set together. Set `OIDC_CLIENT_SECRET` when the provider requires a confidential client. The redirect URI registered at the provider must match `OIDC_REDIRECT_URI`; the default goes through the dashboard proxy at `http://127.0.0.1:3801/api/auth/callback`.
+
+A login starts at `GET /auth/login` and finishes at `GET /auth/callback`. A callback without the matching `maf_auth_state` cookie, or with an unknown, expired, or reused state, returns `invalid_auth`. Start again at `GET /auth/login`. A failed token exchange or ID token check returns `auth_failed`.
+
+`GET /auth/session` reports `configured` and `authenticated`. Sessions are kept in API memory, so a restart signs everyone out. API routes are not protected until TASK 13.2.
+
 ## Common API errors
 
 | Error | Meaning | What to do |
 |---|---|---|
 | `not_found` | The project, task, workflow, agent, or stored record does not exist | Check the id and create the missing record first |
+| `auth_not_configured` | OIDC login is not configured | Set `OIDC_ISSUER` and `OIDC_CLIENT_ID` together |
+| `invalid_auth` | Login state is missing, unknown, expired, or rejected by the provider | Start login again at `GET /auth/login` |
+| `auth_failed` | The provider request, token exchange, or ID token check failed | Check `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_REDIRECT_URI`, then retry login |
 | `invalid_project` | Project input is not valid | Send a project name |
 | `invalid_task` | Task input is not valid | Send a task title, or a valid task status |
 | `invalid_requirement` | Requirement input is not valid | Send a non-empty requirement |

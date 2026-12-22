@@ -77,10 +77,21 @@ Deployment history records registry pushes, staging deployments, and deployment 
 
 Agent runs store status, artifacts, errors, duration, and model usage. Model usage events record token counts and estimated cost without storing API keys.
 
+## Authentication
+
+TASK 13.1 adds an OIDC/BFF login flow. It does not protect the API routes yet; TASK 13.2 adds route authentication.
+
+- `GET /auth/login` redirects to the configured OpenID Connect provider with the authorization code flow, PKCE S256, a one-time state value, and a nonce.
+- A short-lived `maf_auth_state` cookie binds the login to the browser. `GET /auth/callback` rejects a missing or different state cookie, an unknown state, an expired state, and a reused state with `invalid_auth`.
+- The code is exchanged at the provider token endpoint with the stored PKCE verifier. `OIDC_CLIENT_SECRET` stays on the server.
+- The ID token signature is checked with the provider signing keys. The issuer, audience, expiry, subject, and nonce are checked. Only RS256, RS384, RS512, ES256, ES384, and ES512 are accepted; `none` and other algorithms are rejected.
+- The browser receives an opaque `maf_session` cookie with `HttpOnly`, `SameSite=Lax`, and `Path=/`. The cookie adds `Secure` when the redirect URI uses HTTPS. Provider tokens are not sent to the browser.
+- Sessions are kept in API memory. A restart ends all sessions. `POST /auth/logout` removes the session and clears the cookie.
+
 ## Network binding
 
 The API listens on `127.0.0.1` by default. The dashboard listens on `127.0.0.1:3801`. Generated application and staging containers publish ports on `127.0.0.1`.
 
 ## Out of scope
 
-The current platform does not include host authentication for the local API, Kubernetes isolation, or production deployment controls beyond the staging approval gate.
+The current platform does not enforce authentication on API routes yet. The login flow is added by TASK 13.1; route authentication, roles, and actor audit follow in Milestone 13. The platform does not include Kubernetes isolation or production deployment controls beyond the staging approval gate.
