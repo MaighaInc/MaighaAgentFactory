@@ -212,9 +212,10 @@ test("workflow store keeps an approval decision across reopen", () => {
       title: "Write the greeting",
       description: "Show Hello Maigha AI Factory",
     });
-    const created = first.createWorkflow(project.id, task?.id ?? "");
+    const created = first.createWorkflow(project.id, task?.id ?? "", "user-submitter");
     const workflowId = created?.workflow.id ?? "";
     assert.equal(created?.workflow.approvalStatus, "none");
+    assert.equal(created?.workflow.submittedBy, "user-submitter");
     first.updateWorkflowState(workflowId, "HUMAN_APPROVAL");
     assert.equal(first.getWorkflow(workflowId)?.approvalStatus, "pending");
     const approved = first.recordWorkflowApproval(workflowId, "approved");
@@ -228,6 +229,7 @@ test("workflow store keeps an approval decision across reopen", () => {
     second.close();
 
     assert.equal(loaded?.approvalStatus, "approved");
+    assert.equal(loaded?.submittedBy, "user-submitter");
     assert.equal(loaded?.state, "HUMAN_APPROVAL");
     assert.equal(history.some((event) => event.event === "approval_requested"), true);
     assert.equal(history.at(-1)?.event, "approved");

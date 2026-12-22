@@ -19,6 +19,7 @@ interface FakeProvider {
   nonceOverride: string | null;
   tokenStatus: number | null;
   roles: unknown;
+  subject: string;
   lastTokenRequest: URLSearchParams | null;
   close(): Promise<void>;
 }
@@ -38,6 +39,7 @@ async function startProvider(): Promise<FakeProvider> {
     nonceOverride: null,
     tokenStatus: null,
     roles: ["operator"],
+    subject: "user-1",
     lastTokenRequest: null,
     close: async () => {},
   };
@@ -124,7 +126,7 @@ async function startProvider(): Promise<FakeProvider> {
       const header = encode({ alg: "RS256", typ: "JWT", kid });
       const payload = encode({
         iss: provider.issuer,
-        sub: "user-1",
+        sub: provider.subject,
         aud: clientId,
         exp: nowSeconds + 300,
         iat: nowSeconds,
@@ -664,5 +666,68 @@ test("roles claim controls role permissions in the API", async () => {
     assert.equal(noRolesProjects.status, 403);
     const noRolesBody = (await noRolesProjects.json()) as { error: string };
     assert.equal(noRolesBody.error, "role_required");
+  });
+});
+
+test("the user who submitted a workflow cannot approve it", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+    provider.roles = ["admin"];
+    provider.subject = "user-admin";
+    const admin = await signIn(baseUrl);
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: admin },
+      body: JSON.stringify({ name: "Two Person", description: "Needs two people." }),
+    });
+    assert.equal(projectResponse.status, 201);
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: admin },
+      body: JSON.stringify({ title: "Greeting", description: "Show Hello Maigha AI Factory" }),
+    });
+    assert.equal(taskResponse.status, 201);
+    const task = (await taskResponse.json()) as { id: string };
+    const workflowResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+      headers: { cookie: admin },
+    });
+    assert.equal(workflowResponse.status, 201);
+    const workflow = (await workflowResponse.json()) as { id: string; submittedBy: string };
+    assert.equal(workflow.submittedBy, "user-admin");
+    for (let step = 0; step < 6; step += 1) {
+      const advanced = await fetch(`${baseUrl}/workflows/${workflow.id}/advance`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: admin },
+        body: JSON.stringify({}),
+      });
+      assert.equal(advanced.status, 200);
+    }
+    const approval = await fetch(`${baseUrl}/workflows/${workflow.id}/approval`, {
+      headers: { cookie: admin },
+    });
+    const approvalBody = (await approval.json()) as { state: string; approvalStatus: string; submittedBy: string };
+    assert.equal(approvalBody.state, "HUMAN_APPROVAL");
+    assert.equal(approvalBody.approvalStatus, "pending");
+    assert.equal(approvalBody.submittedBy, "user-admin");
+    const selfApprove = await fetch(`${baseUrl}/workflows/${workflow.id}/approve`, {
+      method: "POST",
+      headers: { cookie: admin },
+    });
+    assert.equal(selfApprove.status, 403);
+    const selfApproveBody = (await selfApprove.json()) as { error: string };
+    assert.equal(selfApproveBody.error, "separation_of_duties");
+    provider.roles = ["approver"];
+    provider.subject = "user-approver";
+    const approver = await signIn(baseUrl);
+    const approve = await fetch(`${baseUrl}/workflows/${workflow.id}/approve`, {
+      method: "POST",
+      headers: { cookie: approver },
+    });
+    assert.equal(approve.status, 200);
+    const approvedBody = (await approve.json()) as { approvalStatus: string; submittedBy: string };
+    assert.equal(approvedBody.approvalStatus, "approved");
+    assert.equal(approvedBody.submittedBy, "user-admin");
   });
 });

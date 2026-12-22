@@ -192,6 +192,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Added an OIDC/BFF login flow with PKCE at `GET /auth/login`, `GET /auth/callback`, `GET /auth/session`, and `POST /auth/logout`, with a state cookie and a `maf_session` cookie.
 - Required a valid session on every API route except `GET /health` and the `/auth/...` routes when OIDC login is configured. Unauthenticated requests return 401 `authentication_required`.
 - Added the roles Viewer, Operator, Approver, Release manager, and Administrator from the OIDC roles claim and enforced them in the API. A signed-in user without the route permission gets 403 `role_required`.
+- Added separation of duties for approval. A workflow records the signed-in user who created it, and that user cannot approve the workflow when `APPROVAL_SEPARATION_OF_DUTIES` is `true` (the default). The API returns 403 `separation_of_duties`.
 
 ### Current limits
 
@@ -199,4 +200,4 @@ The first documented platform version. It accepts a plain-English requirement an
 - Workflow container verification starts the generated application with Docker Compose when `docker-compose.yml` is present. The Docker CLI start path remains available for an explicit container start.
 - A real model call needs `LLM_API_KEY`. The mock provider works without a key.
 - Agents do not deploy directly to production.
-- Separation of duties, actor audit, CSRF and CORS controls, and dashboard sign-in controls follow in later Milestone 13 tasks. When OIDC login is not configured, API routes stay open on loopback. Sessions are kept in API memory and end when the API restarts.
+- Actor audit, CSRF and CORS controls, and dashboard sign-in controls follow in later Milestone 13 tasks. When OIDC login is not configured, API routes stay open on loopback. Sessions are kept in API memory and end when the API restarts.

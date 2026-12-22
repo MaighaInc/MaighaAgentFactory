@@ -3838,3 +3838,28 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Committed on branch `freebuff/task-13-3-roles` and opened as a pull request to `main`. Depends on TASK 13.1 and TASK 13.2 in PR #14 and PR #15.
+
+## TASK 13.4 — Add separation of duties for approval
+
+- Date: 2026-12-22
+- Result: Passed
+- Summary: A workflow now records the subject of the signed-in user who created it as `submittedBy`, and the database stores it in `workflows.submitted_by`. Without OIDC login, the value is `local`. The `APPROVAL_SEPARATION_OF_DUTIES` setting defaults to `true`. When OIDC login is configured and this setting is `true`, the signed-in user who created the workflow cannot approve it. The API returns 403 `separation_of_duties`. Rejection stays allowed. The approval status response also returns `submittedBy`.
+- Evidence: `npm run typecheck` passed. `npx tsx --test src/auth/auth.test.ts src/projects/store.test.ts src/config.test.ts` passed 42 tests. The new integration test used a local OIDC provider with two subjects: an administrator created a project, a task, and a workflow, and advanced the workflow to `HUMAN_APPROVAL`; `GET /workflows/:id/approval` reported `submittedBy: user-admin`; `POST /workflows/:id/approve` by the same administrator returned 403 `separation_of_duties`; a different user with the approver role then approved it and got 200 with approval status `approved` and `submittedBy: user-admin`. The store test confirmed that `submittedBy` survives a database reopen. Configuration tests covered the default `true`, the `false` value, and an invalid value.
+- Files changed:
+  - `src/auth/auth.test.ts`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/server.ts`
+  - `src/workflow/graph.test.ts`
+  - `.env.example`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/TROUBLESHOOTING.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Committed on branch `freebuff/task-13-4-separation-of-duties` and opened as a pull request to `main`. Depends on TASK 13.1, TASK 13.2, and TASK 13.3, which are merged to `main`.

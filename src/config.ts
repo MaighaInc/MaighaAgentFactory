@@ -26,6 +26,7 @@ export interface FactoryConfig {
   dockerRegistryPassword: string;
   stagingAppPort: number;
   maxConcurrentWorkflows: number;
+  approvalSeparationOfDuties: boolean;
   llmInputCostPerMillion: number;
   llmOutputCostPerMillion: number;
   oidcIssuer: string;
@@ -101,6 +102,16 @@ function readLlmProvider(value: string | undefined): LlmProviderName {
   }
 
   throw new Error(`Invalid LLM_PROVIDER "${value}". Use mock or openai-compatible.`);
+}
+
+function readBoolean(value: string | undefined, fallback: boolean, name: string): boolean {
+  if (value === undefined || value === "") {
+    return fallback;
+  }
+  if (value === "true" || value === "false") {
+    return value === "true";
+  }
+  throw new Error(`Invalid ${name} "${value}". Use true or false.`);
 }
 
 function readWorkflowTimeout(value: string | undefined): number {
@@ -282,6 +293,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
       env.DOCKER_REGISTRY_PASSWORD && env.DOCKER_REGISTRY_PASSWORD !== "" ? env.DOCKER_REGISTRY_PASSWORD : "",
     stagingAppPort: readPort(env.STAGING_APP_PORT, 3804),
     maxConcurrentWorkflows: readConcurrency(env.MAX_CONCURRENT_WORKFLOWS),
+    approvalSeparationOfDuties: readBoolean(
+      env.APPROVAL_SEPARATION_OF_DUTIES,
+      true,
+      "APPROVAL_SEPARATION_OF_DUTIES",
+    ),
     llmInputCostPerMillion: readCostRate(env.LLM_INPUT_COST_PER_MILLION, 0.15, "LLM_INPUT_COST_PER_MILLION"),
     llmOutputCostPerMillion: readCostRate(env.LLM_OUTPUT_COST_PER_MILLION, 0.6, "LLM_OUTPUT_COST_PER_MILLION"),
     oidcIssuer,

@@ -385,7 +385,7 @@ async function handleRequest(
       }
 
       if (method === "POST") {
-        const created = projects.createWorkflow(project.id, task.id);
+        const created = projects.createWorkflow(project.id, task.id, session?.user.subject ?? "local");
         if (!created) {
           sendJson(response, 404, { error: "not_found" });
           return;
@@ -500,6 +500,7 @@ async function handleRequest(
         state: workflow.state,
         approvalStatus: workflow.approvalStatus,
         approvalRequired: approvalBlocksAdvance(workflow.state, workflow.approvalStatus),
+        submittedBy: workflow.submittedBy,
       });
       return;
     }
@@ -521,6 +522,21 @@ async function handleRequest(
         return;
       }
       const decision = workflowDecisionMatch[2] === "approve" ? "approved" : "rejected";
+      if (
+        decision === "approved" &&
+        config.approvalSeparationOfDuties &&
+        session !== null &&
+        current.state === "HUMAN_APPROVAL" &&
+        current.submittedBy !== "" &&
+        current.submittedBy !== "local" &&
+        current.submittedBy === session.user.subject
+      ) {
+        sendJson(response, 403, {
+          error: "separation_of_duties",
+          message: "The user who submitted the workflow cannot approve it.",
+        });
+        return;
+      }
       const recorded = projects.recordWorkflowApproval(current.id, decision);
       if (!recorded) {
         sendJson(response, 404, { error: "not_found" });

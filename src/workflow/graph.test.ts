@@ -22,6 +22,7 @@ function contextFor(state: WorkflowState, result?: WorkflowExecutionContext["res
       stageStartedAt: "2026-12-10T00:00:00.000Z",
       timedOut: false,
       approvalStatus: "pending",
+      submittedBy: "user-1",
       createdAt: "2026-12-10T00:00:00.000Z",
       updatedAt: "2026-12-10T00:00:00.000Z",
     },
