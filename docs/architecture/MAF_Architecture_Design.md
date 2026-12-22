@@ -252,6 +252,8 @@ The backend follows a “thin transport, owning module” rule:
 
 ## 3.5 Runtime topology and ports
 
+![Figure 10. Processes, ports and local state on one loopback host.](assets/diagrams/10-runtime-topology.svg)
+
 | Process or endpoint | Default bind | Protocol | Notes |
 |---|---|---|---|
 | API | `127.0.0.1:3800` | HTTP/1.1 JSON | `API_HOST` and `API_PORT` can override the bind. |
@@ -316,6 +318,8 @@ All generated application containers publish to loopback. The Docker start comma
 Co-located `*.test.ts` files cover the modules with `node:test`. The API test uses a temporary SQLite file and temporary workspace root.
 
 ## 4.2 HTTP request pipeline
+
+![Figure 11. The seven steps that handle every API request.](assets/diagrams/11-http-request-pipeline.svg)
 
 Every request goes through the same sequence in `handleRequest`:
 
@@ -491,6 +495,8 @@ Queue status values are `queued`, `running`, `completed` and `failed`. A queue i
 
 ## 4.6 Workspace and Git
 
+![Figure 12. How generated files move from the task workspace to a pull request.](assets/diagrams/12-workspace-git-flow.svg)
+
 ### Path safety
 
 `workspacePathFor(workspaceRoot, projectId, taskId)` requires both IDs to match `^[A-Za-z0-9-]+$`, resolves `<root>/<projectId>/<taskId>` and verifies the result stays inside the resolved root. `writeWorkspaceFiles` repeats the containment check for every artifact and rejects a path equal to the workspace root. Parent directories are created as needed.
@@ -514,6 +520,8 @@ A remote branch must start with `feature/`; other names are rejected. A pull req
 
 ## 4.7 Container and delivery pipeline
 
+![Figure 13. Container build, check and delivery actions before and after approval.](assets/diagrams/13-container-delivery-pipeline.svg)
+
 | Step | Operation | Naming or limits | Records |
 |---|---|---|---|
 | Build | `docker build -t maigha-factory-<taskId>:latest <workspace>` then inspect image ID. Timeout 180 s. | Lower-case task ID; task ID must match `^[A-Za-z0-9-]+$`. | `docker-build` run, `docker-build-report.json`, workspace report file. |
@@ -531,6 +539,8 @@ A remote branch must start with `feature/`; other names are rejected. A pull req
 The workflow `DEPLOYMENT` stage does **not** start a new production service. It writes a deployment report from the already started container-test metadata and completes the workflow. The separate staging endpoints are the operator-facing deployment actions, protected by the approval check.
 
 ## 4.8 LLM gateway and usage accounting
+
+![Figure 14. One provider interface, two providers and one usage record.](assets/diagrams/14-llm-gateway-usage.svg)
 
 `LlmProvider` is a two-property, one-method interface: `id`, `model` and `complete(request)`. `LlmCompletionRequest` carries a list of `{ role, content }` messages; `LlmCompletionResult` returns `provider`, `model`, `text` and token usage.
 
@@ -958,6 +968,8 @@ A workflow therefore does not hold a request open while it waits for a human. Th
 
 ## 7.2 Approval, rejection and resume
 
+![Figure 15. What approval status allows, and what it blocks.](assets/diagrams/15-approval-resume.svg)
+
 | Event | Stored effect | Can execute or advance? |
 |---|---|---|
 | Enter `HUMAN_APPROVAL` | `approval_status = pending`; history `approval_requested`; stage start time reset. | Execute returns `waiting_for_approval`. Advance returns `409 approval_required`. |
@@ -969,6 +981,8 @@ A workflow therefore does not hold a request open while it waits for a human. Th
 Approval has no approver identity in the current baseline. The record shows that an approval happened, not which person or account performed it.
 
 ## 7.3 Failure, timeout and recovery paths
+
+![Figure 16. What happens when a stage stops, and how to continue.](assets/diagrams/16-failure-recovery.svg)
 
 | Situation | System behaviour | Operator action |
 |---|---|---|
@@ -1166,6 +1180,8 @@ Startup sequence (`src/index.ts`): load and validate config → create JSON logg
 
 ## 9.4 Backup and recovery
 
+![Figure 17. Backup and restore steps for the database and workspaces.](assets/diagrams/17-backup-restore.svg)
+
 No automatic backup exists. A safe manual backup must capture both halves of the state:
 
 1. Stop the API process so no writes occur.
@@ -1290,7 +1306,7 @@ This is a future path, not current functionality.
 
 # Appendix A. API error codes
 
-![Figure 10. API error codes grouped by HTTP status with the operator action for each group.](assets/diagrams/10-api-error-codes.svg)
+![Figure 18. API error codes grouped by HTTP status with the operator action for each group.](assets/diagrams/18-api-error-codes.svg)
 
 | Error code | Typical HTTP status | Meaning |
 |---|---|---|
@@ -1323,7 +1339,7 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 
 # Appendix B. Glossary
 
-![Figure 11. Plain map of the main glossary terms.](assets/diagrams/11-glossary-map.svg)
+![Figure 19. Plain map of the main glossary terms.](assets/diagrams/19-glossary-map.svg)
 
 | Term | Definition |
 |---|---|
@@ -1345,7 +1361,7 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 
 # Appendix C. Source references
 
-![Figure 12. Topic map to the primary source files.](assets/diagrams/12-source-map.svg)
+![Figure 20. Topic map to the primary source files.](assets/diagrams/20-source-map.svg)
 
 | Topic | Primary source files |
 |---|---|
@@ -1364,7 +1380,7 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 
 # Appendix D. Rebuilding this document
 
-![Figure 13. Document rebuild pipeline from Markdown to HTML and PDF.](assets/diagrams/13-rebuild-pipeline.svg)
+![Figure 21. Document rebuild pipeline from Markdown to HTML and PDF.](assets/diagrams/21-rebuild-pipeline.svg)
 
 The Markdown file is the source. The build script creates the styled HTML file and then the PDF. It runs more than one pass so that the table of contents gets the correct page numbers.
 
@@ -1399,7 +1415,7 @@ On Linux and macOS, use `MAF_PDF_PY=python3 node docs/architecture/tools/build_p
 
 The factory has four managed agents and eight deterministic supporting steps. This appendix explains what each part does, how it is built, and how it exchanges data with the other parts. A managed agent is an LLM-backed module in `src/agents/registry.ts`. A supporting step is fixed code that performs checks, file work or Docker commands. Supporting steps also save records in `agent_runs` with their own agent IDs.
 
-![Figure 14. How agents and supporting steps exchange data through the run store and task workspace.](assets/diagrams/14-agent-data-flow.svg)
+![Figure 22. How agents and supporting steps exchange data through the run store and task workspace.](assets/diagrams/22-agent-data-flow.svg)
 
 | Agent ID | Kind | Workflow stage | Main job | Main outputs |
 |---|---|---|---|---|
@@ -1496,7 +1512,7 @@ No agent sends a message directly to another agent. The workflow stage is the co
 
 The baseline has one workflow template for a task: the nine sequential states in `src/workflow/states.ts`. It has no branching template and no separate approval-only workflow. “Workflow type” in this appendix means the way an operator starts or resumes that workflow. An exit is the result that stops a run, pauses it, or rejects a request before it runs.
 
-![Figure 15. Workflow start modes, one shared template, exit results and admission checks.](assets/diagrams/15-workflow-modes-exits.svg)
+![Figure 23. Workflow start modes, one shared template, exit results and admission checks.](assets/diagrams/23-workflow-modes-exits.svg)
 
 ## F.1 The single workflow template and its gates
 
@@ -1588,7 +1604,7 @@ Queue processing can return `blocked` values `processing`, `execution_in_progres
 
 The factory is a local, single-operator delivery tool. It is strongest when a team needs a small Node.js web application to be designed, written, tested, packaged in Docker, checked in a container and reviewed at a human gate. The scenarios below list the supported ways to use it and the limits of each way.
 
-![Figure 16. Usage scenarios that fit the factory and scenarios that do not fit.](assets/diagrams/16-usage-scenarios.svg)
+![Figure 24. Usage scenarios that fit the factory and scenarios that do not fit.](assets/diagrams/24-usage-scenarios.svg)
 
 ## G.1 Requirement-to-prototype
 
@@ -1710,7 +1726,7 @@ The factory is a local, single-operator delivery tool. It is strongest when a te
 
 This guide gives the normal path for an operator who uses the local factory. Section 5.4 contains extra API examples, and Appendix A lists all error codes.
 
-![Figure 17. Normal operator path in seven steps, with optional actions and safety rules.](assets/diagrams/17-operator-path.svg)
+![Figure 25. Normal operator path in seven steps, with optional actions and safety rules.](assets/diagrams/25-operator-path.svg)
 
 ## H.1 Prepare the environment
 
@@ -1876,7 +1892,7 @@ The dashboard polls the API. It has no live socket channel and keeps no provider
 
 This guide helps a developer change the factory without breaking its core rules. It describes the source layout, local checks, and the steps for common changes.
 
-![Figure 18. Developer change map with the files to edit for each change and the checks to run.](assets/diagrams/18-developer-change-map.svg)
+![Figure 26. Developer change map with the files to edit for each change and the checks to run.](assets/diagrams/26-developer-change-map.svg)
 
 ## I.1 Source map
 
