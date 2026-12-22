@@ -20,7 +20,7 @@ See:
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — milestone roadmap and task sequence
 - [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) — what is done, what is next, and open issues
 - [docs/TASK_HISTORY.md](docs/TASK_HISTORY.md) — completed task log
-- [docs/HELLO_WORLD_TUTORIAL.md](docs/HELLO_WORLD_TUTORIAL.md) — beginner step-by-step guide to build, test, approve, deploy, and verify the Hello World application
+- [docs/HELLO_WORLD_TUTORIAL.md](docs/HELLO_WORLD_TUTORIAL.md) ([PDF](docs/HELLO_WORLD_TUTORIAL.pdf)) — beginner step-by-step guide to build, test, approve, deploy, and verify the Hello World application
 
 ## Location
 

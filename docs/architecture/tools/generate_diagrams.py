@@ -1647,7 +1647,152 @@ def diagram_oidc_rbac():
     write("17-oidc-bff-rbac.svg", svg)
 
 
+# ---------------------------------------------------------------------------
+# 19. Hello World tutorial: full flow, approval gate, staging
+# ---------------------------------------------------------------------------
+def diagram_tutorial_flow():
+    w, h = 1280, 800
+    b = []
+
+    b.append(zone(44, 125, 1192, 185, "SET UP AND START THE WORKFLOW · STEPS 1–6", fill="#F7F9FC", stroke=BORDER, dash=None, title_color=MUTED))
+    steps = [
+        ("Steps 1–2 · Set up", ["Clone, install, build.", "Start API on :3800.", "Dashboard (optional) :3801."], BLUE, PALE_BLUE),
+        ("Step 4 · Create project", ["POST /projects", "Copy PROJECT_ID."], BLUE, PALE_BLUE),
+        ("Step 5 · Requirement", ["POST .../requirements", "Architect writes the design", "and acceptance criteria."], BLUE, PALE_BLUE),
+        ("Step 6 · Create workflow", ["POST .../workflow", "New state: TASK_CREATED."], BLUE, PALE_BLUE),
+    ]
+    for i, (title, lines, col, fill) in enumerate(steps):
+        b.append(card(66 + i * 292, 170, 272, 116, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=13.4, sub_size=10.2, sub_start=46, sub_lh=17, title_y=27, pad=13, shadow=False))
+    for i in range(3):
+        b.append(arrow(338 + i * 292, 228, 358 + i * 292, 228, color="blue", width=2.0))
+
+    b.append(zone(44, 335, 1192, 240, "STEP 7 · EXECUTE THE WORKFLOW · NINE STATES IN ORDER", fill="#F7F9FC", stroke=BORDER, dash=None, title_color=MUTED))
+    states = [
+        ("TASK_CREATED", BLUE, PALE_BLUE),
+        ("ARCHITECTURE", BLUE, PALE_BLUE),
+        ("DEVELOPMENT", BLUE, PALE_BLUE),
+        ("TESTING", BLUE, PALE_BLUE),
+        ("DOCKER_BUILD", TEAL, PALE_TEAL),
+        ("CONTAINER_TEST", TEAL, PALE_TEAL),
+        ("HUMAN_APPROVAL", AMBER, PALE_AMBER),
+        ("DEPLOYMENT", GREEN, PALE_GREEN),
+        ("COMPLETED", GREEN, PALE_GREEN),
+    ]
+    sx, sw, gap = 71, 113, 15
+    for i, (name, col, fill) in enumerate(states):
+        x = sx + i * (sw + gap)
+        b.append(card(x, 382, sw, 64, name, (), fill=fill, stroke=col, accent=col,
+                      title_size=10.1, title_y=37, pad=6, rx=8, center=True, shadow=False))
+        if i < len(states) - 1:
+            b.append(arrow(x + sw + 2, 414, x + sw + gap - 2, 414, color="muted", width=1.8))
+    gate_x = sx + 6 * (sw + gap) + sw / 2
+    done_x = sx + 8 * (sw + gap) + sw / 2
+    b.append(pill(gate_x, 468, "Steps 8–9 · review and approve", fill=PALE_AMBER, stroke=AMBER, color=AMBER, size=9.8, h=22))
+    b.append(pill(done_x, 468, "Step 10 · execute again", fill=PALE_GREEN, stroke=GREEN, color=GREEN, size=9.8, h=22))
+    b.append(card(66, 500, 1148, 54, "First execute call", [
+        "Returns HTTP 200 with status waiting_for_approval. The workflow waits at HUMAN_APPROVAL until you approve or reject.",
+    ], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=12.6, sub_size=10.2, sub_start=40, pad=14, shadow=False))
+
+    b.append(zone(44, 595, 1192, 170, "STEP 11 · DEPLOY TO LOCAL STAGING AND VERIFY", fill="#F7F9FC", stroke=BORDER, dash=None, title_color=MUTED))
+    deploy = [
+        ("Deploy staging", ["POST .../deploy/staging", "Starts the staging container."], TEAL, PALE_TEAL),
+        ("Verify", ["POST .../deploy/staging/verify", "HTTP 200 · healthy · greeting found."], GREEN, PALE_GREEN),
+        ("Open the application", ["http://127.0.0.1:3804", "Shows: Hello Maigha AI Factory"], AMBER, PALE_AMBER),
+    ]
+    for i, (title, lines, col, fill) in enumerate(deploy):
+        b.append(card(66 + i * 404, 645, 370, 100, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=13.6, sub_size=10.2, sub_start=46, sub_lh=18, title_y=27, pad=13, shadow=False))
+    for i in range(2):
+        b.append(arrow(438 + i * 404, 695, 468 + i * 404, 695, color="green", width=2.0))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 28 · Tutorial full flow", "From clone to a verified local staging site",
+                "Follow Steps 1 to 11 in order. The workflow stops at the approval gate after the first execute call.", body,
+                "The mock LLM provider runs offline and always builds the same Hello World application.")
+    write("28-tutorial-flow.svg", svg)
+
+
+def diagram_tutorial_approval_gate():
+    w, h = 1280, 640
+    b = []
+
+    b.append(card(44, 128, 1192, 60, "The approval gate is a hard stop", [
+        "Deployment needs a stored approval. The workflow stays at HUMAN_APPROVAL until you decide.",
+    ], fill=PALE_BLUE, accent=BLUE, title_size=14.5, sub_size=11.3, sub_start=42, pad=16, shadow=False))
+
+    b.append(card(66, 224, 250, 104, "Execute #1", ["Step 7", "POST .../execute", "Runs through CONTAINER_TEST."],
+                  fill=PALE_BLUE, stroke=BLUE, accent=BLUE, title_size=13.8, sub_size=10.2, sub_start=44, sub_lh=17, title_y=27, pad=13, shadow=False))
+    b.append(card(350, 224, 270, 104, "Stages 1–5", ["ARCHITECTURE → CONTAINER_TEST", "Saves runs, reports and image."],
+                  fill=PALE_TEAL, stroke=TEAL, accent=TEAL, title_size=13.8, sub_size=10.2, sub_start=44, sub_lh=17, title_y=27, pad=13, shadow=False))
+    b.append(card(660, 212, 290, 128, "HUMAN_APPROVAL", ["Step 8 · review the evidence", "approvalStatus = pending", "HTTP 200 · waiting_for_approval"],
+                  fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=15.5, sub_size=10.4, sub_start=47, sub_lh=19, title_y=29, pad=14, stroke_width=2.0, shadow=False))
+    b.append(arrow(316, 276, 350, 276, color="blue", width=2.0))
+    b.append(arrow(620, 276, 660, 276, color="amber", width=2.0))
+
+    # Branch bus from the gate to the three decisions.
+    b.append(path_arrow("M 805 340 V 372", color="muted", width=2.0, end=False))
+    b.append(path_arrow("M 246 372 H 1018", color="muted", width=2.0, end=False))
+    branches = [
+        (64, 246, "green", "Approve · Steps 9–10", ["POST .../approve", "approvalStatus = approved", "Then execute again → COMPLETED.", "Staging deploy is now allowed."], GREEN, PALE_GREEN),
+        (452, 630, "red", "Reject · Step 9", ["POST .../reject", "approvalStatus = rejected", "Workflow stays at the gate.", "Deploy is blocked. Approve later."], RED, PALE_RED),
+        (840, 1018, "amber", "No decision yet", ["POST .../deploy/staging → 409", "error: approval_required", "Approve or reject outside the gate", "→ 409 approval_not_pending."], MUTED, "#F1F4F8"),
+    ]
+    for x, cx, col, title, lines, stroke, fill in branches:
+        b.append(path_arrow(f"M {cx} 372 V 396", color=col, width=2.0))
+        b.append(card(x, 398, 356, 168, title, lines, fill=fill, stroke=stroke, accent=stroke,
+                      title_size=14.0, sub_size=10.3, sub_start=46, sub_lh=20, title_y=28, pad=14, shadow=False))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 29 · Tutorial approval gate", "Approve, reject, or do nothing at the gate",
+                "The first execute call stops at HUMAN_APPROVAL. Your decision controls the next execute call.", body,
+                "approve and reject are accepted only while the workflow state is HUMAN_APPROVAL.")
+    write("29-tutorial-approval-gate.svg", svg)
+
+
+def diagram_tutorial_staging():
+    w, h = 1280, 580
+    b = []
+
+    b.append(card(44, 128, 1192, 66, "Before you deploy: an approved workflow and a built image", [
+        "Both exist after Step 10. The image tag is maigha-factory-<taskId>:latest.",
+    ], fill=PALE_TEAL, stroke=TEAL, accent=TEAL, title_size=14.2, sub_size=11.0, sub_start=43, pad=16, shadow=False))
+
+    flow = [
+        ("1 · Workflow COMPLETED", ["After approve and second execute.", "deployment-report.md written."], GREEN, PALE_GREEN),
+        ("2 · Deploy staging", ["POST .../deploy/staging", "Checks approval and image."], TEAL, PALE_TEAL),
+        ("3 · Staging container", ["maigha-factory-staging-<taskId>", "127.0.0.1:3804 → container :3802", "256m memory · 0.5 CPU · 64 pids"], BLUE, PALE_BLUE),
+        ("4 · Verify", ["POST .../deploy/staging/verify", "HTTP 200 · healthy: true", "greetingFound: true"], TEAL, PALE_TEAL),
+        ("5 · Open browser", ["http://127.0.0.1:3804", "Hello Maigha AI Factory"], AMBER, PALE_AMBER),
+    ]
+    for i, (title, lines, col, fill) in enumerate(flow):
+        b.append(card(70 + i * 232, 232, 212, 150, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=12.4, sub_size=9.8, sub_start=44, sub_lh=18, title_y=27, pad=11, shadow=False))
+    for i in range(4):
+        b.append(arrow(284 + i * 232, 307, 300 + i * 232, 307, color="green", width=2.0))
+
+    b.append(card(70, 418, 548, 112, "What verify checks", [
+        "• The staging container is running.",
+        "• HTTP status is 200 and the body has the greeting.",
+        "• deployment history records staging_deployed and deployment_verified.",
+    ], fill=PALE_GREEN, stroke=GREEN, accent=GREEN, title_size=13.4, sub_size=10.2, sub_start=44, sub_lh=19, pad=13, shadow=False))
+    b.append(card(642, 418, 568, 112, "Local staging only", [
+        "• Loopback only. No user sign-in. No production deploy.",
+        "• Stop it: docker rm -f maigha-factory-staging-$TASK_ID",
+        "• Change the port: set STAGING_APP_PORT before API start.",
+    ], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=13.4, sub_size=10.2, sub_start=44, sub_lh=19, pad=13, shadow=False))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 30 · Tutorial staging deploy", "From completed workflow to a verified local staging site",
+                "Staging deploy starts a container from the built image. Verify checks the running application over loopback.", body,
+                "The factory has no production deployment, no user sign-in and no per-route access control.")
+    write("30-tutorial-staging.svg", svg)
+
+
 if __name__ == "__main__":
+    diagram_tutorial_flow()
+    diagram_tutorial_approval_gate()
+    diagram_tutorial_staging()
     diagram_agent_flow()
     diagram_error_codes()
     diagram_glossary()

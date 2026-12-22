@@ -159,6 +159,8 @@ Dashboard: open **Workflows**, select the project task, then create the workflow
 
 ## Step 7 — Execute the workflow
 
+![Figure 28. The full tutorial path from clone to a verified local staging site.](architecture/assets/diagrams/28-tutorial-flow.svg)
+
 Start the workflow:
 
 ```bash
@@ -242,6 +244,8 @@ curl -X POST http://127.0.0.1:3800/workflows/$WORKFLOW_ID/reject
 
 A rejection keeps the workflow at the gate and blocks deployment. You can approve later while the workflow is still at `HUMAN_APPROVAL`.
 
+![Figure 29. The approval gate: approve, reject, or no decision.](architecture/assets/diagrams/29-tutorial-approval-gate.svg)
+
 Dashboard: open **Workflows**, then use **Approve** or **Reject**.
 
 ## Step 10 — Execute again to finish deployment
@@ -287,6 +291,8 @@ http://127.0.0.1:3804
 ```
 
 You should see the text **Hello Maigha AI Factory**.
+
+![Figure 30. Staging deploy, verify and browser check.](architecture/assets/diagrams/30-tutorial-staging.svg)
 
 Read the stored staging record and the deployment history:
 

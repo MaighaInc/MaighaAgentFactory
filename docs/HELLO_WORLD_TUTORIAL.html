@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Maigha AI Agent Factory — Hello World Tutorial</title>
+<meta name="author" content="Maigha AI Agent Factory — Engineering">
+<meta name="description" content="Beginner step-by-step guide to build, test, approve, deploy and verify a Hello World web application with MAF (MAF-TUT-001 v1.0)">
+<style>
+@font-face { font-family: 'DocSans'; src: url('file://C:\Users\spotl\.freebuff\worktrees\3576e50f\9af96d19003278a5c6d06a0328cf664a3aef71fee956aab9\docs\architecture/assets/fonts/Inter.ttf') format('truetype'); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: 'DocSerif'; src: url('file://C:\Users\spotl\.freebuff\worktrees\3576e50f\9af96d19003278a5c6d06a0328cf664a3aef71fee956aab9\docs\architecture/assets/fonts/SourceSerif4.ttf') format('truetype'); font-weight: 200 900; font-style: normal; }
+@font-face { font-family: 'DocMono'; src: url('file://C:\Users\spotl\.freebuff\worktrees\3576e50f\9af96d19003278a5c6d06a0328cf664a3aef71fee956aab9\docs\architecture/assets/fonts/JetBrainsMono.ttf') format('truetype'); font-weight: 100 800; font-style: normal; }
+
+@page { size: A4; margin: 21mm 17mm 22mm 17mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: 'DocSerif', Georgia, serif; font-size: 9.75pt; line-height: 1.46; color: #17263C; background: #fff; }
+.doc { max-width: 176mm; margin: 0 auto; }
+@media screen { body { background: #eef2f7; } .doc { background: #fff; padding: 18mm 17mm; margin: 24px auto; box-shadow: 0 10px 40px rgba(11,31,58,.14); } }
+
+h1, h2, h3, h4 { font-family: 'DocSans', Arial, sans-serif; color: #0B1F3A; line-height: 1.2; }
+h1 { font-size: 21pt; font-weight: 720; letter-spacing: -0.02em; margin: 0 0 5.5mm; padding: 0 0 3mm; border-bottom: 2.2pt solid #0B7A83; break-after: avoid; }
+h1::before { content: ''; display: block; width: 16mm; height: 2.2mm; background: #1F5FAD; margin-bottom: 3mm; border-radius: 2mm; }
+h1.doc-title { font-size: 23pt; border-bottom: none; padding-bottom: 0; margin-bottom: 2mm; }
+h1.doc-title::before { display: none; }
+h2 { font-size: 15pt; font-weight: 680; margin: 0 0 3mm; padding: 0 0 2mm; border-bottom: 1.2pt solid #CBD5E1; break-before: page; break-after: avoid; }
+h3 { font-size: 11.2pt; font-weight: 680; margin: 4.5mm 0 1.8mm; break-after: avoid; }
+p { margin: 0 0 2.8mm; orphans: 3; widows: 3; }
+strong { font-weight: 700; color: #0B1F3A; }
+a { color: #1F5FAD; text-decoration: none; }
+ul, ol { margin: 0 0 3.4mm; padding-left: 6mm; }
+li { margin-bottom: 1.3mm; }
+li > p { margin-bottom: 1.4mm; }
+
+h1.doc-title + p { font-family: 'DocSans', sans-serif; font-size: 11.2pt; color: #586A82; line-height: 1.38; margin-bottom: 4mm; }
+
+table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 2.5mm 0 4mm; font-family: 'DocSans', sans-serif; font-size: 7.75pt; line-height: 1.31; table-layout: auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { background: #0B1F3A; color: #fff; font-weight: 650; text-align: left; padding: 1.75mm 2mm; border: 0.4pt solid #0B1F3A; vertical-align: bottom; overflow-wrap: break-word; word-break: normal; }
+td { padding: 1.55mm 2mm; border: 0.4pt solid #CBD5E1; vertical-align: top; color: #1B2B42; overflow-wrap: break-word; word-break: normal; }
+tbody tr:nth-child(even) td { background: #F6F8FB; }
+td code, th code { font-size: 7.5pt; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+td:first-child code { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+
+code { font-family: 'DocMono', Consolas, monospace; font-size: 8.4pt; background: #F1F5F9; color: #0B3B5A; padding: 0.25mm 1mm; border-radius: 1.2mm; }
+pre { background: #0B1F3A; color: #E7EEF8; padding: 3.2mm 4mm; border-radius: 2.2mm; margin: 2.5mm 0 4mm; font-family: 'DocMono', Consolas, monospace; font-size: 7.45pt; line-height: 1.41; white-space: pre-wrap; break-inside: avoid; overflow: hidden; }
+pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+
+blockquote { margin: 3mm 0 4mm; padding: 2.6mm 3.6mm 2.6mm 4.2mm; background: #FDF3E2; border-left: 2.2mm solid #A9640B; border-radius: 0 2mm 2mm 0; font-size: 9.1pt; color: #3A2B17; break-inside: avoid; }
+blockquote p { margin-bottom: 1.4mm; }
+blockquote p:last-child { margin-bottom: 0; }
+
+figure.diagram { margin: 4mm 0 5mm; padding: 0; max-width: 100%; break-inside: avoid; page-break-inside: avoid; }
+figure.diagram svg { display: block; width: 100%; max-width: 100%; height: auto; border: 0.5pt solid #D8E1EC; border-radius: 2.4mm; }
+figcaption { font-family: 'DocSans', sans-serif; font-size: 8.4pt; color: #586A82; margin-top: 2.2mm; line-height: 1.35; }
+figcaption::before { content: 'DIAGRAM  '; color: #0B7A83; font-weight: 700; letter-spacing: .08em; font-size: 7.2pt; }
+
+section.toc { margin: 5mm 0 0; padding-top: 4mm; border-top: 0.7pt solid #CBD5E1; }
+section.toc h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: .08em; color: #0B7A83; border-bottom: none; padding: 0; margin: 0 0 2.5mm; break-before: avoid; }
+section.toc nav { font-family: 'DocSans', sans-serif; }
+.toc-row { display: flex; align-items: baseline; color: #17263C; margin: 0 0 1.1mm; line-height: 1.3; break-inside: avoid; }
+.toc-row.lvl1 { font-size: 9.3pt; font-weight: 520; color: #0B1F3A; }
+.toc-text { flex: 0 1 auto; padding-right: 2mm; }
+.toc-fill { flex: 1 1 auto; border-bottom: 0.7pt dotted #9AAABD; transform: translateY(-0.9mm); min-width: 5mm; }
+.toc-page { flex: 0 0 auto; padding-left: 2mm; font-variant-numeric: tabular-nums; color: #0B1F3A; font-weight: 600; }
+</style></head><body><main class="doc">
+<h1 id="doc-title" class="doc-title">Hello World tutorial: build, test, approve, deploy</h1>
+<p>This guide shows you how to use Maigha AI Agent Factory (MAF) to build a small web application from scratch. The application shows the text <strong>Hello Maigha AI Factory</strong>.</p>
+<p>You will use the factory to:</p>
+<ol>
+<li>create a project;</li>
+<li>submit a requirement in plain English;</li>
+<li>run the workflow: design, code, test, Docker build and container check;</li>
+<li>review the results and approve the release;</li>
+<li>deploy the application to local staging and verify it.</li>
+</ol>
+<p>The guide uses Git Bash on Windows. Each step has a dashboard path and a <code>curl</code> command. Use one of them. The <code>curl</code> command is the fastest way to learn the full flow.</p>
+<section class="toc">
+<h2>Table of contents</h2>
+<nav>
+<a class="toc-row lvl1" href="#sec-1"><span class="toc-text">What you need</span><span class="toc-fill"></span><span class="toc-page">2</span></a>
+<a class="toc-row lvl1" href="#sec-2"><span class="toc-text">Step 1 — Get the code and build the API</span><span class="toc-fill"></span><span class="toc-page">3</span></a>
+<a class="toc-row lvl1" href="#sec-3"><span class="toc-text">Step 2 — Start the API</span><span class="toc-fill"></span><span class="toc-page">4</span></a>
+<a class="toc-row lvl1" href="#sec-4"><span class="toc-text">Step 3 — Start the dashboard (optional)</span><span class="toc-fill"></span><span class="toc-page">5</span></a>
+<a class="toc-row lvl1" href="#sec-5"><span class="toc-text">Step 4 — Create a project</span><span class="toc-fill"></span><span class="toc-page">6</span></a>
+<a class="toc-row lvl1" href="#sec-6"><span class="toc-text">Step 5 — Submit the requirement</span><span class="toc-fill"></span><span class="toc-page">7</span></a>
+<a class="toc-row lvl1" href="#sec-7"><span class="toc-text">Step 6 — Create the workflow</span><span class="toc-fill"></span><span class="toc-page">8</span></a>
+<a class="toc-row lvl1" href="#sec-8"><span class="toc-text">Step 7 — Execute the workflow</span><span class="toc-fill"></span><span class="toc-page">9</span></a>
+<a class="toc-row lvl1" href="#sec-9"><span class="toc-text">Step 8 — Review the results</span><span class="toc-fill"></span><span class="toc-page">11</span></a>
+<a class="toc-row lvl1" href="#sec-10"><span class="toc-text">Step 9 — Approve the release</span><span class="toc-fill"></span><span class="toc-page">12</span></a>
+<a class="toc-row lvl1" href="#sec-11"><span class="toc-text">Step 10 — Execute again to finish deployment</span><span class="toc-fill"></span><span class="toc-page">13</span></a>
+<a class="toc-row lvl1" href="#sec-12"><span class="toc-text">Step 11 — Deploy to local staging and verify</span><span class="toc-fill"></span><span class="toc-page">14</span></a>
+<a class="toc-row lvl1" href="#sec-13"><span class="toc-text">Step 12 — Optional: publish the code to GitHub</span><span class="toc-fill"></span><span class="toc-page">16</span></a>
+<a class="toc-row lvl1" href="#sec-14"><span class="toc-text">Step 13 — Stop and clean up</span><span class="toc-fill"></span><span class="toc-page">17</span></a>
+<a class="toc-row lvl1" href="#sec-15"><span class="toc-text">Common problems</span><span class="toc-fill"></span><span class="toc-page">18</span></a>
+</nav>
+</section>
+<h2 id="sec-1">What you need</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Check</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Node.js 22 or later</td>
+<td><code>node --version</code></td>
+<td>The factory needs Node.js 22 or later.</td>
+</tr>
+<tr>
+<td>npm</td>
+<td><code>npm --version</code></td>
+<td>Comes with Node.js.</td>
+</tr>
+<tr>
+<td>Git</td>
+<td><code>git --version</code></td>
+<td>The factory makes local Git commits in each task workspace.</td>
+</tr>
+<tr>
+<td>Docker Desktop with Compose</td>
+<td><code>docker version</code> and <code>docker compose version</code></td>
+<td>Docker Desktop must be open and running before you execute the workflow. The workflow builds and starts a container.</td>
+</tr>
+<tr>
+<td>Git Bash</td>
+<td><code>bash --version</code></td>
+<td>You can also use WSL. On Windows, <code>curl</code> in PowerShell is not the same tool, so use Git Bash for this guide.</td>
+</tr>
+<tr>
+<td>LLM provider (optional)</td>
+<td><code>curl http://127.0.0.1:3800/llm/status</code></td>
+<td>The default is <code>mock</code>. It works offline and builds a fixed Hello World application. No API key is needed. For a real model, set <code>LLM_PROVIDER=openai-compatible</code> and <code>LLM_API_KEY</code> in the shell before you start the API.</td>
+</tr>
+</tbody></table>
+<p>Start Docker Desktop and wait until it says it is running. The workflow fails at the Docker build step when Docker is not running.</p>
+<p>The factory reads settings from environment variables in the shell. It does not read a <code>.env</code> file by itself. The default settings work for this guide.</p>
+<h2 id="sec-2">Step 1 — Get the code and build the API</h2>
+<p>Open Git Bash in the folder where you keep your code:</p>
+<pre><code class="language-bash">git clone https://github.com/MaighaInc/MaighaAgentFactory.git
+cd MaighaAgentFactory
+npm install
+npm run build
+</code></pre>
+<p><code>npm run build</code> compiles the TypeScript source into the <code>dist</code> folder. If you make source changes later, run this command again.</p>
+<h2 id="sec-3">Step 2 — Start the API</h2>
+<p>In the same terminal, start the API:</p>
+<pre><code class="language-bash">npm start
+</code></pre>
+<p>Keep this terminal open. The API listens on <code>http://127.0.0.1:3800</code>. It prints a JSON log line that says <code>factory foundation ready</code>.</p>
+<p>Open a second Git Bash terminal. Check that the API is healthy:</p>
+<pre><code class="language-bash">curl http://127.0.0.1:3800/health
+</code></pre>
+<p>The response contains <code>&quot;status&quot;:&quot;ok&quot;</code>. You can also read the limits and provider state:</p>
+<pre><code class="language-bash">curl http://127.0.0.1:3800/settings
+curl http://127.0.0.1:3800/llm/status
+</code></pre>
+<h2 id="sec-4">Step 3 — Start the dashboard (optional)</h2>
+<p>The dashboard gives you the same steps as buttons. In the second terminal, start it:</p>
+<pre><code class="language-bash">npm run dev:dashboard
+</code></pre>
+<p>Open <code>http://127.0.0.1:3801</code> in your browser. The dashboard calls the API on port 3800. Start the API first.</p>
+<p>Use these dashboard pages in the following steps: <strong>Projects</strong>, <strong>Workflows</strong>, <strong>QA</strong>, <strong>Docker</strong>, <strong>Deployments</strong>.</p>
+<h2 id="sec-5">Step 4 — Create a project</h2>
+<p>A project holds your tasks. Send a project name and a short description:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;name&quot;:&quot;Hello Factory&quot;,&quot;description&quot;:&quot;Build a Hello World web application.&quot;}&#39;
+</code></pre>
+<p>The response has status <code>201</code> and looks like this:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;0efe4edc-bf95-4ee6-9835-c5a6ea6e8ce9&quot;,
+  &quot;name&quot;: &quot;Hello Factory&quot;,
+  &quot;description&quot;: &quot;Build a Hello World web application.&quot;,
+  &quot;status&quot;: &quot;draft&quot;
+}
+</code></pre>
+<p>Copy the <code>id</code> value. This guide calls it <code>PROJECT_ID</code>. In Git Bash you can save it in a variable so you do not need to copy it:</p>
+<pre><code class="language-bash">PROJECT_ID=&quot;paste-your-project-id-here&quot;
+</code></pre>
+<p>Dashboard: open <strong>Projects</strong>, enter the name and description, then create the project.</p>
+<h2 id="sec-6">Step 5 — Submit the requirement</h2>
+<p>A requirement is a sentence in plain English. When you submit it, the factory creates a task and runs the Architect Agent at once.</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects/$PROJECT_ID/requirements \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;requirement&quot;:&quot;Build a Hello World web application displaying Hello Maigha AI Factory.&quot;}&#39;
+</code></pre>
+<p>The response has status <code>201</code> and contains <code>project</code>, <code>task</code> and <code>run</code>. The Architect Agent writes three files to the task workspace:</p>
+<ul>
+<li><code>requirements.md</code></li>
+<li><code>architecture.md</code></li>
+<li><code>acceptance-criteria.md</code></li>
+</ul>
+<p>Copy <code>task.id</code> from the response. This guide calls it <code>TASK_ID</code>:</p>
+<pre><code class="language-bash">TASK_ID=&quot;paste-your-task-id-here&quot;
+</code></pre>
+<p>Read the stored architecture later with:</p>
+<pre><code class="language-bash">curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/architect
+</code></pre>
+<p>Dashboard: open <strong>Projects</strong>, open the project, then create a task or submit the requirement.</p>
+<h2 id="sec-7">Step 6 — Create the workflow</h2>
+<p>The workflow is the state machine for the task. A task has at most one workflow. A new workflow starts in <code>TASK_CREATED</code>.</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/workflow
+</code></pre>
+<p>The response has status <code>201</code> (or <code>200</code> if the workflow already exists). Copy the <code>id</code> value:</p>
+<pre><code class="language-bash">WORKFLOW_ID=&quot;paste-your-workflow-id-here&quot;
+</code></pre>
+<p>The workflow has nine states:</p>
+<pre><code class="language-text">TASK_CREATED -&gt; ARCHITECTURE -&gt; DEVELOPMENT -&gt; TESTING -&gt; DOCKER_BUILD
+-&gt; CONTAINER_TEST -&gt; HUMAN_APPROVAL -&gt; DEPLOYMENT -&gt; COMPLETED
+</code></pre>
+<p>Dashboard: open <strong>Workflows</strong>, select the project task, then create the workflow.</p>
+<h2 id="sec-8">Step 7 — Execute the workflow</h2>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img">
+    <defs>
+      <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+        <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0B1F3A" flood-opacity="0.10"/>
+      </filter>
+      <linearGradient id="titlebar" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#0B1F3A"/><stop offset="1" stop-color="#15365E"/>
+      </linearGradient>
+      <marker id="arw-navy" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0B1F3A"/></marker><marker id="arw-blue" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F5FAD"/></marker><marker id="arw-teal" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0B7A83"/></marker><marker id="arw-amber" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#A9640B"/></marker><marker id="arw-red" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B42318"/></marker><marker id="arw-green" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1D6F45"/></marker><marker id="arw-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#586A82"/></marker><marker id="arw-purple" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5B3FA3"/></marker><marker id="arw-white" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FFFFFF"/></marker>
+    </defs>
+    <rect x="0" y="0" width="1280" height="800" fill="#FFFFFF"/><rect x="0" y="0" width="1280" height="8" fill="url(#titlebar)"/><text x="48" y="41" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0B7A83" text-anchor="start" letter-spacing="1.8">FIGURE 28 · TUTORIAL FULL FLOW</text><text x="48" y="76" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" fill="#0B1F3A" text-anchor="start" letter-spacing="-0.4">From clone to a verified local staging site</text><text x="48" y="100" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#586A82" text-anchor="start">Follow Steps 1 to 11 in order. The workflow stops at the approval gate after the first execute call.</text><rect x="44" y="125" width="1192" height="185" rx="18" fill="#F7F9FC" stroke="#CBD5E1" stroke-width="1.4"/><text x="80" y="149" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#586A82" text-anchor="start" letter-spacing="1.25">SET UP AND START THE WORKFLOW · STEPS 1–6</text><rect x="66" y="170" width="272" height="116" rx="12" fill="#EAF2FB" stroke="#1F5FAD" stroke-width="1.4"/><rect x="66" y="170" width="5" height="116" rx="2.5" fill="#1F5FAD"/><text x="84" y="197" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="650" fill="#17263C" text-anchor="start">Steps 1–2 · Set up</text><text x="84" y="216" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Clone, install, build.</text><text x="84" y="233" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Start API on :3800.</text><text x="84" y="250" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Dashboard (optional) :3801.</text><rect x="358" y="170" width="272" height="116" rx="12" fill="#EAF2FB" stroke="#1F5FAD" stroke-width="1.4"/><rect x="358" y="170" width="5" height="116" rx="2.5" fill="#1F5FAD"/><text x="376" y="197" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="650" fill="#17263C" text-anchor="start">Step 4 · Create project</text><text x="376" y="216" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">POST /projects</text><text x="376" y="233" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Copy PROJECT_ID.</text><rect x="650" y="170" width="272" height="116" rx="12" fill="#EAF2FB" stroke="#1F5FAD" stroke-width="1.4"/><rect x="650" y="170" width="5" height="116" rx="2.5" fill="#1F5FAD"/><text x="668" y="197" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="650" fill="#17263C" text-anchor="start">Step 5 · Requirement</text><text x="668" y="216" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">POST .../requirements</text><text x="668" y="233" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Architect writes the design</text><text x="668" y="250" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">and acceptance criteria.</text><rect x="942" y="170" width="272" height="116" rx="12" fill="#EAF2FB" stroke="#1F5FAD" stroke-width="1.4"/><rect x="942" y="170" width="5" height="116" rx="2.5" fill="#1F5FAD"/><text x="960" y="197" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="650" fill="#17263C" text-anchor="start">Step 6 · Create workflow</text><text x="960" y="216" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">POST .../workflow</text><text x="960" y="233" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">New state: TASK_CREATED.</text><line x1="338" y1="228" x2="358" y2="228" stroke="#1F5FAD" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-blue)"/><line x1="630" y1="228" x2="650" y2="228" stroke="#1F5FAD" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-blue)"/><line x1="922" y1="228" x2="942" y2="228" stroke="#1F5FAD" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-blue)"/><rect x="44" y="335" width="1192" height="240" rx="18" fill="#F7F9FC" stroke="#CBD5E1" stroke-width="1.4"/><text x="80" y="359" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#586A82" text-anchor="start" letter-spacing="1.25">STEP 7 · EXECUTE THE WORKFLOW · NINE STATES IN ORDER</text><rect x="71" y="382" width="113" height="64" rx="8" fill="#EAF2FB" stroke="#1F5FAD" stroke-width="1.4"/><rect x="71" y="382" width="5" height="64" rx="2.5" fill="#1F5FAD"/><text x="127.5" y="419" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.1" font-weight="650" fill="#17263C" text-anchor="middle">TASK_CREATED</text><line x1="186" y1="414" x2="197" y2="414" stroke="#586A82" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arw-muted)"/><rect x="199" y="382" width="113" height="64" rx="8" fill="#EAF2FB" stroke="#1F5FAD" stroke-width="1.4"/><rect x="199" y="382" width="5" height="64" rx="2.5" fill="#1F5FAD"/><text x="255.5" y="419" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.1" font-weight="650" fill="#17263C" text-anchor="middle">ARCHITECTURE</text><line x1="314" y1="414" x2="325" y2="414" stroke="#586A82" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arw-muted)"/><rect x="327" y="382" width="113" height="64" rx="8" fill="#EAF2FB" stroke="#1F5FAD" stroke-width="1.4"/><rect x="327" y="382" width="5" height="64" rx="2.5" fill="#1F5FAD"/><text x="383.5" y="419" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.1" font-weight="650" fill="#17263C" text-anchor="middle">DEVELOPMENT</text><line x1="442" y1="414" x2="453" y2="414" stroke="#586A82" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arw-muted)"/><rect x="455" y="382" width="113" height="64" rx="8" fill="#EAF2FB" stroke="#1F5FAD" stroke-width="1.4"/><rect x="455" y="382" width="5" height="64" rx="2.5" fill="#1F5FAD"/><text x="511.5" y="419" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.1" font-weight="650" fill="#17263C" text-anchor="middle">TESTING</text><line x1="570" y1="414" x2="581" y2="414" stroke="#586A82" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arw-muted)"/><rect x="583" y="382" width="113" height="64" rx="8" fill="#E6F4F3" stroke="#0B7A83" stroke-width="1.4"/><rect x="583" y="382" width="5" height="64" rx="2.5" fill="#0B7A83"/><text x="639.5" y="419" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.1" font-weight="650" fill="#17263C" text-anchor="middle">DOCKER_BUILD</text><line x1="698" y1="414" x2="709" y2="414" stroke="#586A82" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arw-muted)"/><rect x="711" y="382" width="113" height="64" rx="8" fill="#E6F4F3" stroke="#0B7A83" stroke-width="1.4"/><rect x="711" y="382" width="5" height="64" rx="2.5" fill="#0B7A83"/><text x="767.5" y="419" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.1" font-weight="650" fill="#17263C" text-anchor="middle">CONTAINER_TEST</text><line x1="826" y1="414" x2="837" y2="414" stroke="#586A82" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arw-muted)"/><rect x="839" y="382" width="113" height="64" rx="8" fill="#FDF3E2" stroke="#A9640B" stroke-width="1.4"/><rect x="839" y="382" width="5" height="64" rx="2.5" fill="#A9640B"/><text x="895.5" y="419" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.1" font-weight="650" fill="#17263C" text-anchor="middle">HUMAN_APPROVAL</text><line x1="954" y1="414" x2="965" y2="414" stroke="#586A82" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arw-muted)"/><rect x="967" y="382" width="113" height="64" rx="8" fill="#E9F5EE" stroke="#1D6F45" stroke-width="1.4"/><rect x="967" y="382" width="5" height="64" rx="2.5" fill="#1D6F45"/><text x="1023.5" y="419" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.1" font-weight="650" fill="#17263C" text-anchor="middle">DEPLOYMENT</text><line x1="1082" y1="414" x2="1093" y2="414" stroke="#586A82" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arw-muted)"/><rect x="1095" y="382" width="113" height="64" rx="8" fill="#E9F5EE" stroke="#1D6F45" stroke-width="1.4"/><rect x="1095" y="382" width="5" height="64" rx="2.5" fill="#1D6F45"/><text x="1151.5" y="419" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.1" font-weight="650" fill="#17263C" text-anchor="middle">COMPLETED</text><rect x="802.7" y="457.0" width="185.6" height="22" rx="11.0" fill="#FDF3E2" stroke="#A9640B" stroke-width="1" opacity="0.97"/><text x="895.5" y="471.5" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="600" fill="#A9640B" text-anchor="middle">Steps 8–9 · review and approve</text><rect x="1078.3" y="457.0" width="146.5" height="22" rx="11.0" fill="#E9F5EE" stroke="#1D6F45" stroke-width="1" opacity="0.97"/><text x="1151.5" y="471.5" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="600" fill="#1D6F45" text-anchor="middle">Step 10 · execute again</text><rect x="66" y="500" width="1148" height="54" rx="12" fill="#FDF3E2" stroke="#A9640B" stroke-width="1.4"/><rect x="66" y="500" width="5" height="54" rx="2.5" fill="#A9640B"/><text x="85" y="527" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12.6" font-weight="650" fill="#17263C" text-anchor="start">First execute call</text><text x="85" y="540" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Returns HTTP 200 with status waiting_for_approval. The workflow waits at HUMAN_APPROVAL until you approve or reject.</text><rect x="44" y="595" width="1192" height="170" rx="18" fill="#F7F9FC" stroke="#CBD5E1" stroke-width="1.4"/><text x="80" y="619" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#586A82" text-anchor="start" letter-spacing="1.25">STEP 11 · DEPLOY TO LOCAL STAGING AND VERIFY</text><rect x="66" y="645" width="370" height="100" rx="12" fill="#E6F4F3" stroke="#0B7A83" stroke-width="1.4"/><rect x="66" y="645" width="5" height="100" rx="2.5" fill="#0B7A83"/><text x="84" y="672" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.6" font-weight="650" fill="#17263C" text-anchor="start">Deploy staging</text><text x="84" y="691" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">POST .../deploy/staging</text><text x="84" y="709" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Starts the staging container.</text><rect x="470" y="645" width="370" height="100" rx="12" fill="#E9F5EE" stroke="#1D6F45" stroke-width="1.4"/><rect x="470" y="645" width="5" height="100" rx="2.5" fill="#1D6F45"/><text x="488" y="672" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.6" font-weight="650" fill="#17263C" text-anchor="start">Verify</text><text x="488" y="691" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">POST .../deploy/staging/verify</text><text x="488" y="709" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">HTTP 200 · healthy · greeting found.</text><rect x="874" y="645" width="370" height="100" rx="12" fill="#FDF3E2" stroke="#A9640B" stroke-width="1.4"/><rect x="874" y="645" width="5" height="100" rx="2.5" fill="#A9640B"/><text x="892" y="672" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.6" font-weight="650" fill="#17263C" text-anchor="start">Open the application</text><text x="892" y="691" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">http://127.0.0.1:3804</text><text x="892" y="709" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Shows: Hello Maigha AI Factory</text><line x1="438" y1="695" x2="468" y2="695" stroke="#1D6F45" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-green)"/><line x1="842" y1="695" x2="872" y2="695" stroke="#1D6F45" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-green)"/><text x="48" y="780" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.2" font-weight="500" fill="#7A889C" text-anchor="start">The mock LLM provider runs offline and always builds the same Hello World application.</text></svg><figcaption>Figure 28. The full tutorial path from clone to a verified local staging site.</figcaption></figure>
+<p>Start the workflow:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/workflows/$WORKFLOW_ID/execute
+</code></pre>
+<p>The request stays open while the stages run. The workflow does these steps in order:</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ARCHITECTURE</code></td>
+<td>The Architect Agent creates the design and acceptance criteria.</td>
+</tr>
+<tr>
+<td><code>DEVELOPMENT</code></td>
+<td>The Developer Agent writes <code>package.json</code>, <code>server.js</code> and <code>README.md</code> into the task workspace. MAF commits them on branch <code>feature/generated-application</code>.</td>
+</tr>
+<tr>
+<td><code>TESTING</code></td>
+<td>The QA Agent creates a test plan, runs the generated application on a local port, records the results and runs repair cycles if a test fails.</td>
+</tr>
+<tr>
+<td><code>DOCKER_BUILD</code></td>
+<td>The DevOps Agent writes <code>Dockerfile</code>, <code>.dockerignore</code> and <code>docker-compose.yml</code>. MAF builds the image <code>maigha-factory-&lt;taskId&gt;:latest</code> and writes <code>docker-build-report.json</code>.</td>
+</tr>
+<tr>
+<td><code>CONTAINER_TEST</code></td>
+<td>MAF starts the application with Docker Compose, checks that it returns <strong>Hello Maigha AI Factory</strong>, and captures the container logs.</td>
+</tr>
+<tr>
+<td><code>HUMAN_APPROVAL</code></td>
+<td>Execution stops and waits for your decision.</td>
+</tr>
+</tbody></table>
+<p>A successful first run returns status <code>200</code> with <code>status</code> equal to <code>waiting_for_approval</code>. The workflow state is <code>HUMAN_APPROVAL</code> and the approval status is <code>pending</code>. The response also has a <code>steps</code> list that shows what ran.</p>
+<p>If the response is <code>502</code>, the response has <code>status: &quot;failed&quot;</code> and an <code>error</code> message. The workflow stays at the failed stage. Correct the cause, then call execute again. For example, start Docker Desktop when <code>DOCKER_BUILD</code> failed.</p>
+<blockquote>
+<p>The mock LLM provider runs offline and always produces the same Hello World application. With a real model, stay at <code>HUMAN_APPROVAL</code> and check the generated code and test results more closely.</p>
+</blockquote>
+<h2 id="sec-9">Step 8 — Review the results</h2>
+<p>Do not approve before you look at the evidence. The files are stored under <code>data/workspaces/&lt;PROJECT_ID&gt;/&lt;TASK_ID&gt;</code>.</p>
+<p>List the workspace files through the API:</p>
+<pre><code class="language-bash">curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/workspace
+</code></pre>
+<p>The workspace contains the source files (<code>package.json</code>, <code>server.js</code>) and these evidence files:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>test-plan.md</code>, <code>test-plan.json</code></td>
+<td>Test cases from the QA Agent.</td>
+</tr>
+<tr>
+<td><code>test-results.md</code>, <code>test-results.json</code></td>
+<td>Result of each test case. For the mock provider, both cases pass.</td>
+</tr>
+<tr>
+<td><code>failure-report.md</code>, <code>defect-report.md</code></td>
+<td>Defects found, or a statement that no defects were found.</td>
+</tr>
+<tr>
+<td><code>docker-build-report.json</code></td>
+<td>Image tag, image id and build result.</td>
+</tr>
+<tr>
+<td><code>deployment-report.md</code></td>
+<td>Deployment report (written after deployment).</td>
+</tr>
+<tr>
+<td><code>architecture.md</code>, <code>acceptance-criteria.md</code></td>
+<td>Design records from the Architect Agent.</td>
+</tr>
+</tbody></table>
+<p>Read the workflow record, history and approval state:</p>
+<pre><code class="language-bash">curl http://127.0.0.1:3800/workflows/$WORKFLOW_ID
+curl http://127.0.0.1:3800/workflows/$WORKFLOW_ID/history
+curl http://127.0.0.1:3800/workflows/$WORKFLOW_ID/approval
+</code></pre>
+<p>Read the container health and logs from the container test stage. Each call returns the stored agent runs for that step:</p>
+<pre><code class="language-bash">curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/docker/health
+curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/docker/logs
+</code></pre>
+<p>To see the application before you approve, open <code>http://127.0.0.1:3802</code> in your browser. The container test starts the application with Docker Compose in a container named <code>maigha-compose-&lt;taskId&gt;</code>. It uses port 3802 when the port is free; otherwise MAF picks a free loopback port. Read the <code>hostPort</code> value from the compose start record to find the port:</p>
+<pre><code class="language-bash">curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/docker/compose/start
+</code></pre>
+<p>Dashboard: open <strong>Workflows</strong> to see the state, steps, history and approval panel. Open <strong>QA</strong>, <strong>Docker</strong> and <strong>Deployments</strong> to see the test and container details.</p>
+<h2 id="sec-10">Step 9 — Approve the release</h2>
+<p>When the design, tests and container health satisfy you, record your approval:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/workflows/$WORKFLOW_ID/approve
+</code></pre>
+<p>Approval is accepted only while the workflow is at <code>HUMAN_APPROVAL</code>. If you are not satisfied, record a rejection instead:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/workflows/$WORKFLOW_ID/reject
+</code></pre>
+<p>A rejection keeps the workflow at the gate and blocks deployment. You can approve later while the workflow is still at <code>HUMAN_APPROVAL</code>.</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img">
+    <defs>
+      <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+        <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0B1F3A" flood-opacity="0.10"/>
+      </filter>
+      <linearGradient id="titlebar" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#0B1F3A"/><stop offset="1" stop-color="#15365E"/>
+      </linearGradient>
+      <marker id="arw-navy" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0B1F3A"/></marker><marker id="arw-blue" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F5FAD"/></marker><marker id="arw-teal" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0B7A83"/></marker><marker id="arw-amber" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#A9640B"/></marker><marker id="arw-red" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B42318"/></marker><marker id="arw-green" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1D6F45"/></marker><marker id="arw-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#586A82"/></marker><marker id="arw-purple" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5B3FA3"/></marker><marker id="arw-white" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FFFFFF"/></marker>
+    </defs>
+    <rect x="0" y="0" width="1280" height="640" fill="#FFFFFF"/><rect x="0" y="0" width="1280" height="8" fill="url(#titlebar)"/><text x="48" y="41" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0B7A83" text-anchor="start" letter-spacing="1.8">FIGURE 29 · TUTORIAL APPROVAL GATE</text><text x="48" y="76" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" fill="#0B1F3A" text-anchor="start" letter-spacing="-0.4">Approve, reject, or do nothing at the gate</text><text x="48" y="100" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#586A82" text-anchor="start">The first execute call stops at HUMAN_APPROVAL. Your decision controls the next execute call.</text><rect x="44" y="128" width="1192" height="60" rx="12" fill="#EAF2FB" stroke="#CBD5E1" stroke-width="1.4"/><rect x="44" y="128" width="5" height="60" rx="2.5" fill="#1F5FAD"/><text x="65" y="155" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="650" fill="#17263C" text-anchor="start">The approval gate is a hard stop</text><text x="65" y="170" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.3" font-weight="400" fill="#586A82" text-anchor="start">Deployment needs a stored approval. The workflow stays at HUMAN_APPROVAL until you decide.</text><rect x="66" y="224" width="250" height="104" rx="12" fill="#EAF2FB" stroke="#1F5FAD" stroke-width="1.4"/><rect x="66" y="224" width="5" height="104" rx="2.5" fill="#1F5FAD"/><text x="84" y="251" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.8" font-weight="650" fill="#17263C" text-anchor="start">Execute #1</text><text x="84" y="268" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Step 7</text><text x="84" y="285" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">POST .../execute</text><text x="84" y="302" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Runs through CONTAINER_TEST.</text><rect x="350" y="224" width="270" height="104" rx="12" fill="#E6F4F3" stroke="#0B7A83" stroke-width="1.4"/><rect x="350" y="224" width="5" height="104" rx="2.5" fill="#0B7A83"/><text x="368" y="251" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.8" font-weight="650" fill="#17263C" text-anchor="start">Stages 1–5</text><text x="368" y="268" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">ARCHITECTURE → CONTAINER_TEST</text><text x="368" y="285" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">Saves runs, reports and image.</text><rect x="660" y="212" width="290" height="128" rx="12" fill="#FDF3E2" stroke="#A9640B" stroke-width="2.0"/><rect x="660" y="212" width="5" height="128" rx="2.5" fill="#A9640B"/><text x="679" y="241" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15.5" font-weight="650" fill="#17263C" text-anchor="start">HUMAN_APPROVAL</text><text x="679" y="259" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.4" font-weight="400" fill="#586A82" text-anchor="start">Step 8 · review the evidence</text><text x="679" y="278" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.4" font-weight="400" fill="#586A82" text-anchor="start">approvalStatus = pending</text><text x="679" y="297" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.4" font-weight="400" fill="#586A82" text-anchor="start">HTTP 200 · waiting_for_approval</text><line x1="316" y1="276" x2="350" y2="276" stroke="#1F5FAD" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-blue)"/><line x1="620" y1="276" x2="660" y2="276" stroke="#A9640B" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-amber)"/><path d="M 805 340 V 372" fill="none" stroke="#586A82" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M 246 372 H 1018" fill="none" stroke="#586A82" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M 246 372 V 396" fill="none" stroke="#1D6F45" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arw-green)"/><rect x="64" y="398" width="356" height="168" rx="12" fill="#E9F5EE" stroke="#1D6F45" stroke-width="1.4"/><rect x="64" y="398" width="5" height="168" rx="2.5" fill="#1D6F45"/><text x="83" y="426" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14.0" font-weight="650" fill="#17263C" text-anchor="start">Approve · Steps 9–10</text><text x="83" y="444" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">POST .../approve</text><text x="83" y="464" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">approvalStatus = approved</text><text x="83" y="484" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">Then execute again → COMPLETED.</text><text x="83" y="504" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">Staging deploy is now allowed.</text><path d="M 630 372 V 396" fill="none" stroke="#B42318" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arw-red)"/><rect x="452" y="398" width="356" height="168" rx="12" fill="#FDECEA" stroke="#B42318" stroke-width="1.4"/><rect x="452" y="398" width="5" height="168" rx="2.5" fill="#B42318"/><text x="471" y="426" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14.0" font-weight="650" fill="#17263C" text-anchor="start">Reject · Step 9</text><text x="471" y="444" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">POST .../reject</text><text x="471" y="464" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">approvalStatus = rejected</text><text x="471" y="484" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">Workflow stays at the gate.</text><text x="471" y="504" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">Deploy is blocked. Approve later.</text><path d="M 1018 372 V 396" fill="none" stroke="#A9640B" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arw-amber)"/><rect x="840" y="398" width="356" height="168" rx="12" fill="#F1F4F8" stroke="#586A82" stroke-width="1.4"/><rect x="840" y="398" width="5" height="168" rx="2.5" fill="#586A82"/><text x="859" y="426" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14.0" font-weight="650" fill="#17263C" text-anchor="start">No decision yet</text><text x="859" y="444" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">POST .../deploy/staging → 409</text><text x="859" y="464" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">error: approval_required</text><text x="859" y="484" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">Approve or reject outside the gate</text><text x="859" y="504" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.3" font-weight="400" fill="#586A82" text-anchor="start">→ 409 approval_not_pending.</text><text x="48" y="620" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.2" font-weight="500" fill="#7A889C" text-anchor="start">approve and reject are accepted only while the workflow state is HUMAN_APPROVAL.</text></svg><figcaption>Figure 29. The approval gate: approve, reject, or no decision.</figcaption></figure>
+<p>Dashboard: open <strong>Workflows</strong>, then use <strong>Approve</strong> or <strong>Reject</strong>.</p>
+<h2 id="sec-11">Step 10 — Execute again to finish deployment</h2>
+<p>Call execute a second time. The workflow uses the stored approval and continues:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/workflows/$WORKFLOW_ID/execute
+</code></pre>
+<p>The workflow moves through <code>DEPLOYMENT</code>, writes <code>deployment-report.md</code> into the workspace, and ends in <code>COMPLETED</code>. The response has status <code>200</code> with <code>status: &quot;completed&quot;</code>.</p>
+<p>Check the final state:</p>
+<pre><code class="language-bash">curl http://127.0.0.1:3800/workflows/$WORKFLOW_ID
+</code></pre>
+<p>The <code>state</code> is <code>COMPLETED</code>. The <code>deployment-report.md</code> file is in the task workspace.</p>
+<p>The deployment stage writes the report only. It does not start the staging container. Do that in the next step.</p>
+<h2 id="sec-12">Step 11 — Deploy to local staging and verify</h2>
+<p>Staging deployment needs two things: an approved workflow and a built image. Both exist after Step 10. Start the staging container:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/deploy/staging
+</code></pre>
+<p>MAF starts a container named <code>maigha-factory-staging-&lt;taskId&gt;</code> and publishes it on <code>127.0.0.1</code> at port 3804 by default. Set <code>STAGING_APP_PORT</code> in the shell before you start the API to use another port. The call writes <code>deployment-report.md</code> into the workspace.</p>
+<p>Verify the deployment:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/deploy/staging/verify
+</code></pre>
+<p>A healthy result has status <code>200</code> and shows that the container is running and serves <strong>Hello Maigha AI Factory</strong>. Now open the application in your browser:</p>
+<pre><code class="language-text">http://127.0.0.1:3804
+</code></pre>
+<p>You should see the text <strong>Hello Maigha AI Factory</strong>.</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" width="1280" height="580" viewBox="0 0 1280 580" role="img">
+    <defs>
+      <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+        <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0B1F3A" flood-opacity="0.10"/>
+      </filter>
+      <linearGradient id="titlebar" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#0B1F3A"/><stop offset="1" stop-color="#15365E"/>
+      </linearGradient>
+      <marker id="arw-navy" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0B1F3A"/></marker><marker id="arw-blue" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F5FAD"/></marker><marker id="arw-teal" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0B7A83"/></marker><marker id="arw-amber" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#A9640B"/></marker><marker id="arw-red" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B42318"/></marker><marker id="arw-green" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1D6F45"/></marker><marker id="arw-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#586A82"/></marker><marker id="arw-purple" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5B3FA3"/></marker><marker id="arw-white" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FFFFFF"/></marker>
+    </defs>
+    <rect x="0" y="0" width="1280" height="580" fill="#FFFFFF"/><rect x="0" y="0" width="1280" height="8" fill="url(#titlebar)"/><text x="48" y="41" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0B7A83" text-anchor="start" letter-spacing="1.8">FIGURE 30 · TUTORIAL STAGING DEPLOY</text><text x="48" y="76" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" fill="#0B1F3A" text-anchor="start" letter-spacing="-0.4">From completed workflow to a verified local staging site</text><text x="48" y="100" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#586A82" text-anchor="start">Staging deploy starts a container from the built image. Verify checks the running application over loopback.</text><rect x="44" y="128" width="1192" height="66" rx="12" fill="#E6F4F3" stroke="#0B7A83" stroke-width="1.4"/><rect x="44" y="128" width="5" height="66" rx="2.5" fill="#0B7A83"/><text x="65" y="155" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14.2" font-weight="650" fill="#17263C" text-anchor="start">Before you deploy: an approved workflow and a built image</text><text x="65" y="171" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.0" font-weight="400" fill="#586A82" text-anchor="start">Both exist after Step 10. The image tag is maigha-factory-&lt;taskId&gt;:latest.</text><rect x="70" y="232" width="212" height="150" rx="12" fill="#E9F5EE" stroke="#1D6F45" stroke-width="1.4"/><rect x="70" y="232" width="5" height="150" rx="2.5" fill="#1D6F45"/><text x="86" y="259" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12.4" font-weight="650" fill="#17263C" text-anchor="start">1 · Workflow COMPLETED</text><text x="86" y="276" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">After approve and second execute.</text><text x="86" y="294" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">deployment-report.md written.</text><rect x="302" y="232" width="212" height="150" rx="12" fill="#E6F4F3" stroke="#0B7A83" stroke-width="1.4"/><rect x="302" y="232" width="5" height="150" rx="2.5" fill="#0B7A83"/><text x="318" y="259" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12.4" font-weight="650" fill="#17263C" text-anchor="start">2 · Deploy staging</text><text x="318" y="276" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">POST .../deploy/staging</text><text x="318" y="294" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">Checks approval and image.</text><rect x="534" y="232" width="212" height="150" rx="12" fill="#EAF2FB" stroke="#1F5FAD" stroke-width="1.4"/><rect x="534" y="232" width="5" height="150" rx="2.5" fill="#1F5FAD"/><text x="550" y="259" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12.4" font-weight="650" fill="#17263C" text-anchor="start">3 · Staging container</text><text x="550" y="276" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">maigha-factory-staging-&lt;taskId&gt;</text><text x="550" y="294" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">127.0.0.1:3804 → container :3802</text><text x="550" y="312" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">256m memory · 0.5 CPU · 64 pids</text><rect x="766" y="232" width="212" height="150" rx="12" fill="#E6F4F3" stroke="#0B7A83" stroke-width="1.4"/><rect x="766" y="232" width="5" height="150" rx="2.5" fill="#0B7A83"/><text x="782" y="259" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12.4" font-weight="650" fill="#17263C" text-anchor="start">4 · Verify</text><text x="782" y="276" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">POST .../deploy/staging/verify</text><text x="782" y="294" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">HTTP 200 · healthy: true</text><text x="782" y="312" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">greetingFound: true</text><rect x="998" y="232" width="212" height="150" rx="12" fill="#FDF3E2" stroke="#A9640B" stroke-width="1.4"/><rect x="998" y="232" width="5" height="150" rx="2.5" fill="#A9640B"/><text x="1014" y="259" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12.4" font-weight="650" fill="#17263C" text-anchor="start">5 · Open browser</text><text x="1014" y="276" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">http://127.0.0.1:3804</text><text x="1014" y="294" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.8" font-weight="400" fill="#586A82" text-anchor="start">Hello Maigha AI Factory</text><line x1="284" y1="307" x2="300" y2="307" stroke="#1D6F45" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-green)"/><line x1="516" y1="307" x2="532" y2="307" stroke="#1D6F45" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-green)"/><line x1="748" y1="307" x2="764" y2="307" stroke="#1D6F45" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-green)"/><line x1="980" y1="307" x2="996" y2="307" stroke="#1D6F45" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arw-green)"/><rect x="70" y="418" width="548" height="112" rx="12" fill="#E9F5EE" stroke="#1D6F45" stroke-width="1.4"/><rect x="70" y="418" width="5" height="112" rx="2.5" fill="#1D6F45"/><text x="88" y="445" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="650" fill="#17263C" text-anchor="start">What verify checks</text><text x="88" y="462" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">• The staging container is running.</text><text x="88" y="481" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">• HTTP status is 200 and the body has the greeting.</text><text x="88" y="500" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">• deployment history records staging_deployed and deployment_verified.</text><rect x="642" y="418" width="568" height="112" rx="12" fill="#FDF3E2" stroke="#A9640B" stroke-width="1.4"/><rect x="642" y="418" width="5" height="112" rx="2.5" fill="#A9640B"/><text x="660" y="445" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13.4" font-weight="650" fill="#17263C" text-anchor="start">Local staging only</text><text x="660" y="462" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">• Loopback only. No user sign-in. No production deploy.</text><text x="660" y="481" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">• Stop it: docker rm -f maigha-factory-staging-$TASK_ID</text><text x="660" y="500" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#586A82" text-anchor="start">• Change the port: set STAGING_APP_PORT before API start.</text><text x="48" y="560" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.2" font-weight="500" fill="#7A889C" text-anchor="start">The factory has no production deployment, no user sign-in and no per-route access control.</text></svg><figcaption>Figure 30. Staging deploy, verify and browser check.</figcaption></figure>
+<p>Read the stored staging record and the deployment history:</p>
+<pre><code class="language-bash">curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/deploy/staging
+curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/deploy/history
+</code></pre>
+<p>Dashboard: open <strong>Deployments</strong>, select the project and task, then use the staging deploy and verify actions.</p>
+<blockquote>
+<p>Staging is local only. The factory has no production deployment, no user sign-in and no per-route access control. Keep the API and dashboard on loopback. See Section 8.9 of the <a href="architecture/MAF_Architecture_Design.pdf">Architecture Design Document</a> for the proposed sign-in design.</p>
+</blockquote>
+<h2 id="sec-13">Step 12 — Optional: publish the code to GitHub</h2>
+<p>The local workflow does not need GitHub. To publish the generated work, set <code>GITHUB_TOKEN</code> (or <code>GH_TOKEN</code>) in the shell before you start the API. The token needs access to the target repository.</p>
+<p>Create or link a repository for the project, then publish the task branch and open a pull request:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects/$PROJECT_ID/github \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;owner&quot;:&quot;MaighaInc&quot;,&quot;name&quot;:&quot;hello-factory&quot;}&#39;
+curl -X POST http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/github/branch
+curl -X POST http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/github/pull-request
+</code></pre>
+<p>The remote branch is <code>feature/&lt;taskId&gt;</code>. The local branch stays <code>feature/generated-application</code>.</p>
+<p>Dashboard: open <strong>GitHub</strong> to check the connection, link or create a repository, publish the branch and open the pull request.</p>
+<h2 id="sec-14">Step 13 — Stop and clean up</h2>
+<ol>
+<li><p>Stop the staging container and the test container when you are done:</p>
+<pre><code class="language-bash">docker rm -f maigha-factory-staging-$TASK_ID
+docker rm -f maigha-compose-$TASK_ID
+</code></pre>
+<p>The workflow container test uses the name <code>maigha-compose-&lt;taskId&gt;</code>. The name <code>maigha-factory-&lt;taskId&gt;</code> is used only when you start the container by hand with <code>POST /projects/PROJECT_ID/tasks/TASK_ID/docker/start</code>.</p>
+</li>
+<li><p>Stop the dashboard and the API with <code>Ctrl+C</code> in their terminals.</p>
+</li>
+<li><p>Keep <code>data/factory.sqlite</code> and <code>data/workspaces</code> if you want to keep your records. Delete the <code>data</code> folder to start again with an empty factory.</p>
+</li>
+</ol>
+<h2 id="sec-15">Common problems</h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Cause</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Execute returns <code>502</code> at <code>DOCKER_BUILD</code> with a Docker connection error</td>
+<td>Docker Desktop is not running.</td>
+<td>Start Docker Desktop, wait until it is ready, then call execute again. The workflow stays at <code>DOCKER_BUILD</code>.</td>
+</tr>
+<tr>
+<td><code>409 approval_required</code></td>
+<td>You called staging deploy or a later step before approval.</td>
+<td>Approve the workflow at <code>HUMAN_APPROVAL</code> first.</td>
+</tr>
+<tr>
+<td><code>409 approval_not_pending</code></td>
+<td>You sent approve or reject outside <code>HUMAN_APPROVAL</code>.</td>
+<td>Wait until the workflow reaches the gate.</td>
+</tr>
+<tr>
+<td><code>409 workflow_timed_out</code></td>
+<td>The current stage is older than <code>WORKFLOW_TIMEOUT_MS</code> (default 300000 ms).</td>
+<td>Call <code>POST /workflows/WORKFLOW_ID/recover</code>, then execute again.</td>
+</tr>
+<tr>
+<td><code>409 retry_limit_reached</code></td>
+<td>Four retry calls were made for one stage.</td>
+<td>Call <code>POST /workflows/WORKFLOW_ID/recover</code>, then execute again.</td>
+</tr>
+<tr>
+<td><code>409 dependency_not_met</code></td>
+<td>You tried to skip a workflow state.</td>
+<td>Advance only to the next state, or call execute.</td>
+</tr>
+<tr>
+<td><code>409 execution_in_progress</code></td>
+<td>The workflow is already running.</td>
+<td>Wait for the current call to finish.</td>
+</tr>
+<tr>
+<td><code>409 concurrency_limit_reached</code></td>
+<td>Too many workflows run at the same time (default limit 2).</td>
+<td>Wait for a slot, or raise <code>MAX_CONCURRENT_WORKFLOWS</code> and restart the API.</td>
+</tr>
+<tr>
+<td><code>llm_unavailable</code></td>
+<td><code>LLM_PROVIDER=openai-compatible</code> is set, but <code>LLM_API_KEY</code> is empty.</td>
+<td>Set <code>LLM_API_KEY</code> in the shell and restart the API.</td>
+</tr>
+<tr>
+<td>Port 3800, 3802 or 3804 is busy</td>
+<td>Another program uses the port.</td>
+<td>Stop that program, or set <code>API_PORT</code>, <code>GENERATED_APP_PORT</code> or <code>STAGING_APP_PORT</code> before you start the API.</td>
+</tr>
+<tr>
+<td>Container health fails</td>
+<td>The container did not start, or it did not return the greeting.</td>
+<td>Read the Docker health record, the container logs and the workspace files, then correct the cause and execute again.</td>
+</tr>
+</tbody></table>
+<p>For the full error list, see <a href="TROUBLESHOOTING.md">TROUBLESHOOTING.md</a>. For all API commands, see <a href="../README.md">README.md</a>. For the operator path and safety rules, see Appendix H of the <a href="architecture/MAF_Architecture_Design.pdf">Architecture Design Document</a>.</p>
+
+</main></body></html>
