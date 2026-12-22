@@ -67,6 +67,7 @@ export interface WorkflowRecord {
   stageStartedAt: string;
   timedOut: boolean;
   approvalStatus: WorkflowApprovalStatus;
+  submittedBy: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -81,8 +82,18 @@ interface WorkflowRow {
   stage_started_at: string | null;
   timed_out: number;
   approval_status: string | null;
+  submitted_by: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface WorkflowHistoryAudit {
+  actorSubject: string;
+  actorEmail: string;
+  actorRole: string;
+  requestId: string;
+  sourceIp: string;
+  reason: string;
 }
 
 export interface WorkflowHistoryRecord {
@@ -92,6 +103,12 @@ export interface WorkflowHistoryRecord {
   fromState: string;
   toState: string;
   detail: string;
+  actorSubject: string;
+  actorEmail: string;
+  actorRole: string;
+  requestId: string;
+  sourceIp: string;
+  reason: string;
   createdAt: string;
 }
 
@@ -102,6 +119,12 @@ interface WorkflowHistoryRow {
   from_state: string;
   to_state: string;
   detail: string;
+  actor_subject: string | null;
+  actor_email: string | null;
+  actor_role: string | null;
+  request_id: string | null;
+  source_ip: string | null;
+  reason: string | null;
   created_at: string;
 }
 
@@ -400,7 +423,7 @@ export interface ProjectStore {
   listAgentRuns(taskId: string): AgentRunRecord[];
   listAllAgentRuns(): AgentRunRecord[];
   getAgentRun(id: string): AgentRunRecord | undefined;
-  createWorkflow(projectId: string, taskId: string): { workflow: WorkflowRecord; created: boolean } | undefined;
+  createWorkflow(projectId: string, taskId: string, submittedBy?: string): { workflow: WorkflowRecord; created: boolean } | undefined;
   getWorkflowForTask(taskId: string): WorkflowRecord | undefined;
   getWorkflow(id: string): WorkflowRecord | undefined;
   updateWorkflowState(id: string, state: WorkflowState): WorkflowRecord | undefined;
@@ -414,7 +437,11 @@ export interface ProjectStore {
     action: "restore" | "resume" | "none";
     reason: "completed" | "timed_out" | "human_intervention" | "stored_state";
   } | undefined;
-  recordWorkflowApproval(id: string, decision: "approved" | "rejected"): {
+  recordWorkflowApproval(
+    id: string,
+    decision: "approved" | "rejected",
+    audit?: Partial<WorkflowHistoryAudit>,
+  ): {
     workflow: WorkflowRecord;
     allowed: boolean;
   } | undefined;
@@ -489,6 +516,7 @@ function mapWorkflow(row: WorkflowRow): WorkflowRecord {
     stageStartedAt: row.stage_started_at && row.stage_started_at !== "" ? row.stage_started_at : row.updated_at,
     timedOut: row.timed_out === 1,
     approvalStatus: row.approval_status && isWorkflowApprovalStatus(row.approval_status) ? row.approval_status : "none",
+    submittedBy: row.submitted_by ?? "",
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -613,6 +641,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
       stage_started_at TEXT NOT NULL DEFAULT '',
       timed_out INTEGER NOT NULL DEFAULT 0,
       approval_status TEXT NOT NULL DEFAULT 'none',
+      submitted_by TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -624,6 +653,12 @@ export function openProjectStore(databasePath: string): ProjectStore {
       from_state TEXT NOT NULL,
       to_state TEXT NOT NULL,
       detail TEXT NOT NULL,
+      actor_subject TEXT NOT NULL DEFAULT '',
+      actor_email TEXT NOT NULL DEFAULT '',
+      actor_role TEXT NOT NULL DEFAULT '',
+      request_id TEXT NOT NULL DEFAULT '',
+      source_ip TEXT NOT NULL DEFAULT '',
+      reason TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
 
@@ -794,18 +829,35 @@ export function openProjectStore(databasePath: string): ProjectStore {
   if (!workflowColumns.some((column) => column.name === "approval_status")) {
     database.exec("ALTER TABLE workflows ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'none'");
   }
+  if (!workflowColumns.some((column) => column.name === "submitted_by")) {
+    database.exec("ALTER TABLE workflows ADD COLUMN submitted_by TEXT NOT NULL DEFAULT ''");
+  }
+  const historyColumns = database.prepare("PRAGMA table_info(workflow_history)").all() as Array<{ name: string }>;
+  const historyAuditColumns: Array<{ name: string; definition: string }> = [
+    { name: "actor_subject", definition: "actor_subject TEXT NOT NULL DEFAULT ''" },
+    { name: "actor_email", definition: "actor_email TEXT NOT NULL DEFAULT ''" },
+    { name: "actor_role", definition: "actor_role TEXT NOT NULL DEFAULT ''" },
+    { name: "request_id", definition: "request_id TEXT NOT NULL DEFAULT ''" },
+    { name: "source_ip", definition: "source_ip TEXT NOT NULL DEFAULT ''" },
+    { name: "reason", definition: "reason TEXT NOT NULL DEFAULT ''" },
+  ];
+  for (const column of historyAuditColumns) {
+    if (!historyColumns.some((existing) => existing.name === column.name)) {
+      database.exec(`ALTER TABLE workflow_history ADD COLUMN ${column.definition}`);
+    }
+  }
 
   const insertWorkflow = database.prepare(`
-    INSERT INTO workflows (id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, approval_status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO workflows (id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, approval_status, submitted_by, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const selectWorkflowForTask = database.prepare(`
-    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, approval_status, created_at, updated_at
+    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, approval_status, submitted_by, created_at, updated_at
     FROM workflows
     WHERE task_id = ?
   `);
   const selectWorkflow = database.prepare(`
-    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, approval_status, created_at, updated_at
+    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, approval_status, submitted_by, created_at, updated_at
     FROM workflows
     WHERE id = ?
   `);
@@ -825,17 +877,21 @@ export function openProjectStore(databasePath: string): ProjectStore {
     WHERE id = ?
   `);
   const insertWorkflowHistory = database.prepare(`
-    INSERT INTO workflow_history (id, workflow_id, event, from_state, to_state, detail, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO workflow_history (
+      id, workflow_id, event, from_state, to_state, detail,
+      actor_subject, actor_email, actor_role, request_id, source_ip, reason, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const selectWorkflowHistory = database.prepare(`
-    SELECT id, workflow_id, event, from_state, to_state, detail, created_at
+    SELECT id, workflow_id, event, from_state, to_state, detail,
+      actor_subject, actor_email, actor_role, request_id, source_ip, reason, created_at
     FROM workflow_history
     WHERE workflow_id = ?
     ORDER BY created_at ASC, rowid ASC
   `);
   const selectWorkflowsNeedingRecovery = database.prepare(`
-    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, approval_status, created_at, updated_at
+    SELECT id, project_id, task_id, state, retry_count, human_intervention_required, stage_started_at, timed_out, approval_status, submitted_by, created_at, updated_at
     FROM workflows
     WHERE state != 'COMPLETED' AND (timed_out = 1 OR human_intervention_required = 1)
     ORDER BY updated_at ASC, id ASC
@@ -1211,8 +1267,23 @@ export function openProjectStore(databasePath: string): ProjectStore {
     fromState: string,
     toState: string,
     detail: string,
+    audit: Partial<WorkflowHistoryAudit> = {},
   ): void => {
-    insertWorkflowHistory.run(crypto.randomUUID(), workflowId, event, fromState, toState, detail, new Date().toISOString());
+    insertWorkflowHistory.run(
+      crypto.randomUUID(),
+      workflowId,
+      event,
+      fromState,
+      toState,
+      detail,
+      audit.actorSubject ?? "",
+      audit.actorEmail ?? "",
+      audit.actorRole ?? "",
+      audit.requestId ?? "",
+      audit.sourceIp ?? "",
+      audit.reason ?? "",
+      new Date().toISOString(),
+    );
   };
 
   return {
@@ -1325,7 +1396,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
       const row = selectAgentRun.get(id) as unknown as AgentRunRow | undefined;
       return row ? mapAgentRun(row) : undefined;
     },
-    createWorkflow(projectId: string, taskId: string): { workflow: WorkflowRecord; created: boolean } | undefined {
+    createWorkflow(projectId: string, taskId: string, submittedBy: string = ""): { workflow: WorkflowRecord; created: boolean } | undefined {
       const project = selectProject.get(projectId) as unknown as ProjectRow | undefined;
       const task = selectTask.get(taskId) as unknown as TaskRow | undefined;
       if (!project || !task || task.project_id !== projectId) {
@@ -1348,6 +1419,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
         stageStartedAt: now,
         timedOut: false,
         approvalStatus: "none",
+        submittedBy,
         createdAt: now,
         updatedAt: now,
       };
@@ -1361,6 +1433,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
         workflow.stageStartedAt,
         0,
         workflow.approvalStatus,
+        workflow.submittedBy,
         workflow.createdAt,
         workflow.updatedAt,
       );
@@ -1480,7 +1553,11 @@ export function openProjectStore(databasePath: string): ProjectStore {
         reason: plan.reason,
       };
     },
-    recordWorkflowApproval(id: string, decision: "approved" | "rejected"): {
+    recordWorkflowApproval(
+      id: string,
+      decision: "approved" | "rejected",
+      audit: Partial<WorkflowHistoryAudit> = {},
+    ): {
       workflow: WorkflowRecord;
       allowed: boolean;
     } | undefined {
@@ -1501,6 +1578,7 @@ export function openProjectStore(databasePath: string): ProjectStore {
         current.state,
         current.state,
         decision === "approved" ? "Workflow approved for deployment." : "Workflow rejected. Deployment remains blocked.",
+        audit,
       );
       const updated = selectWorkflow.get(id) as unknown as WorkflowRow | undefined;
       return updated ? { workflow: mapWorkflow(updated), allowed: true } : undefined;
@@ -1831,6 +1909,12 @@ export function openProjectStore(databasePath: string): ProjectStore {
         fromState: row.from_state,
         toState: row.to_state,
         detail: row.detail,
+        actorSubject: row.actor_subject ?? "",
+        actorEmail: row.actor_email ?? "",
+        actorRole: row.actor_role ?? "",
+        requestId: row.request_id ?? "",
+        sourceIp: row.source_ip ?? "",
+        reason: row.reason ?? "",
         createdAt: row.created_at,
       }));
     },

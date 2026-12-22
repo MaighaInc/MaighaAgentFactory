@@ -71,7 +71,7 @@ Agents do not deploy to production. Staging deployment, verification, and histor
 
 ## Audit trail
 
-Workflow history records create, advance, approval request, approval, rejection, retry, retry limit, timeout, and recovery events.
+Workflow history records create, advance, approval request, approval, rejection, retry, retry limit, timeout, and recovery events. Approval and rejection events record the actor subject, actor email, actor role, request ID, source IP, and the optional decision reason. The decision reason is limited to 500 characters.
 
 Deployment history records registry pushes, staging deployments, and deployment verification results.
 
@@ -91,6 +91,8 @@ TASK 13.1 adds an OIDC/BFF login flow. TASK 13.2 requires a valid session on eve
 - Roles are read from the ID token claim named by `OIDC_ROLES_CLAIM`, which defaults to `roles`. Unknown role values are ignored. Roles are stored in the server-side session and are not accepted from a request body or header.
 - The API checks role permissions before routing. A signed-in user whose roles do not allow the route receives 403 `role_required`. A signed-in user with no accepted role is denied every API route except `GET /health` and the `/auth/...` routes.
 - Permissions: Viewer can read. Operator can read, run agents and workflows, and queue, retry, or recover. Approver can read and approve or reject. Release manager can read, approve or reject, and deploy or verify staging. Administrator can use every route, including linking or creating a GitHub repository.
+- A workflow records the subject of the signed-in user who created it as `submittedBy`. When `APPROVAL_SEPARATION_OF_DUTIES` is `true` (the default), the submitter cannot approve the workflow and receives 403 `separation_of_duties`. Rejection stays allowed. Without OIDC login, there is no approver identity, so the check does not apply.
+- Every response includes an `x-request-id` header. A valid incoming `x-request-id` value is reused; otherwise the API generates one. Approval and rejection history events record `actorSubject`, `actorEmail`, `actorRole`, `requestId`, `sourceIp`, and `reason`. Without OIDC login, `actorSubject` and `actorRole` are `local`.
 
 ## Network binding
 
@@ -98,4 +100,4 @@ The API listens on `127.0.0.1` by default. The dashboard listens on `127.0.0.1:3
 
 ## Out of scope
 
-Separation of duties, actor audit, CSRF and CORS controls, and dashboard role controls follow in later Milestone 13 tasks. When OIDC login is not configured, API routes stay open on loopback. The platform does not include Kubernetes isolation or production deployment controls beyond the staging approval gate.
+Actor audit in workflow and deployment history, CSRF and CORS controls, and dashboard role controls follow in later Milestone 13 tasks. When OIDC login is not configured, API routes stay open on loopback. The platform does not include Kubernetes isolation or production deployment controls beyond the staging approval gate.

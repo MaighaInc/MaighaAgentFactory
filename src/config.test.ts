@@ -149,6 +149,7 @@ test("loadConfig uses default OIDC settings", () => {
   assert.equal(config.oidcRolesClaim, "roles");
   assert.equal(config.oidcSessionTtlMs, 28800000);
   assert.equal(config.dashboardUrl, "http://127.0.0.1:3801");
+  assert.equal(config.approvalSeparationOfDuties, true);
 });
 
 test("loadConfig reads OIDC settings", () => {
@@ -161,6 +162,7 @@ test("loadConfig reads OIDC settings", () => {
     OIDC_ROLES_CLAIM: "groups",
     OIDC_SESSION_TTL_MS: "600000",
     DASHBOARD_URL: "https://factory.example.test/",
+    APPROVAL_SEPARATION_OF_DUTIES: "false",
   });
 
   assert.equal(config.oidcIssuer, "https://id.example.test");
@@ -171,6 +173,7 @@ test("loadConfig reads OIDC settings", () => {
   assert.equal(config.oidcRolesClaim, "groups");
   assert.equal(config.oidcSessionTtlMs, 600000);
   assert.equal(config.dashboardUrl, "https://factory.example.test");
+  assert.equal(config.approvalSeparationOfDuties, false);
 });
 
 test("loadConfig rejects invalid OIDC settings", () => {
@@ -188,5 +191,9 @@ test("loadConfig rejects invalid OIDC settings", () => {
   assert.throws(
     () => loadConfig({ OIDC_ROLES_CLAIM: "bad claim" }),
     /Invalid OIDC_ROLES_CLAIM/,
+  );
+  assert.throws(
+    () => loadConfig({ APPROVAL_SEPARATION_OF_DUTIES: "yes" }),
+    /Invalid APPROVAL_SEPARATION_OF_DUTIES/,
   );
 });

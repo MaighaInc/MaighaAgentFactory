@@ -19,6 +19,7 @@ interface FakeProvider {
   nonceOverride: string | null;
   tokenStatus: number | null;
   roles: unknown;
+  subject: string;
   lastTokenRequest: URLSearchParams | null;
   close(): Promise<void>;
 }
@@ -38,6 +39,7 @@ async function startProvider(): Promise<FakeProvider> {
     nonceOverride: null,
     tokenStatus: null,
     roles: ["operator"],
+    subject: "user-1",
     lastTokenRequest: null,
     close: async () => {},
   };
@@ -124,7 +126,7 @@ async function startProvider(): Promise<FakeProvider> {
       const header = encode({ alg: "RS256", typ: "JWT", kid });
       const payload = encode({
         iss: provider.issuer,
-        sub: "user-1",
+        sub: provider.subject,
         aud: clientId,
         exp: nowSeconds + 300,
         iat: nowSeconds,
@@ -664,5 +666,109 @@ test("roles claim controls role permissions in the API", async () => {
     assert.equal(noRolesProjects.status, 403);
     const noRolesBody = (await noRolesProjects.json()) as { error: string };
     assert.equal(noRolesBody.error, "role_required");
+  });
+});
+
+test("the user who submitted a workflow cannot approve it", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+    provider.roles = ["admin"];
+    provider.subject = "user-admin";
+    const admin = await signIn(baseUrl);
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: admin },
+      body: JSON.stringify({ name: "Two Person", description: "Needs two people." }),
+    });
+    assert.equal(projectResponse.status, 201);
+    const project = (await projectResponse.json()) as { id: string };
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: admin },
+      body: JSON.stringify({ title: "Greeting", description: "Show Hello Maigha AI Factory" }),
+    });
+    assert.equal(taskResponse.status, 201);
+    const task = (await taskResponse.json()) as { id: string };
+    const workflowResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+      headers: { cookie: admin },
+    });
+    assert.equal(workflowResponse.status, 201);
+    const workflow = (await workflowResponse.json()) as { id: string; submittedBy: string };
+    assert.equal(workflow.submittedBy, "user-admin");
+    for (let step = 0; step < 6; step += 1) {
+      const advanced = await fetch(`${baseUrl}/workflows/${workflow.id}/advance`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: admin },
+        body: JSON.stringify({}),
+      });
+      assert.equal(advanced.status, 200);
+    }
+    const approval = await fetch(`${baseUrl}/workflows/${workflow.id}/approval`, {
+      headers: { cookie: admin },
+    });
+    const approvalBody = (await approval.json()) as { state: string; approvalStatus: string; submittedBy: string };
+    assert.equal(approvalBody.state, "HUMAN_APPROVAL");
+    assert.equal(approvalBody.approvalStatus, "pending");
+    assert.equal(approvalBody.submittedBy, "user-admin");
+    const selfApprove = await fetch(`${baseUrl}/workflows/${workflow.id}/approve`, {
+      method: "POST",
+      headers: { cookie: admin },
+    });
+    assert.equal(selfApprove.status, 403);
+    const selfApproveBody = (await selfApprove.json()) as { error: string };
+    assert.equal(selfApproveBody.error, "separation_of_duties");
+    assert.match(selfApprove.headers.get("x-request-id") ?? "", /^[0-9a-f-]{36}$/);
+    provider.roles = ["approver"];
+    provider.subject = "user-approver";
+    const approver = await signIn(baseUrl);
+
+    const invalidReason = await fetch(`${baseUrl}/workflows/${workflow.id}/approve`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: approver },
+      body: JSON.stringify({ reason: 42 }),
+    });
+    assert.equal(invalidReason.status, 400);
+    const invalidReasonBody = (await invalidReason.json()) as { error: string };
+    assert.equal(invalidReasonBody.error, "invalid_approval_reason");
+
+    const approve = await fetch(`${baseUrl}/workflows/${workflow.id}/approve`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: approver, "x-request-id": "req-approval-1" },
+      body: JSON.stringify({ reason: "  Looks good to deploy.  " }),
+    });
+    assert.equal(approve.status, 200);
+    assert.equal(approve.headers.get("x-request-id"), "req-approval-1");
+    const approvedBody = (await approve.json()) as { approvalStatus: string; submittedBy: string };
+    assert.equal(approvedBody.approvalStatus, "approved");
+    assert.equal(approvedBody.submittedBy, "user-admin");
+
+    const historyResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/history`, {
+      headers: { cookie: approver },
+    });
+    assert.equal(historyResponse.status, 200);
+    const historyBody = (await historyResponse.json()) as {
+      events: Array<{
+        event: string;
+        actorSubject: string;
+        actorEmail: string;
+        actorRole: string;
+        requestId: string;
+        sourceIp: string;
+        reason: string;
+      }>;
+    };
+    const approvedEvent = historyBody.events.find((event) => event.event === "approved");
+    assert.ok(approvedEvent);
+    assert.equal(approvedEvent.actorSubject, "user-approver");
+    assert.equal(approvedEvent.actorEmail, "operator@example.test");
+    assert.equal(approvedEvent.actorRole, "approver");
+    assert.equal(approvedEvent.requestId, "req-approval-1");
+    assert.equal(approvedEvent.sourceIp, "127.0.0.1");
+    assert.equal(approvedEvent.reason, "Looks good to deploy.");
+    const createdEvent = historyBody.events.find((event) => event.event === "created");
+    assert.ok(createdEvent);
+    assert.equal(createdEvent.actorSubject, "");
+    assert.equal(createdEvent.reason, "");
   });
 });
