@@ -899,13 +899,413 @@ def diagram_agent_flow():
     b.append(arrow(812, 779, 840, 779, color="teal", width=2.0))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 10 · Agent data exchange", "How agents and supporting steps share data",
+    svg = frame(w, h, "Figure 14 · Agent data exchange", "How agents and supporting steps share data",
                 "All handoffs go through the run store and task workspace; no agent calls another agent directly.", body,
                 "Managed agents use the LLM provider. Supporting QA and Docker steps are fixed code. Both kinds save runs in agent_runs.")
-    write("10-agent-data-flow.svg", svg)
+    write("14-agent-data-flow.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 11. Appendix A: API error codes
+# ---------------------------------------------------------------------------
+def diagram_error_codes():
+    w, h = 1280, 660
+    b = []
+    b.append(card(44, 128, 1192, 64, "One response gives two clues", [
+        "HTTP status = broad class of problem.   error code = exact reason.   message = details for the operator.",
+    ], fill=PALE_BLUE, accent=BLUE, title_size=14.5, sub_size=11.3, sub_start=42, pad=16, shadow=False))
+
+    cols = [
+        ("400 · Bad input", BLUE, PALE_BLUE, [
+            "Examples:", "invalid_project", "invalid_task", "invalid_state", "",
+            "Fix: check the request", "body and IDs, then retry."]),
+        ("404 · Not found", MUTED, "#F1F4F8", [
+            "Examples:", "not_found", "pull_request_not_found", "",
+            "Fix: check the ID,", "route or link."]),
+        ("409 · Blocked now", AMBER, PALE_AMBER, [
+            "Examples:", "approval_required", "workflow_timed_out", "concurrency_limit_reached",
+            "queue_processing", "Fix: approve, wait, recover", "or advance one step."]),
+        ("502 · Step failed", RED, PALE_RED, [
+            "Examples:", "github_unavailable", "run_failed", "llm_unavailable",
+            "llm_failed", "Fix: read the failed", "run, then retry."]),
+        ("500 · Server error", PURPLE, PALE_PURPLE, [
+            "Example:", "internal_error", "", "Fix: read the server log", "and report the cause."]),
+    ]
+    for i, (title, col, fill, lines) in enumerate(cols):
+        b.append(card(44 + i * 238, 220, 228, 305, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=14.2, sub_size=10.7, sub_start=48, sub_lh=18.5, pad=12, title_y=28))
+
+    b.append(card(44, 552, 1192, 56, "How to use an error", [
+        "Branch on the HTTP status and the error code together. The message text can change.",
+    ], fill=WHITE, accent=NAVY, title_size=13.2, sub_size=11.0, sub_start=41, pad=15, shadow=False))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 10 · API error codes", "What does the API error mean?",
+                "The status shows the kind of problem. The error code shows the exact reason.", body,
+                "Appendix A lists all codes. Some domain modules also return provider, LLM or GitHub codes.")
+    write("10-api-error-codes.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 12. Appendix B: Glossary
+# ---------------------------------------------------------------------------
+def diagram_glossary():
+    w, h = 1280, 770
+    b = []
+
+    b.append(zone(44, 125, 1192, 155, "THE WORK RUNS THROUGH THIS CHAIN", fill="#F7F9FC", stroke=BORDER, dash="7 6", title_color=MUTED))
+    chain = [
+        (64, 190, "Project", ["One product or idea."], BLUE, PALE_BLUE),
+        (286, 190, "Task", ["One piece of work.", "At most one workflow."], BLUE, PALE_BLUE),
+        (508, 220, "Workflow", ["Nine ordered stages.", "Keeps state and history."], TEAL, PALE_TEAL),
+        (760, 190, "Stage", ["One step in the flow.", "Example: TESTING."], TEAL, PALE_TEAL),
+        (982, 228, "Run · agent run", ["One stored record of", "a step that ran."], AMBER, PALE_AMBER),
+    ]
+    for x, cw, title, lines, col, fill in chain:
+        b.append(card(x, 172, cw, 82, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=13.8, sub_size=10.2, sub_start=42, sub_lh=15, title_y=25, pad=11, shadow=False))
+    for x1, x2 in [(254, 286), (476, 508), (728, 760), (950, 982)]:
+        b.append(arrow(x1, 213, x2, 213, color="teal", width=2.2))
+
+    b.append(zone(44, 305, 1192, 430, "PLACES AND CONTROL WORDS", fill="#F7F9FC", stroke=BORDER, dash="7 6", title_color=MUTED))
+    cards = [
+        (68, 345, "Artifact", ["Named text saved with a run.", "Written to the workspace when valid."], BLUE, WHITE),
+        (456, 345, "Workspace", ["One task folder with generated files", "and a local Git repository."], GREEN, WHITE),
+        (844, 345, "ProjectStore", ["The code that owns all SQLite tables", "and their queries."], GREEN, WHITE),
+        (68, 465, "Approval status", ["none · pending · approved · rejected.", "Controls the HUMAN_APPROVAL gate."], AMBER, WHITE),
+        (456, 465, "Retry, timeout, intervention", ["Up to 3 retries per stage.", "Timeout or retry limit sets human intervention."], RED, WHITE),
+        (844, 465, "Concurrency slot", ["One free place to run a workflow.", "Default limit is 2."], TEAL, WHITE),
+    ]
+    for x, y, title, lines, col, fill in cards:
+        b.append(card(x, y, 370, 104, title, lines, fill=fill, stroke=BORDER, accent=col,
+                      title_size=14.0, sub_size=10.5, sub_start=45, sub_lh=18, title_y=26, pad=13, shadow=False))
+
+    b.append(card(68, 585, 1146, 122, "Also in this document", [
+        "BFF — a server component that handles browser login and calls the API for the user.",
+        "LangGraph StateGraph — library graph that runs stage nodes and picks the next node from state.",
+        "HLD / LLD — high-level design / low-level design.   Factory — this API and its dashboard.",
+    ], fill=WHITE, accent=NAVY, title_size=13.5, sub_size=10.5, sub_start=45, sub_lh=20, pad=15, shadow=False))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 11 · Glossary map", "Plain map of the main words",
+                "Read the top row as the path of work. The cards below hold shared places and control terms.", body,
+                "Appendix B gives the short written definition of each term.")
+    write("11-glossary-map.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 13. Appendix C: Source references
+# ---------------------------------------------------------------------------
+def diagram_source_map():
+    w, h = 1280, 810
+    b = []
+    cards = [
+        (50, 150, "1 · HTTP API and errors", [
+            "src/server.ts — all routes and error mapping",
+            "src/config.ts · settings.ts · logger.ts · health.ts",
+            "Open here for: route path, status code, log line."], BLUE, PALE_BLUE),
+        (450, 150, "2 · Agents and QA steps", [
+            "src/agents/*.ts — Architect, Developer, QA, DevOps",
+            "qa-execute · qa-report · qa-repair",
+            "registry.ts · resources.ts · performance.ts"], AMBER, "#FFF9F0"),
+        (850, 150, "3 · Workflow engine", [
+            "src/workflow/states.ts · dependencies.ts · graph.ts",
+            "stages.ts · execute.ts · parallel.ts · queue.ts",
+            "retries.ts · timeouts.ts · recovery.ts · approval.ts"], TEAL, PALE_TEAL),
+        (50, 355, "4 · Database and store", [
+            "src/projects/store.ts — all SQLite tables",
+            "validation.ts · task-validation.ts",
+            "Find: schema, queries, workflow state rules."], GREEN, PALE_GREEN),
+        (450, 355, "5 · Workspace, Git and Docker", [
+            "src/projects/workspace.ts · workspace-git.ts",
+            "docker-*.ts · generated-port.ts · run-workspace.ts",
+            "devops-documents.ts"], GREEN, PALE_GREEN),
+        (850, 355, "6 · LLM access and usage", [
+            "src/llm/types.ts · create-provider.ts",
+            "mock-provider.ts · openai-compatible-provider.ts",
+            "usage.ts · validation.ts"], PURPLE, PALE_PURPLE),
+        (50, 560, "7 · GitHub integration", [
+            "src/github/client.ts — REST calls",
+            "src/github/validation.ts — input checks",
+            "Find: link, branch and pull request."], NAVY, "#F1F5FA"),
+        (450, 560, "8 · Dashboard", [
+            "apps/dashboard/src/ — views and API client",
+            "apps/dashboard/vite.config.ts — /api proxy",
+            "Find: page, button, table."], PURPLE, PALE_PURPLE),
+        (850, 560, "9 · Architecture document", [
+            "docs/architecture/MAF_Architecture_Design.md",
+            "assets/diagrams/ + tools/generate_diagrams.py",
+            "Find: source text and diagram code."], BLUE, PALE_BLUE),
+    ]
+    for x, y, title, lines, col, fill in cards:
+        b.append(card(x, y, 380, 185, title, lines, fill=fill, stroke=BORDER, accent=col,
+                      title_size=14.6, sub_size=10.6, sub_start=46, sub_lh=21, title_y=28, pad=15))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 12 · Source reference map", "Where to find each part in the code",
+                "Start with the topic, then open the file. Appendix C lists the primary files for each area.", body,
+                "Architecture notes and prior decisions live under docs/ARCHITECTURE.md and related files.")
+    write("12-source-map.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 14. Appendix D: Rebuilding this document
+# ---------------------------------------------------------------------------
+def diagram_rebuild():
+    w, h = 1280, 700
+    b = []
+    steps = [
+        (49, "1 · Markdown source", ["MAF_Architecture_Design.md", "", "Edit this file first.", "Never edit the HTML", "or PDF by hand."], BLUE, PALE_BLUE),
+        (289, "2 · build_pdf.mjs", ["Node.js 20 or later.", "Uses marked + Playwright.", "Runs three passes."], TEAL, PALE_TEAL),
+        (529, "3 · HTML and PDF pages", ["Builds styled HTML.", "Maps TOC headings to", "page numbers.", "Renders content pages."], PURPLE, PALE_PURPLE),
+        (769, "4 · pdf_tools.py", ["Python 3.10 or later.", "Uses pypdf.", "Merges cover and", "content pages."], AMBER, PALE_AMBER),
+        (1009, "5 · Final files", ["Styled HTML file.", "PDF: 1 cover +", "numbered pages.", "Both are committed."], GREEN, PALE_GREEN),
+    ]
+    for x, title, lines, col, fill in steps:
+        b.append(card(x, 160, 220, 160, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=13.4, sub_size=10.4, sub_start=45, sub_lh=18, title_y=27, pad=13))
+    for x in [269, 509, 749, 989]:
+        b.append(arrow(x, 240, x + 20, 240, color="teal", width=2.2))
+
+    b.append(card(49, 370, 580, 200, "Tools you need", [
+        "• Node.js 20+ with npm packages marked and playwright.",
+        "• Chromium browser: run npx playwright install chromium.",
+        "• Python 3.10+ with the pypdf package.",
+        "• Fonts are already committed in assets/fonts/.",
+        "• Command: node docs/architecture/tools/build_pdf.mjs",
+        "• Windows: set MAF_PDF_PY=python if python3 is not on PATH.",
+    ], fill=WHITE, accent=BLUE, title_size=14.2, sub_size=10.8, sub_start=46, sub_lh=22, pad=15, shadow=False))
+    b.append(card(651, 370, 580, 200, "Rules for a clean rebuild", [
+        "• Edit the Markdown file only.",
+        "• The build replaces the HTML and PDF each time.",
+        "• Use MAF_BUILD_DIR to choose a scratch folder.",
+        "• Check changed diagrams and the last pages after a build.",
+        "• The three passes make the table of contents page numbers correct.",
+    ], fill=WHITE, accent=GREEN, title_size=14.2, sub_size=10.8, sub_start=46, sub_lh=24, pad=15, shadow=False))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 13 · Document rebuild pipeline", "From Markdown to HTML and PDF",
+                "The Markdown file is the source. The tools rebuild the HTML and PDF in three passes.", body,
+                "The source stays the same; only the generated HTML and PDF outputs change.")
+    write("13-rebuild-pipeline.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 15. Appendix F: Workflow modes and exits
+# ---------------------------------------------------------------------------
+def diagram_workflow_modes():
+    w, h = 1280, 810
+    b = []
+
+    b.append(zone(44, 125, 1192, 195, "START MODES", fill="#F7F9FC", stroke=BORDER, dash=None, title_color=MUTED))
+    modes = [
+        (66, "Single", ["POST /workflows/:id/execute", "Runs one workflow now", "until it waits or finishes."], BLUE, PALE_BLUE),
+        (354, "Batch", ["POST /workflows/execute", "Checks every ID first;", "runs all in parallel."], BLUE, PALE_BLUE),
+        (642, "Queue", ["POST /workflows/queue", "Waits in SQLite; process", "next item or all."], TEAL, PALE_TEAL),
+        (930, "Resume", ["execute after approve", "or after a failure.", "Starts from stored state."], AMBER, PALE_AMBER),
+    ]
+    for x, title, lines, col, fill in modes:
+        b.append(card(x, 168, 270, 115, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=14.6, sub_size=10.3, sub_start=44, sub_lh=17, title_y=28, pad=13, shadow=False))
+    b.append(path_arrow("M 640 320 V 350", color="teal", width=2.2))
+
+    b.append(card(190, 355, 900, 80, "One workflow template for every mode", [
+        "TASK_CREATED → ARCHITECTURE → DEVELOPMENT → TESTING → DOCKER_BUILD → CONTAINER_TEST → HUMAN_APPROVAL → DEPLOYMENT → COMPLETED",
+    ], fill=PALE_TEAL, stroke=TEAL, accent=TEAL, title_size=15.0, sub_size=10.3, sub_start=44, pad=16, shadow=False))
+    b.append(path_arrow("M 640 435 V 465", color="teal", width=2.2))
+
+    b.append(zone(44, 465, 1192, 185, "EXIT RESULTS", fill="#F7F9FC", stroke=BORDER, dash=None, title_color=MUTED))
+    exits = [
+        (66, "completed", ["Work is done.", "HTTP 200", "state = COMPLETED"], GREEN, PALE_GREEN),
+        (354, "waiting_for_approval", ["Human decision needed.", "HTTP 200", "state = HUMAN_APPROVAL"], AMBER, PALE_AMBER),
+        (642, "failed", ["A stage stopped.", "HTTP 502", "state stays at the failed stage."], RED, PALE_RED),
+        (930, "refused", ["Request did not start.", "HTTP 409 or 404", "No run was created."], MUTED, "#F1F4F8"),
+    ]
+    for x, title, lines, col, fill in exits:
+        b.append(card(x, 505, 270, 120, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=13.8, sub_size=10.3, sub_start=44, sub_lh=18, title_y=27, pad=12, shadow=False))
+
+    b.append(card(66, 670, 1148, 78, "Checks before work starts (admission control)", [
+        "Stage not timed out · retry limit not reached · free concurrency slot · workflow not already running · approval present · next state is valid.",
+    ], fill=PALE_BLUE, accent=BLUE, title_size=13.4, sub_size=10.4, sub_start=44, pad=14, shadow=False))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 15 · Workflow modes and exits", "Ways to start one workflow, and how it can stop",
+                "Every mode uses the same nine-state template. Admission checks run before any work starts.", body,
+                "A queue item can be completed while its workflow still waits at HUMAN_APPROVAL.")
+    write("15-workflow-modes-exits.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 16. Appendix G: Factory usage scenarios
+# ---------------------------------------------------------------------------
+def diagram_scenarios():
+    w, h = 1280, 700
+    b = []
+
+    b.append(zone(44, 125, 584, 505, "GOOD FIT", fill="#F4FBF7", stroke=GREEN, dash=None, title_color=GREEN))
+    good = [
+        ("Requirement to prototype", "Small Node.js app from plain text."),
+        ("Linked GitHub repository", "Publish a branch and open a pull request."),
+        ("Quality and repair", "Test, find defects, repair up to 3 times."),
+        ("Local staging review", "Show the build on loopback port 3804."),
+        ("Batch or queued work", "Run tasks in parallel or in order."),
+        ("Container handoff", "Push a built image to a registry."),
+        ("Offline workshop", "Use the mock model; no key or credits."),
+        ("Model evaluation", "Compare cost, speed and output quality."),
+        ("Local script caller", "Use the REST API on loopback."),
+        ("Evidence review", "Trace requirement to approval."),
+    ]
+    for i, (title, sub) in enumerate(good):
+        col = i % 2
+        row = i // 2
+        x = 64 + col * 268
+        y = 166 + row * 87
+        b.append(card(x, y, 252, 74, title, [sub], fill=WHITE, stroke=BORDER, accent=GREEN,
+                      title_size=11.7, sub_size=9.8, sub_start=37, sub_lh=14, title_y=23, pad=10, rx=9, shadow=False))
+
+    b.append(zone(652, 125, 584, 505, "NOT A FIT IN THE BASELINE", fill="#FFF9F8", stroke=RED, dash=None, title_color=RED))
+    bad = [
+        ("Production release", "No release, rollback or prod deploy."),
+        ("Sign-in and roles", "No host authentication or RBAC."),
+        ("Large codebase edit", "It generates a starter, not a patch."),
+        ("Non-web applications", "QA and health checks expect a web page."),
+        ("Many API instances", "One process owns state and queue slots."),
+        ("Chat or email alerts", "Not built; poll the API from a script."),
+        ("Public internet exposure", "No host auth; keep it on loopback."),
+        ("Arbitrary QA logic", "Only package start and page checks run."),
+    ]
+    for i, (title, sub) in enumerate(bad):
+        col = i % 2
+        row = i // 2
+        x = 672 + col * 268
+        y = 166 + row * 87
+        b.append(card(x, y, 252, 74, title, [sub], fill=WHITE, stroke=BORDER, accent=RED,
+                      title_size=11.7, sub_size=9.8, sub_start=37, sub_lh=14, title_y=23, pad=10, rx=9, shadow=False))
+    b.append(card(672, 520, 520, 82, "Workaround", [
+        "Use a separate tool for production deploy, identity and release control.",
+    ], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=12.2, sub_size=9.8, sub_start=39, pad=12, rx=9, shadow=False))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 16 · Usage scenario guide", "What the factory is good at, and what it is not",
+                "Choose a scenario on the left. The limits on the right are part of the baseline.", body,
+                "Appendix G describes each scenario, its result and its limits.")
+    write("16-usage-scenarios.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 17. Appendix H: Operator usage guide
+# ---------------------------------------------------------------------------
+def diagram_operator_path():
+    w, h = 1280, 770
+    b = []
+
+    row1 = [
+        (60, "1 · Create a project", ["Dashboard or POST /projects.", "Copy the project id."], BLUE, PALE_BLUE),
+        (340, "2 · Submit requirement", ["POST /projects/:id/requirements.", "This runs the Architect at once."], BLUE, PALE_BLUE),
+        (620, "3 · Create workflow", ["POST /tasks/:taskId/workflow.", "A new workflow starts at TASK_CREATED."], TEAL, PALE_TEAL),
+        (900, "4 · Execute workflow", ["POST /workflows/:id/execute.", "Stages run up to HUMAN_APPROVAL."], TEAL, PALE_TEAL),
+    ]
+    for x, title, lines, col, fill in row1:
+        b.append(card(x, 155, 260, 115, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=14.2, sub_size=10.2, sub_start=43, sub_lh=17, title_y=27, pad=12))
+    for x in [320, 600, 880]:
+        b.append(arrow(x, 212, x + 20, 212, color="teal", width=2.2))
+
+    b.append(path_arrow("M 1030 270 V 315 H 190 V 350", color="teal", width=2.0))
+
+    row2 = [
+        (60, 340, "5 · Review and decide", ["Check design, test results, build report,", "container health and logs.", "Approve or reject only at HUMAN_APPROVAL."], AMBER, PALE_AMBER),
+        (440, 350, "6 · Resume after approval", ["Call execute again.", "DEPLOYMENT writes deployment-report.md", "and finishes at COMPLETED."], BLUE, PALE_BLUE),
+        (830, 370, "7 · Review the result", ["Read the workspace files.", "Read GET /workflows/:id/history", "for the full event trail."], GREEN, PALE_GREEN),
+    ]
+    for x, cw, title, lines, col, fill in row2:
+        b.append(card(x, 350, cw, 125, title, lines, fill=fill, stroke=col, accent=col,
+                      title_size=14.2, sub_size=10.4, sub_start=43, sub_lh=17, title_y=27, pad=12))
+    b.append(arrow(400, 412, 440, 412, color="teal", width=2.2))
+    b.append(arrow(790, 412, 830, 412, color="teal", width=2.2))
+
+    b.append(zone(44, 510, 592, 190, "OPTIONAL ACTIONS", fill="#F7F9FC", stroke=BORDER, dash="7 6", title_color=MUTED))
+    b.append(sub_lines(64, 572, [
+        "• Staging: deploy and verify on 127.0.0.1:3804 after approval.",
+        "• GitHub: link repo, publish feature/<taskId>, open pull request.",
+        "• Queue: add workflow ids, then process one or all.",
+        "• Parallel: POST /workflows/execute with workflowIds.",
+    ], size=10.8, lh=25, color=INK))
+
+    b.append(zone(644, 510, 592, 190, "SAFETY RULES", fill="#FFFBF4", stroke=AMBER, dash="7 6", title_color=AMBER))
+    b.append(sub_lines(664, 568, [
+        "• Keep the API and dashboard on loopback 127.0.0.1.",
+        "• Anyone on the local host can call every route.",
+        "• Review design, tests, health and logs before approval.",
+        "• Do not use production credentials or hosts.",
+        "• Back up data/factory.sqlite and data/workspaces.",
+    ], size=10.8, lh=23, color=INK))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 17 · Operator path", "Normal operator path in seven steps",
+                "Create the work, run the workflow, review at the human gate, approve, then resume to completion.", body,
+                "The deployment stage writes a report only. Review the final workspace and workflow history.")
+    write("17-operator-path.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 18. Appendix I: Developer guide
+# ---------------------------------------------------------------------------
+def diagram_developer_map():
+    w, h = 1280, 810
+    b = []
+    cards = [
+        (50, 145, "Add or change an agent", [
+            "Edit src/agents/<name>.ts, registry.ts and workflow/stages.ts.",
+            "Return artifacts and inputReferences; set modelUsage or null.",
+            "Add tests and update Appendix E and Section 4.3."], AMBER, "#FFF9F0"),
+        (655, 145, "Change a workflow state or stage", [
+            "Edit states.ts, graph.ts, stages.ts and rules together.",
+            "Update tests, Figure 4 and this document.",
+            "A renamed state needs an explicit data migration."], TEAL, PALE_TEAL),
+        (50, 315, "Add or change an API route", [
+            "Edit src/server.ts. Validate input and return standard errors.",
+            "Keep the handler thin; put shared rules in the owning module.",
+            "Add route tests; update Section 5.3 and the dashboard client."], BLUE, PALE_BLUE),
+        (655, 315, "Change the database", [
+            "Edit src/projects/store.ts for schema, queries and row mapping.",
+            "Make changes additive with safe defaults.",
+            "Add upgrade tests; back up data/factory.sqlite first."], GREEN, PALE_GREEN),
+        (50, 485, "Change the document or a diagram", [
+            "Edit MAF_Architecture_Design.md first.",
+            "Edit generate_diagrams.py, not the SVG by hand.",
+            "Rebuild HTML and PDF with the commands in Appendix D."], PURPLE, PALE_PURPLE),
+        (655, 485, "Run checks before you finish", [
+            "npm run typecheck",
+            "npm test (or npx tsx --test src/path/to/file.test.ts)",
+            "npm run build"], RED, "#FFF6F5"),
+    ]
+    for x, y, title, lines, col, fill in cards:
+        b.append(card(x, y, 575, 155, title, lines, fill=fill, stroke=BORDER, accent=col,
+                      title_size=14.0, sub_size=10.4, sub_start=44, sub_lh=19, title_y=28, pad=15))
+
+    b.append(card(50, 660, 1180, 80, "Core rule for every change", [
+        "Agents do not call each other. Workflow stages own the order. Shared data goes through ProjectStore and the task workspace.",
+    ], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=13.5, sub_size=10.9, sub_start=43, pad=16, shadow=False))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 18 · Developer change map", "What do you want to change?",
+                "Pick the change you need to make, then edit the listed files and run the checks.", body,
+                "Tests sit beside modules as *.test.ts. Keep error codes and HTTP status codes stable.")
+    write("18-developer-change-map.svg", svg)
 
 
 if __name__ == "__main__":
+    diagram_agent_flow()
+    diagram_error_codes()
+    diagram_glossary()
+    diagram_source_map()
+    diagram_rebuild()
+    diagram_workflow_modes()
+    diagram_scenarios()
+    diagram_operator_path()
+    diagram_developer_map()
     diagram_context()
     diagram_hld()
     diagram_lld()
@@ -915,4 +1315,3 @@ if __name__ == "__main__":
     diagram_er_core()
     diagram_er_delivery()
     diagram_security()
-    diagram_agent_flow()
