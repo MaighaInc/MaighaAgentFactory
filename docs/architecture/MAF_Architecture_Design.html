@@ -258,6 +258,11 @@ section.toc nav { margin-top: 4mm; font-family: 'DocSans', sans-serif; }
 <a class="toc-row lvl1" href="#sec-82"><span class="toc-text">Appendix B. Glossary</span><span class="toc-fill"></span><span class="toc-page">53</span></a>
 <a class="toc-row lvl1" href="#sec-83"><span class="toc-text">Appendix C. Source references</span><span class="toc-fill"></span><span class="toc-page">54</span></a>
 <a class="toc-row lvl1" href="#sec-84"><span class="toc-text">Appendix D. Rebuilding this document</span><span class="toc-fill"></span><span class="toc-page">55</span></a>
+<a class="toc-row lvl1" href="#sec-85"><span class="toc-text">Appendix E. Agent reference: purpose, mechanism and communication</span><span class="toc-fill"></span><span class="toc-page">56</span></a>
+<a class="toc-row lvl1" href="#sec-93"><span class="toc-text">Appendix F. Workflow execution modes, outcomes and exits</span><span class="toc-fill"></span><span class="toc-page">60</span></a>
+<a class="toc-row lvl1" href="#sec-100"><span class="toc-text">Appendix G. Factory usage scenarios</span><span class="toc-fill"></span><span class="toc-page">64</span></a>
+<a class="toc-row lvl1" href="#sec-112"><span class="toc-text">Appendix H. Operator usage guide</span><span class="toc-fill"></span><span class="toc-page">67</span></a>
+<a class="toc-row lvl1" href="#sec-119"><span class="toc-text">Appendix I. Developer guide</span><span class="toc-fill"></span><span class="toc-page">71</span></a>
 </nav>
 </section><h1 id="sec-4">1. Introduction</h1>
 <h2 id="sec-5">1.1 Purpose</h2>
@@ -3858,6 +3863,1077 @@ node docs/architecture/tools/build_pdf.mjs
 node docs/architecture/tools/build_pdf.mjs
 </code></pre>
 <p>On Linux and macOS, use <code>MAF_PDF_PY=python3 node docs/architecture/tools/build_pdf.mjs</code> if needed. The script rewrites <code>MAF_Architecture_Design.html</code> and <code>MAF_Architecture_Design.pdf</code> in <code>docs/architecture</code>. It does not change the Markdown source. You can set <code>MAF_BUILD_DIR</code> to choose another scratch directory for intermediate files.</p>
+<h1 id="sec-85">Appendix E. Agent reference: purpose, mechanism and communication</h1>
+<p>The factory has four managed agents and eight deterministic supporting steps. This appendix explains what each part does, how it is built, and how it exchanges data with the other parts. A managed agent is an LLM-backed module in <code>src/agents/registry.ts</code>. A supporting step is fixed code that performs checks, file work or Docker commands. Supporting steps also save records in <code>agent_runs</code> with their own agent IDs.</p>
+<table>
+<thead>
+<tr>
+<th>Agent ID</th>
+<th>Kind</th>
+<th>Workflow stage</th>
+<th>Main job</th>
+<th>Main outputs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>architect</code></td>
+<td>Managed LLM agent</td>
+<td><code>ARCHITECTURE</code></td>
+<td>Turn project and task text into a design and acceptance criteria.</td>
+<td><code>architecture.md</code>, <code>requirements.md</code>, <code>acceptance-criteria.md</code>; structured <code>architecture</code> object.</td>
+</tr>
+<tr>
+<td><code>developer</code></td>
+<td>Managed LLM agent</td>
+<td><code>DEVELOPMENT</code></td>
+<td>Generate application source files; repair files from QA defects.</td>
+<td>Source files such as <code>package.json</code> and <code>server.js</code>; <code>files</code> array.</td>
+</tr>
+<tr>
+<td><code>qa</code></td>
+<td>Managed LLM agent</td>
+<td><code>TESTING</code></td>
+<td>Create the test plan.</td>
+<td><code>test-plan.json</code>, <code>test-plan.md</code>; structured <code>testPlan</code>.</td>
+</tr>
+<tr>
+<td><code>devops</code></td>
+<td>Managed LLM agent</td>
+<td><code>DOCKER_BUILD</code></td>
+<td>Write the Docker files for the generated application.</td>
+<td><code>Dockerfile</code>, <code>.dockerignore</code>, <code>docker-compose.yml</code>.</td>
+</tr>
+<tr>
+<td><code>qa-execute</code></td>
+<td>Supporting step</td>
+<td><code>TESTING</code></td>
+<td>Run the test plan against the generated application.</td>
+<td><code>test-results.json</code>, <code>test-results.md</code>, <code>test-report.json</code>.</td>
+</tr>
+<tr>
+<td><code>qa-report</code></td>
+<td>Supporting step</td>
+<td><code>TESTING</code></td>
+<td>Turn failed test cases into a defect report.</td>
+<td><code>failure-report.json</code>, <code>failure-report.md</code>, <code>defect-report.md</code>.</td>
+</tr>
+<tr>
+<td><code>qa-repair</code></td>
+<td>Supporting step</td>
+<td><code>TESTING</code></td>
+<td>Control execute, repair and retest cycles.</td>
+<td><code>repair-cycles.json</code>, <code>repair-cycles.md</code>.</td>
+</tr>
+<tr>
+<td><code>docker-build</code></td>
+<td>Supporting step</td>
+<td><code>DOCKER_BUILD</code></td>
+<td>Build the application image from the workspace.</td>
+<td><code>docker-build.json</code>, <code>docker-build.log</code>, <code>docker-build-report.json</code>.</td>
+</tr>
+<tr>
+<td><code>docker-start</code></td>
+<td>Supporting step</td>
+<td><code>CONTAINER_TEST</code></td>
+<td>Start the generated container on a free loopback port.</td>
+<td><code>docker-start.json</code>.</td>
+</tr>
+<tr>
+<td><code>docker-compose-start</code></td>
+<td>Supporting step</td>
+<td><code>CONTAINER_TEST</code></td>
+<td>Start the application with Compose when a Compose file exists.</td>
+<td><code>docker-compose-start.json</code>.</td>
+</tr>
+<tr>
+<td><code>docker-health</code></td>
+<td>Supporting step</td>
+<td><code>CONTAINER_TEST</code></td>
+<td>Check that the container is running and serves the expected page.</td>
+<td><code>docker-health.json</code>.</td>
+</tr>
+<tr>
+<td><code>docker-logs</code></td>
+<td>Supporting step</td>
+<td><code>CONTAINER_TEST</code></td>
+<td>Capture the container log output.</td>
+<td><code>docker-logs.json</code>, <code>docker-logs.log</code>.</td>
+</tr>
+</tbody></table>
+<h2 id="sec-86">E.1 Architect Agent</h2>
+<p><strong>What it does.</strong> The Architect reads the project name, project description, task title and task description. It returns a short summary, an architecture design, and at least one acceptance criterion. It then creates three task documents: <code>architecture.md</code>, <code>requirements.md</code> and <code>acceptance-criteria.md</code>.</p>
+<p><strong>How it is achieved.</strong> <code>runArchitectAgent</code> in <code>src/agents/architect.ts</code> calls the configured LLM provider with one system message and one user message. The system message asks for JSON with <code>summary</code>, <code>architecture</code> and <code>acceptanceCriteria</code>. The parser accepts plain JSON or JSON inside a code fence. It rejects empty fields and an empty criteria list. The stage code wraps the call in <code>withAgentResource(&quot;architect&quot;, ...)</code>, saves the run in <code>agent_runs</code>, writes the three files to the task workspace, and advances the workflow to <code>DEVELOPMENT</code>. An error other than <code>llm_unavailable</code> becomes a failed run.</p>
+<p><strong>How it communicates.</strong> It reads stored <code>ProjectRecord</code> and <code>TaskRecord</code> values. It writes one <code>agent_runs</code> row and the three workspace files. The run records <code>project:&lt;id&gt;</code> and <code>task:&lt;id&gt;</code> in <code>inputReferences</code>. The Developer and QA stages later read the latest successful Architect run from <code>ProjectStore</code>. No direct call from the Architect to another agent occurs.</p>
+<h2 id="sec-87">E.2 Developer Agent</h2>
+<p><strong>What it does.</strong> The Developer creates the application source files from the task description and the architecture. During a QA repair cycle, the same agent also receives the failure report and the current workspace files, and returns corrected files.</p>
+<p><strong>How it is achieved.</strong> <code>runDeveloperAgent</code> and <code>runDeveloperRepair</code> in <code>src/agents/developer.ts</code> call the LLM provider with a JSON file contract. The response must contain <code>files</code>, and each entry must have <code>path</code> and <code>content</code>. The parser rejects absolute paths, drive paths, empty names, <code>.</code> and <code>..</code>. The list must include <code>package.json</code>. <code>runDeveloperRepair</code> adds the failure summary, each defect and the current files to the prompt. The stage writes the files through <code>writeWorkspaceFiles</code>, then commits them to the workspace Git branch with <code>commitWorkspaceFiles</code>. Repairs are committed with their own message.</p>
+<p><strong>How it communicates.</strong> On first generation, it reads the latest successful Architect run and its architecture markdown. On repair, it reads the latest <code>qa-report</code> run and the current workspace files. It writes a <code>developer</code> run, files in the workspace, and Git commits. The QA stage reads the Developer run files. The DevOps stage reads the workspace files. The run records <code>project:&lt;id&gt;</code>, <code>task:&lt;id&gt;</code>, <code>architect-run:&lt;id&gt;</code> and, for repair, <code>qa-report-run:&lt;id&gt;</code>.</p>
+<h2 id="sec-88">E.3 QA Agent</h2>
+<p><strong>What it does.</strong> The QA Agent turns the architecture, acceptance criteria, task text and generated files into a test plan. The plan has a summary and a list of cases. Each case has an <code>id</code>, <code>name</code>, <code>check</code> and <code>expected</code> value.</p>
+<p><strong>How it is achieved.</strong> <code>runQaAgent</code> in <code>src/agents/qa.ts</code> sends the architecture and generated files to the LLM provider. <code>parseQaTestPlan</code> validates the JSON and rejects empty summaries or empty case lists. The run stores <code>test-plan.json</code> and <code>test-plan.md</code> and writes them to the workspace. The stage then starts the execute, report and repair loop. The QA Agent does not run tests itself.</p>
+<p><strong>How it communicates.</strong> It reads the latest successful Architect run and Developer run. Its stored test plan is read by <code>qa-execute</code> in the same stage. Its run records <code>project:&lt;id&gt;</code>, <code>task:&lt;id&gt;</code>, <code>architect-run:&lt;id&gt;</code> and <code>developer-run:&lt;id&gt;</code>.</p>
+<h2 id="sec-89">E.4 QA execution, reporting and repair</h2>
+<p><strong><code>qa-execute</code>.</strong> <code>executeQaTestPlan</code> in <code>src/agents/qa-execute.ts</code> is deterministic and does not call a model. It reads the stored plan. If a case checks the home page, greeting, response or displayed text, it starts the generated application on a free port from <code>withGeneratedAppPort</code>. It then checks the HTTP status and response text. Cases that mention <code>package.json</code>, <code>node server.js</code> or the start script check the package file. A case that matches no supported check fails with “No executable check is defined for this case.” The step stores <code>test-results.json</code>, <code>test-results.md</code> and <code>test-report.json</code>. Its run uses <code>modelUsage: null</code>.</p>
+<p><strong><code>qa-report</code>.</strong> <code>createQaFailureReport</code> in <code>src/agents/qa-report.ts</code> turns each failed case into a defect with severity <code>high</code>. It records the expected value from the plan and the actual value from execution. It writes <code>failure-report.json</code>, <code>failure-report.md</code> and <code>defect-report.md</code> as a <code>qa-report</code> run.</p>
+<p><strong><code>qa-repair</code>.</strong> <code>runControlledRepairCycles</code> in <code>src/agents/qa-repair.ts</code> owns the loop limit. It runs the test plan once, then repairs and retests while defects remain. <code>maxRepairCycles</code> is 3, so the loop permits at most three repairs. If a repair fails or defects remain after the limit, <code>humanInterventionRequired</code> is true and the <code>qa-repair</code> run has status <code>failed</code>. The testing stage then fails with “QA did not pass after the repair limit.” The cycle result is stored as <code>repair-cycles.json</code> and <code>repair-cycles.md</code>.</p>
+<p><strong>Communication.</strong> The testing stage passes two functions to the loop: one executes the plan and saves the result and defect report; one calls Developer repair. These steps exchange data through stored runs and workspace files, not through direct messages. The QA performance roll-up includes <code>qa</code>, <code>qa-execute</code>, <code>qa-report</code> and <code>qa-repair</code> runs under the managed <code>qa</code> agent.</p>
+<h2 id="sec-90">E.5 DevOps Agent</h2>
+<p><strong>What it does.</strong> The DevOps Agent creates the container definition for the generated application. It returns files such as <code>Dockerfile</code>, <code>.dockerignore</code> and <code>docker-compose.yml</code>.</p>
+<p><strong>How it is achieved.</strong> <code>runDevopsAgent</code> in <code>src/agents/devops.ts</code> sends the task text and current workspace files to the LLM provider. The parser requires a safe <code>Dockerfile</code> path. If the model does not return <code>docker-compose.yml</code>, the module adds one with a build of the workspace, port <code>3802:3802</code>, <code>PORT=3802</code>, <code>mem_limit: 256m</code>, <code>cpus: 0.5</code> and <code>pids_limit: 64</code>. The stage writes the files, commits them, then calls <code>buildWorkspaceImage</code>. The model does not run Docker commands; fixed code does.</p>
+<p><strong>How it communicates.</strong> It reads workspace files and the latest successful Developer run reference. It writes a <code>devops</code> run, Docker files in the workspace and a Git commit with a Docker file message. The <code>docker-build</code> step reads the workspace and then writes the image record. Its run references <code>project:&lt;id&gt;</code>, <code>task:&lt;id&gt;</code> and <code>developer-run:&lt;id&gt;</code>.</p>
+<h2 id="sec-91">E.6 Docker execution helpers</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What it does and how</th>
+<th>Communication and result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>docker-build</code></td>
+<td>Runs <code>docker build</code> for the task workspace with image tag <code>maigha-factory-&lt;taskId&gt;:latest</code>. It inspects the result and stores the build log and report.</td>
+<td>Reads the workspace and Dockerfile. Writes the <code>docker-build</code> run, <code>docker-build.json</code>, <code>docker-build.log</code> and <code>docker-build-report.json</code>. The build log is copied to the workspace.</td>
+</tr>
+<tr>
+<td><code>docker-start</code></td>
+<td>Removes an old task container, then starts a standalone container that publishes the application on a loopback host port.</td>
+<td>Reads image metadata from the successful build run. Writes the <code>docker-start</code> run and <code>docker-start.json</code>.</td>
+</tr>
+<tr>
+<td><code>docker-compose-start</code></td>
+<td>Used when <code>docker-compose.yml</code> exists. Starts Compose on an allocated host port and records the container and response check.</td>
+<td>Reads the workspace Compose file. Writes the <code>docker-compose-start</code> run and <code>docker-compose-start.json</code>. The Compose file is not changed.</td>
+</tr>
+<tr>
+<td><code>docker-health</code></td>
+<td>Checks that the container is running and that the published application returns HTTP 200 with the greeting.</td>
+<td>Reads the started container metadata. Writes the <code>docker-health</code> run and <code>docker-health.json</code>. A failed check fails the stage.</td>
+</tr>
+<tr>
+<td><code>docker-logs</code></td>
+<td>Captures container logs and searches the startup text.</td>
+<td>Reads the container name and image tag. Writes the <code>docker-logs</code> run, <code>docker-logs.json</code> and <code>docker-logs.log</code>.</td>
+</tr>
+</tbody></table>
+<p><strong>Communication.</strong> The container test stage reads the successful build run. It starts one container path, then runs health and logs. It writes each supporting run in order and advances the workflow to <code>HUMAN_APPROVAL</code> only when health succeeds. Docker commands are executed by fixed helper modules, not by LLM output. The DevOps performance roll-up includes the <code>devops</code>, <code>docker-build</code>, <code>docker-start</code>, <code>docker-compose-start</code>, <code>docker-health</code> and <code>docker-logs</code> run IDs.</p>
+<h2 id="sec-92">E.7 Communication path and handoff matrix</h2>
+<p>No agent sends a message directly to another agent. The workflow stage is the coordinator. Agents and supporting steps use three shared channels:</p>
+<ol>
+<li><strong>Stored records.</strong> <code>agent_runs</code> keeps the full <code>AgentRunResult</code> in <code>result_json</code>; <code>workflow_history</code> keeps state and decision events.</li>
+<li><strong>Task workspace files.</strong> Successful artifacts are written under <code>data/workspaces/&lt;projectId&gt;/&lt;taskId&gt;</code> and committed to local Git when they change source or Docker files.</li>
+<li><strong>The LLM provider interface.</strong> The four managed agents send a system message and a user message to <code>LlmProvider.complete</code>. Token use is attributed to the active project, task and agent. Each managed call also has an <code>agent_resource_allocations</code> row while it runs.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>From</th>
+<th>Data or file</th>
+<th>Stored in</th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Project and task records</td>
+<td>Name, description, requirement text</td>
+<td><code>projects</code>, <code>tasks</code></td>
+<td>Architect; later stages read task text</td>
+</tr>
+<tr>
+<td>Architect</td>
+<td>Architecture object; <code>architecture.md</code>, <code>requirements.md</code>, <code>acceptance-criteria.md</code></td>
+<td><code>agent_runs</code>, workspace</td>
+<td>Developer, QA, Developer repair</td>
+</tr>
+<tr>
+<td>Developer</td>
+<td><code>files</code> array; workspace source and Git commit</td>
+<td><code>agent_runs</code>, workspace, local Git</td>
+<td>QA plan, QA execute, DevOps, Docker build, GitHub publish</td>
+</tr>
+<tr>
+<td>QA plan</td>
+<td>Test plan object; <code>test-plan.json</code>, <code>test-plan.md</code></td>
+<td><code>agent_runs</code>, workspace</td>
+<td><code>qa-execute</code></td>
+</tr>
+<tr>
+<td><code>qa-execute</code></td>
+<td>Case results; <code>test-results.json</code>, <code>test-results.md</code>, <code>test-report.json</code></td>
+<td><code>agent_runs</code>, workspace</td>
+<td><code>qa-report</code></td>
+</tr>
+<tr>
+<td><code>qa-report</code></td>
+<td>Defects; <code>failure-report.json</code>, <code>failure-report.md</code>, <code>defect-report.md</code></td>
+<td><code>agent_runs</code>, workspace</td>
+<td>Developer repair through <code>qa-repair</code></td>
+</tr>
+<tr>
+<td><code>qa-repair</code></td>
+<td>Cycle attempts and pass flag; <code>repair-cycles.json</code>, <code>repair-cycles.md</code></td>
+<td><code>agent_runs</code> (artifacts are stored in the run; the workflow stage does not copy them to the workspace)</td>
+<td>Stage pass or fail decision; operator review through the run record or manual QA endpoints</td>
+</tr>
+<tr>
+<td>DevOps</td>
+<td><code>Dockerfile</code>, <code>.dockerignore</code>, <code>docker-compose.yml</code>; Git commit</td>
+<td><code>agent_runs</code>, workspace, local Git</td>
+<td><code>docker-build</code>, <code>docker-start</code>, <code>docker-compose-start</code></td>
+</tr>
+<tr>
+<td>Docker helpers</td>
+<td>Build, start, health and log data and files</td>
+<td><code>agent_runs</code>, workspace for build report and log artifacts</td>
+<td>Container test stage; approval review; deployment report</td>
+</tr>
+<tr>
+<td>Human decision</td>
+<td><code>approved</code> or <code>rejected</code>; history events</td>
+<td><code>workflows</code>, <code>workflow_history</code></td>
+<td>Next execute call; staging deploy check</td>
+</tr>
+<tr>
+<td>Deployment stage</td>
+<td><code>deployment-report.md</code></td>
+<td>Workspace</td>
+<td>Operator and reviewers</td>
+</tr>
+</tbody></table>
+<h1 id="sec-93">Appendix F. Workflow execution modes, outcomes and exits</h1>
+<p>The baseline has one workflow template for a task: the nine sequential states in <code>src/workflow/states.ts</code>. It has no branching template and no separate approval-only workflow. “Workflow type” in this appendix means the way an operator starts or resumes that workflow. An exit is the result that stops a run, pauses it, or rejects a request before it runs.</p>
+<h2 id="sec-94">F.1 The single workflow template and its gates</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>State after entry</th>
+<th>Main work</th>
+<th>Gate or stop point</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Start</td>
+<td><code>TASK_CREATED</code></td>
+<td>Workflow record exists; execution moves to <code>ARCHITECTURE</code>.</td>
+<td>No work before <code>ARCHITECTURE</code>.</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>ARCHITECTURE</code></td>
+<td>Architect produces design and criteria.</td>
+<td>Fails if Architect does not produce architecture.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>DEVELOPMENT</code></td>
+<td>Developer writes and commits source.</td>
+<td>Fails if no successful Architect run or no files.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>TESTING</code></td>
+<td>QA plans, executes, reports and repairs up to three times.</td>
+<td>Fails if QA still has defects after the limit.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>DOCKER_BUILD</code></td>
+<td>DevOps writes Docker files; code builds the image.</td>
+<td>Fails if files, Dockerfile or build is missing or fails.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>CONTAINER_TEST</code></td>
+<td>Compose or standalone start, health check and log capture.</td>
+<td>Fails if start or health fails.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>HUMAN_APPROVAL</code></td>
+<td>No automatic work. Wait for a human decision.</td>
+<td>Waits until <code>approvalStatus</code> is <code>approved</code>.</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>DEPLOYMENT</code></td>
+<td>Write <code>deployment-report.md</code> and advance.</td>
+<td>Only runs after approval.</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>COMPLETED</code></td>
+<td>Terminal state.</td>
+<td>Further execute calls return <code>completed</code>.</td>
+</tr>
+</tbody></table>
+<p>Manual advance (<code>POST /workflows/:id/advance</code>) can move the stored state one step without running the stage work. It checks timeout, approval and the next-state rule. It does not create artifacts or run an agent. Use it for diagnosis or control, not as a normal delivery path.</p>
+<h2 id="sec-95">F.2 Execution modes</h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>How to start</th>
+<th>What happens</th>
+<th>Result and limits</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Single immediate execution</td>
+<td><code>POST /workflows/:id/execute</code></td>
+<td>Runs the stored workflow from its current state until it waits, completes or fails.</td>
+<td><code>200</code> with <code>waiting_for_approval</code> or <code>completed</code>; <code>502</code> with <code>failed</code>; <code>409</code> for timeout, capacity or duplicate run.</td>
+</tr>
+<tr>
+<td>Batch parallel execution</td>
+<td><code>POST /workflows/execute</code> with <code>{ &quot;workflowIds&quot;: [...] }</code></td>
+<td>Validates every ID first, checks timeouts, reserves all slots together, then runs all in parallel with <code>Promise.all</code>.</td>
+<td><code>200</code> with <code>{ executions: [...] }</code> if all succeed or wait; <code>502</code> if any result is missing or failed. The whole batch is refused on admission error.</td>
+</tr>
+<tr>
+<td>Queue next</td>
+<td><code>POST /workflows/queue</code> with one or more IDs, then <code>POST /workflows/queue/process</code></td>
+<td>Stores queue rows in submission order. One processor takes the next queued row and runs it through execute.</td>
+<td><code>200</code> with processed items when the workflow waits or completes; <code>502</code> when a processed item fails; <code>409</code> when blocked. Only the next item runs unless <code>all</code> is true.</td>
+</tr>
+<tr>
+<td>Queue all</td>
+<td><code>POST /workflows/queue/process</code> with <code>{ &quot;all&quot;: true }</code></td>
+<td>Loops through queued rows in order until the queue is empty or capacity or another processor blocks it.</td>
+<td>Returns processed items. A failed item records <code>failed</code> and the loop continues to the next item. Final status is <code>502</code> if any processed item failed.</td>
+</tr>
+<tr>
+<td>Resume at approval</td>
+<td><code>POST /workflows/:id/execute</code> after approve</td>
+<td>Starts from <code>HUMAN_APPROVAL</code>, advances to <code>DEPLOYMENT</code>, writes the report and completes.</td>
+<td><code>200 completed</code>; stays at the gate if approval is still pending or rejected.</td>
+</tr>
+<tr>
+<td>Resume after failure</td>
+<td><code>POST /workflows/:id/execute</code> at the stored failed stage</td>
+<td>Runs from the stage where the workflow stopped.</td>
+<td><code>200</code> on wait or complete; <code>502 failed</code>; use retry or recover first when timeout or intervention flags are set.</td>
+</tr>
+<tr>
+<td>Retry control</td>
+<td><code>POST /workflows/:id/retry</code></td>
+<td>Records a retry count and resets the stage start time. Does not run the stage.</td>
+<td><code>200</code> while count is below 3; the fourth call returns <code>409 retry_limit_reached</code> and sets human intervention.</td>
+</tr>
+<tr>
+<td>Recovery control</td>
+<td><code>POST /workflows/:id/recover</code></td>
+<td>Restores a timed-out or intervention-blocked workflow, or records a resume for an unfinished workflow.</td>
+<td><code>200</code> with action and reason; <code>409 recovery_not_available</code> for a completed workflow.</td>
+</tr>
+</tbody></table>
+<p>A batch and queue item both use the same single-workflow execute path. The difference is admission control and when the work starts. The queue table makes waiting work durable across a restart. The running set and the processor flag are in process memory.</p>
+<h2 id="sec-96">F.3 Result exits from workflow execution</h2>
+<table>
+<thead>
+<tr>
+<th>Exit</th>
+<th>When it happens</th>
+<th>API response and stored effect</th>
+<th>Operator next step</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>completed</code></td>
+<td>Deployment stage advances to <code>COMPLETED</code>. It is also possible if manual advance moves through all states to <code>COMPLETED</code>.</td>
+<td><code>200</code> with <code>status: &quot;completed&quot;</code>, steps and <code>error: null</code>. Workflow state is <code>COMPLETED</code>.</td>
+<td>Read the report and artifacts; publish branch or deploy staging if required.</td>
+</tr>
+<tr>
+<td><code>waiting_for_approval</code></td>
+<td>The workflow is at <code>HUMAN_APPROVAL</code> and approval status is not <code>approved</code> (pending or rejected).</td>
+<td><code>200</code> with <code>status: &quot;waiting_for_approval&quot;</code>, a <code>wait-for-approval</code> step and <code>error: null</code>. State stays <code>HUMAN_APPROVAL</code>.</td>
+<td>Review the build and container outputs; approve or reject. Approve then execute again to resume.</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>A stage returns a failed agent or supporting run, a required prior run is missing, Docker or health fails, or an unexpected error occurs.</td>
+<td><code>502</code> with <code>status: &quot;failed&quot;</code>, completed steps and an <code>error</code> message. State stays at the failed stage.</td>
+<td>Read the failed run and error; correct the cause; use retry or recover if the stage is timed out or blocked; then execute again.</td>
+</tr>
+<tr>
+<td>Not found</td>
+<td>The workflow ID does not exist.</td>
+<td><code>404 not_found</code>. In a batch, a missing ID rejects the whole batch before any run starts.</td>
+<td>Check the workflow ID.</td>
+</tr>
+<tr>
+<td>Admission refusal: capacity</td>
+<td>A single run, batch or queue item would exceed <code>MAX_CONCURRENT_WORKFLOWS</code>, or the workflow is already running.</td>
+<td><code>409 concurrency_limit_reached</code> or <code>409 execution_in_progress</code>. No new run starts.</td>
+<td>Wait for a slot or running workflow to finish; check <code>/workflows/concurrency</code> and <code>/workflows/executions</code>.</td>
+</tr>
+<tr>
+<td>Admission refusal: timeout</td>
+<td>The stored stage has passed <code>WORKFLOW_TIMEOUT_MS</code> when execute, advance, retry, approve or reject inspects it.</td>
+<td><code>409 workflow_timed_out</code>. The inspecting call marks <code>timed_out</code> and <code>humanInterventionRequired</code> and writes a <code>timed_out</code> event.</td>
+<td>Call recover, then execute again.</td>
+</tr>
+<tr>
+<td>Admission refusal: retry limit</td>
+<td>A fourth retry is requested for the current stage.</td>
+<td><code>409 retry_limit_reached</code>. The call sets <code>humanInterventionRequired</code> and writes a <code>retry_limit_reached</code> event.</td>
+<td>Recover the workflow, then execute the stage again.</td>
+</tr>
+<tr>
+<td>Admission refusal: approval</td>
+<td>Advance from <code>HUMAN_APPROVAL</code> without approval, or a staging deploy without approval.</td>
+<td><code>409 approval_required</code> for advance; <code>409 approval_required</code> for staging deploy. State does not move.</td>
+<td>Approve while still at the gate.</td>
+</tr>
+<tr>
+<td>Admission refusal: bad decision</td>
+<td>Approve or reject is sent outside <code>HUMAN_APPROVAL</code>.</td>
+<td><code>409 approval_not_pending</code>. No decision is stored.</td>
+<td>Wait until the workflow reaches the gate.</td>
+</tr>
+<tr>
+<td>Admission refusal: dependency</td>
+<td>Advance targets a state that is not the direct next state, including a backward or skipped state.</td>
+<td><code>409 dependency_not_met</code> (or <code>400 invalid_state</code> for an unknown state). State does not move.</td>
+<td>Check <code>/workflows/:id/dependencies</code> and advance only one step.</td>
+</tr>
+<tr>
+<td>Admission refusal: recovery</td>
+<td>Recover is called on a completed workflow.</td>
+<td><code>409 recovery_not_available</code>. Nothing changes.</td>
+<td>No recovery is needed.</td>
+</tr>
+<tr>
+<td>Queue refusal</td>
+<td>A workflow is already queued or running; another processor is active; or the queue cannot start because of capacity.</td>
+<td><code>409 queue_item_active</code>, <code>409 queue_processing</code>, <code>409 concurrency_limit_reached</code> or <code>409 execution_in_progress</code>. Queue rows stay queued where applicable.</td>
+<td>Check queue rows; wait for processing or capacity; process again.</td>
+</tr>
+</tbody></table>
+<p>A stage failure keeps the workflow at the failed state. It does not mark the workflow as a separate terminal “failed” state in the <code>workflow_states</code> list. The failed result is in the execute response, and the failed agent or supporting run is stored for review.</p>
+<h2 id="sec-97">F.4 Stage pass and stop conditions</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Entry requirement</th>
+<th>Pass condition</th>
+<th>Stop condition</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ARCHITECTURE</code></td>
+<td>Project and task records exist.</td>
+<td><code>architect</code> run succeeds with an <code>architecture</code> object; files are written.</td>
+<td>Failed Architect run; error saved; state stays <code>ARCHITECTURE</code>.</td>
+</tr>
+<tr>
+<td><code>DEVELOPMENT</code></td>
+<td>Successful Architect run with architecture.</td>
+<td><code>developer</code> run succeeds; files are written and committed.</td>
+<td>No architecture run, failed Developer run, unsafe path or write error.</td>
+</tr>
+<tr>
+<td><code>TESTING</code></td>
+<td>Successful Architect run; successful Developer run with files; workspace exists.</td>
+<td>Test plan is created; execution passes, directly or after repair cycles.</td>
+<td>QA run fails; workspace missing; test plan missing; repair returns invalid output; defects remain after three repair attempts.</td>
+</tr>
+<tr>
+<td><code>DOCKER_BUILD</code></td>
+<td>Successful Developer run; workspace files; Dockerfile after DevOps run.</td>
+<td><code>devops</code> run succeeds; image build succeeds; build report is saved.</td>
+<td>No Developer run or files; failed DevOps run; missing Dockerfile; failed <code>docker build</code>.</td>
+</tr>
+<tr>
+<td><code>CONTAINER_TEST</code></td>
+<td>Successful <code>docker-build</code> run with image data.</td>
+<td>Container starts by Compose or standalone path; health check is healthy; logs are captured.</td>
+<td>No build run; Dockerfile missing; old container removal fails; start fails; health is not healthy.</td>
+</tr>
+<tr>
+<td><code>HUMAN_APPROVAL</code></td>
+<td>Workflow reaches the gate; approval is set to <code>pending</code>.</td>
+<td>Approval status is <code>approved</code>.</td>
+<td>Approval is <code>none</code>, <code>pending</code> or <code>rejected</code>; execution stops with <code>waiting_for_approval</code>.</td>
+</tr>
+<tr>
+<td><code>DEPLOYMENT</code></td>
+<td>Approval is <code>approved</code>.</td>
+<td>Report is written; state advances to <code>COMPLETED</code>.</td>
+<td>A write error or unexpected exception fails the execution.</td>
+</tr>
+</tbody></table>
+<h2 id="sec-98">F.5 Queue item exits</h2>
+<table>
+<thead>
+<tr>
+<th>Queue status</th>
+<th>Meaning</th>
+<th>How it is set</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>queued</code></td>
+<td>Waiting for a processor.</td>
+<td>Created by enqueue, or restored from <code>running</code> when the store opens after a restart.</td>
+</tr>
+<tr>
+<td><code>running</code></td>
+<td>Processor reserved the row and is executing its workflow.</td>
+<td>Set before execute; one active row at a time by processor logic.</td>
+</tr>
+<tr>
+<td><code>completed</code></td>
+<td>Workflow result is <code>completed</code> or <code>waiting_for_approval</code>.</td>
+<td>Set by <code>finishWorkflowQueueItem</code>; <code>result_status</code> stores the workflow result. An item can be completed while its workflow waits at the approval gate.</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>Workflow result is <code>failed</code>, the workflow is missing, or execute throws.</td>
+<td>Set by <code>finishWorkflowQueueItem</code>; <code>error</code> stores the message and <code>result_status</code> stores the result if available.</td>
+</tr>
+</tbody></table>
+<p>Queue processing can return <code>blocked</code> values <code>processing</code>, <code>execution_in_progress</code> or <code>limit_reached</code>. A blocked call leaves the next row queued and returns any items that were already processed in the same call. Queue status is separate from workflow state. A queue item marked <code>completed</code> can still have a workflow at <code>HUMAN_APPROVAL</code>.</p>
+<h2 id="sec-99">F.6 Stored fields behind the exits</h2>
+<table>
+<thead>
+<tr>
+<th>Field or record</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>workflow.state</code></td>
+<td>Current state in the nine-state list. It advances only through the dependency rule.</td>
+</tr>
+<tr>
+<td><code>workflow.approvalStatus</code></td>
+<td><code>none</code>, <code>pending</code>, <code>approved</code> or <code>rejected</code>. Entering <code>HUMAN_APPROVAL</code> sets <code>pending</code>; approve and reject are accepted only at that state.</td>
+</tr>
+<tr>
+<td><code>workflow.retryCount</code></td>
+<td>Retries recorded for the current stage; resets when the workflow advances to the next state.</td>
+</tr>
+<tr>
+<td><code>workflow.timedOut</code></td>
+<td><code>1</code> after a timeout inspection finds the stage past its limit.</td>
+</tr>
+<tr>
+<td><code>workflow.humanInterventionRequired</code></td>
+<td><code>1</code> after timeout or retry limit; cleared by recovery.</td>
+</tr>
+<tr>
+<td><code>workflow.stageStartedAt</code></td>
+<td>Start time used for the stage timeout check; reset on retry and recovery.</td>
+</tr>
+<tr>
+<td><code>workflow_history</code> events</td>
+<td><code>created</code>, <code>advanced</code>, <code>retried</code>, <code>retry_limit_reached</code>, <code>timed_out</code>, <code>recovered</code>, <code>approval_requested</code>, <code>approved</code>, <code>rejected</code>.</td>
+</tr>
+<tr>
+<td><code>workflow_queue</code> row</td>
+<td>Durable queue status, workflow result, error and timestamps.</td>
+</tr>
+</tbody></table>
+<h1 id="sec-100">Appendix G. Factory usage scenarios</h1>
+<p>The factory is a local, single-operator delivery tool. It is strongest when a team needs a small Node.js web application to be designed, written, tested, packaged in Docker, checked in a container and reviewed at a human gate. The scenarios below list the supported ways to use it and the limits of each way.</p>
+<h2 id="sec-101">G.1 Requirement-to-prototype</h2>
+<p><strong>Goal.</strong> Turn a plain-English idea into a working starter application and design record.</p>
+<p><strong>How to use it.</strong> Create a project, submit a requirement through <code>POST /projects/:id/requirements</code> or create a task and run the workflow. Review <code>architecture.md</code>, <code>acceptance-criteria.md</code>, generated source files and <code>test-results.json</code>.</p>
+<p><strong>Result.</strong> A small application source tree, architecture documents, test plan and results, a Docker image, a checked container and a deployment report after approval.</p>
+<p><strong>Limits.</strong> The current QA checks support package start behaviour and page or greeting checks. The generated application is expected to expose a web response that contains the configured greeting text. The factory does not prove that arbitrary business logic is correct.</p>
+<h2 id="sec-102">G.2 New application in a linked GitHub repository</h2>
+<p><strong>Goal.</strong> Create a new repository or use an existing empty or starter repository, then move generated work through normal code review.</p>
+<p><strong>How to use it.</strong> Link a project to a repository with <code>POST /projects/:id/github</code> or create one with <code>/github/create</code>. Run the workflow. After the work exists, publish a feature branch with <code>POST /projects/:id/tasks/:taskId/github/branch</code>, then open a pull request with <code>.../github/pull-request</code>.</p>
+<p><strong>Result.</strong> Remote branch <code>feature/&lt;taskId&gt;</code> and a pull request record. The local workspace stays on <code>feature/generated-application</code>.</p>
+<p><strong>Limits.</strong> The Developer creates the application from the task and architecture. It does not read and preserve an existing large codebase. Treat this path as a starter application or generated replacement branch, not as a patch to arbitrary existing files.</p>
+<h2 id="sec-103">G.3 Quality and repair iteration</h2>
+<p><strong>Goal.</strong> Use the plan, execute, defect and repair loop to improve a generated application before review.</p>
+<p><strong>How to use it.</strong> Run the <code>TESTING</code> stage through the workflow, or use the manual QA endpoints. Read <code>failure-report.md</code>, <code>test-results.md</code> and the <code>qa-repair</code> run. The stage stops after at most three repair attempts; use the stored defects to change the task requirement or correct the cause, then recover and execute again.</p>
+<p><strong>Result.</strong> A test plan, per-case results, defect reports and a repair history. Each Developer repair is stored and committed.</p>
+<p><strong>Limits.</strong> Repair cycles consume model calls. The loop is bounded, so a bad requirement or unsupported application shape can still fail after the third repair.</p>
+<h2 id="sec-104">G.4 Local staging review and demonstration</h2>
+<p><strong>Goal.</strong> Show an approved build to a reviewer on the local host before any release decision.</p>
+<p><strong>How to use it.</strong> Approve the workflow at <code>HUMAN_APPROVAL</code>, call <code>POST /projects/:id/tasks/:taskId/deploy/staging</code>, then call <code>.../deploy/staging/verify</code>. Open the staging application on the loopback staging port (<code>3804</code> by default).</p>
+<p><strong>Result.</strong> A staging container, verification record and deployment report. Staging uses a pushed image when one exists; otherwise it uses the built image.</p>
+<p><strong>Limits.</strong> Staging is local only. It binds to <code>127.0.0.1</code>, has no sign-in and must not be exposed to a shared network or the internet. It is not a production deployment.</p>
+<h2 id="sec-105">G.5 Batch or queued delivery for several tasks</h2>
+<p><strong>Goal.</strong> Run several task workflows without starting them all by hand at one time.</p>
+<p><strong>How to use it.</strong> Put workflow IDs in the durable queue with <code>POST /workflows/queue</code>. Process one item with <code>POST /workflows/queue/process</code>, or all items with <code>{ &quot;all&quot;: true }</code>. Use <code>POST /workflows/execute</code> only when the tasks should start in parallel within the concurrency limit.</p>
+<p><strong>Result.</strong> Ordered queue rows with <code>queued</code>, <code>running</code>, <code>completed</code> or <code>failed</code> status, result and error fields, and processed results. The default limit is two concurrent workflows.</p>
+<p><strong>Limits.</strong> The running set and processor flag live in one API process. Run only one API process against a given database and workspace root. An item that waits for approval is marked <code>completed</code> in the queue even though its workflow still needs a human decision.</p>
+<h2 id="sec-106">G.6 Container packaging and registry handoff</h2>
+<p><strong>Goal.</strong> Build a deployable image and push it to a container registry for another environment or team.</p>
+<p><strong>How to use it.</strong> Run the DevOps and Docker build steps, then call <code>POST /projects/:id/tasks/:taskId/docker/push</code>. Set <code>DOCKER_REGISTRY</code>, <code>DOCKER_REGISTRY_USERNAME</code> and <code>DOCKER_REGISTRY_PASSWORD</code> before the call.</p>
+<p><strong>Result.</strong> A locally tagged image <code>maigha-factory-&lt;taskId&gt;:latest</code>, a build report, and a registry push record with digest and image details.</p>
+<p><strong>Limits.</strong> The factory does not deploy the pushed image to production. Registry credentials must come from environment variables and must not be placed in task text or source files.</p>
+<h2 id="sec-107">G.7 Offline learning, workshop and demonstration</h2>
+<p><strong>Goal.</strong> Show the full flow without spending model credits or needing a provider key.</p>
+<p><strong>How to use it.</strong> Leave <code>LLM_PROVIDER</code> at its default value <code>mock</code>. Use the dashboard or the API to run a small task. The mock provider returns deterministic output for demonstrations and tests.</p>
+<p><strong>Result.</strong> A complete workflow path with stored runs, artifacts, container checks and approval gate. It is useful for onboarding, classroom use and local testing.</p>
+<p><strong>Limits.</strong> Mock output is for demonstration and tests. It is not a substitute for a real model when the application needs meaningful design or code.</p>
+<h2 id="sec-108">G.8 Model and provider evaluation</h2>
+<p><strong>Goal.</strong> Compare models or prompts on the same kind of requirement and measure cost and agent behaviour.</p>
+<p><strong>How to use it.</strong> Set <code>LLM_PROVIDER=openai-compatible</code>, <code>LLM_MODEL</code>, <code>LLM_BASE_URL</code> and <code>LLM_API_KEY</code> for a compatible endpoint. Run tasks and compare <code>GET /agents/performance</code>, <code>/usage</code>, <code>/usage/events</code>, run durations, failure rates and artifact quality.</p>
+<p><strong>Result.</strong> Per-agent and per-project run counts, success rates, durations, token totals, estimated cost and latest run status.</p>
+<p><strong>Limits.</strong> Usage and cost are estimates. Each task still needs the same approval and staging safety rules. Prompt changes must be made in source code and tested.</p>
+<h2 id="sec-109">G.9 Automated caller or script integration</h2>
+<p><strong>Goal.</strong> Let another local tool or script start work and read the result through the REST API.</p>
+<p><strong>How to use it.</strong> Call the API on <code>127.0.0.1:3800</code>: create project, task, workflow, execute, inspect status, approve when a human has decided, deploy staging or query history. Branch on HTTP status and the <code>error</code> string together.</p>
+<p><strong>Result.</strong> JSON responses and stored workflow, queue, run and deployment records.</p>
+<p><strong>Limits.</strong> The API has no host authentication or authorization in the baseline. Use only local scripts on a trusted workstation. Do not expose port <code>3800</code> to a network.</p>
+<h2 id="sec-110">G.10 Architecture and delivery evidence review</h2>
+<p><strong>Goal.</strong> Keep a reviewable record for an architecture, quality or delivery discussion.</p>
+<p><strong>How to use it.</strong> Use workflow history, agent run records, architecture and acceptance criteria, test plans and results, defect and repair reports, container health and logs, deployment history and the final deployment report.</p>
+<p><strong>Result.</strong> A traceable chain from requirement to approval, with the model provider and model recorded on model-assisted runs.</p>
+<p><strong>Limits.</strong> There is no approver identity in the baseline. The record shows that an approval happened, not who approved it.</p>
+<h2 id="sec-111">G.11 Scenario selection and exclusions</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Fits the baseline?</th>
+<th>Reason or workaround</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Small new Node.js web application or prototype</td>
+<td>Yes</td>
+<td>The four agents and QA checks are built for this flow.</td>
+</tr>
+<tr>
+<td>Several tasks under one project</td>
+<td>Yes</td>
+<td>Each task has its own workspace; use projects and tasks to separate work.</td>
+</tr>
+<tr>
+<td>Human-reviewed local demo or staging build</td>
+<td>Yes</td>
+<td>Approval gate and loopback staging are implemented.</td>
+</tr>
+<tr>
+<td>Branch and pull request handoff</td>
+<td>Yes</td>
+<td>Requires a GitHub token and a linked repository.</td>
+</tr>
+<tr>
+<td>Production deployment, release management or rollback</td>
+<td>No</td>
+<td>The baseline stops at local staging. Add a separate deployment process and controls.</td>
+</tr>
+<tr>
+<td>Multi-user access, sign-in or role-based access</td>
+<td>No</td>
+<td>The baseline has no authentication. Section 8.9 gives the target design only.</td>
+</tr>
+<tr>
+<td>Editing a large existing codebase with full context</td>
+<td>No</td>
+<td>Generation starts from task and architecture text. Use the output as a starter or adapt the task design.</td>
+</tr>
+<tr>
+<td>Non-web or arbitrary language applications</td>
+<td>No guarantee</td>
+<td>The QA runner and container health checks expect a web response and supported checks.</td>
+</tr>
+<tr>
+<td>High availability or many API instances</td>
+<td>No</td>
+<td>SQLite and the in-memory running set assume one API process.</td>
+</tr>
+<tr>
+<td>External issue trackers, chat or email notifications</td>
+<td>No</td>
+<td>Not implemented. Poll the API from a local script.</td>
+</tr>
+<tr>
+<td>Public internet exposure</td>
+<td>No</td>
+<td>No host authentication; keep loopback only.</td>
+</tr>
+</tbody></table>
+<h1 id="sec-112">Appendix H. Operator usage guide</h1>
+<p>This guide gives the normal path for an operator who uses the local factory. Section 5.4 contains extra API examples, and Appendix A lists all error codes.</p>
+<h2 id="sec-113">H.1 Prepare the environment</h2>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Check or action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Node.js 22 or later and npm</td>
+<td>Run <code>node --version</code>. The project requires Node.js 22+ because it uses <code>node:sqlite</code>.</td>
+</tr>
+<tr>
+<td>Git</td>
+<td>Run <code>git --version</code>. Git creates local workspace commits and publishes branches.</td>
+</tr>
+<tr>
+<td>Docker Desktop with Compose</td>
+<td>Run <code>docker version</code> and <code>docker compose version</code>. The workflow builds, starts and checks containers.</td>
+</tr>
+<tr>
+<td>Python only for document rebuild</td>
+<td>Not needed to run the factory. Appendix D gives the document tools.</td>
+</tr>
+<tr>
+<td>LLM provider</td>
+<td>Default is <code>mock</code>. For real work, set <code>LLM_PROVIDER=openai-compatible</code>, <code>LLM_API_KEY</code>, <code>LLM_MODEL</code> and, if needed, <code>LLM_BASE_URL</code>.</td>
+</tr>
+<tr>
+<td>GitHub (optional)</td>
+<td>Set <code>GITHUB_TOKEN</code> or <code>GH_TOKEN</code> with repository access. Set <code>GITHUB_OWNER</code> if the default owner is not correct.</td>
+</tr>
+<tr>
+<td>Registry (optional)</td>
+<td>Set <code>DOCKER_REGISTRY</code>, <code>DOCKER_REGISTRY_USERNAME</code> and <code>DOCKER_REGISTRY_PASSWORD</code> for <code>/docker/push</code>.</td>
+</tr>
+</tbody></table>
+<p>The application reads environment variables from its process. It does not load <code>.env</code> by itself. Set variables in the shell or process manager before start. Never put secrets in task text, source files or commands that are saved in history.</p>
+<p>Start the API from the repository root:</p>
+<pre><code class="language-bash">npm install
+npm run dev
+</code></pre>
+<p>For a built process, use <code>npm run build</code> then <code>npm start</code>. The API listens on <code>http://127.0.0.1:3800</code>. Check it with <code>curl http://127.0.0.1:3800/health</code> and inspect the non-secret limits with <code>curl http://127.0.0.1:3800/settings</code>. Use only one API process for a given database path and workspace root. Start the dashboard in a second terminal with <code>npm run dev:dashboard</code> and open <code>http://127.0.0.1:3801</code>.</p>
+<h2 id="sec-114">H.2 Main operator path</h2>
+<ol>
+<li><p><strong>Create a project.</strong> In the dashboard Projects view, or with:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;name&quot;:&quot;Hello Factory&quot;,&quot;description&quot;:&quot;Build a small web application for a local demonstration.&quot;}&#39;
+</code></pre>
+<p>Copy the project <code>id</code> from the response.</p>
+</li>
+<li><p><strong>Submit the requirement.</strong> The requirement endpoint creates a task and runs the Architect Agent at once:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects/PROJECT_ID/requirements \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;requirement&quot;:&quot;Build a web page that displays Hello Maigha AI Factory.&quot;}&#39;
+</code></pre>
+<p>Copy the <code>task.id</code> and <code>run.id</code> from the response. Review <code>architecture.md</code>, <code>requirements.md</code> and <code>acceptance-criteria.md</code> if the response is successful. If the response is <code>502</code>, read the failed run before you continue.</p>
+</li>
+<li><p><strong>Create the task workflow.</strong> A task has at most one workflow. Creating it again returns the existing workflow:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/workflow
+</code></pre>
+<p>Copy the workflow <code>id</code>. A new workflow starts in <code>TASK_CREATED</code>.</p>
+</li>
+<li><p><strong>Execute the workflow.</strong> This call runs architecture, development, testing, Docker build and container test until the human gate:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/execute
+</code></pre>
+<p>A successful first run returns <code>200</code> with <code>status</code> equal to <code>waiting_for_approval</code> and the workflow state <code>HUMAN_APPROVAL</code>. The request stays open while stages run. If a stage fails, the response is <code>502</code> with <code>status: &quot;failed&quot;</code> and an error. The stored state stays at the failed stage. Read the failed run and supporting artifacts, correct the cause, then recover or retry if needed and execute again.</p>
+</li>
+<li><p><strong>Review and decide.</strong> At the gate, check the architecture and acceptance criteria, test plan and results, failure or repair reports, Docker build report, container health and logs, and workspace files. In the dashboard Workflows view, use Approve or Reject. By API:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/approve
+</code></pre>
+<p>A decision is accepted only while the workflow state is <code>HUMAN_APPROVAL</code>. A rejection keeps the workflow at the gate and blocks advance and staging deploy. A later approval is allowed while the workflow is still at the gate.</p>
+</li>
+<li><p><strong>Resume after approval.</strong> Call execute again:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/workflows/WORKFLOW_ID/execute
+</code></pre>
+<p>The workflow advances through <code>DEPLOYMENT</code>, writes <code>deployment-report.md</code> and finishes with <code>status: &quot;completed&quot;</code> and state <code>COMPLETED</code>.</p>
+</li>
+<li><p><strong>Review the result.</strong> Read <code>GET /projects/PROJECT_ID/tasks/TASK_ID/workspace</code> or open the workspace under <code>data/workspaces/PROJECT_ID/TASK_ID</code>. Read <code>GET /workflows/WORKFLOW_ID/history</code> for the event trail. The deployment stage itself writes a report only; it does not start a staging container.</p>
+</li>
+</ol>
+<h2 id="sec-115">H.3 Optional delivery actions</h2>
+<p><strong>Staging.</strong> After approval, start the local staging container and verify it:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy/staging
+curl -X POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/deploy/staging/verify
+</code></pre>
+<p>Without approval, the deploy call returns <code>409 approval_required</code>. The staging application listens on <code>127.0.0.1</code> and port <code>3804</code> by default. Use <code>GET /projects/PROJECT_ID/deploy/history</code> to read delivery events.</p>
+<p><strong>GitHub.</strong> Link a repository, publish the task branch, then open a pull request:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/projects/PROJECT_ID/github \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;owner&quot;:&quot;MaighaInc&quot;,&quot;name&quot;:&quot;my-repository&quot;}&#39;
+curl -X POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/branch
+curl -X POST http://127.0.0.1:3800/projects/PROJECT_ID/tasks/TASK_ID/github/pull-request
+</code></pre>
+<p>These calls require <code>GITHUB_TOKEN</code> or <code>GH_TOKEN</code>. The remote branch is <code>feature/&lt;taskId&gt;</code>. The local branch remains <code>feature/generated-application</code>.</p>
+<p><strong>Queue and parallel work.</strong> Queue workflow IDs, then process one or all:</p>
+<pre><code class="language-bash">curl -X POST http://127.0.0.1:3800/workflows/queue \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;workflowIds&quot;:[&quot;WORKFLOW_A&quot;,&quot;WORKFLOW_B&quot;]}&#39;
+curl -X POST http://127.0.0.1:3800/workflows/queue/process \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;all&quot;:true}&#39;
+</code></pre>
+<p>Read <code>GET /workflows/queue</code>, <code>GET /workflows/concurrency</code> and <code>GET /workflows/executions</code> to see the queue, the limit and running IDs. For immediate parallel runs, use <code>POST /workflows/execute</code> with the same <code>workflowIds</code> body. The batch validates all IDs before it starts any workflow.</p>
+<h2 id="sec-116">H.4 Dashboard map</h2>
+<table>
+<thead>
+<tr>
+<th>Dashboard view</th>
+<th>Use it to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Dashboard</td>
+<td>See API health, live workflow status and unfinished tasks.</td>
+</tr>
+<tr>
+<td>Projects</td>
+<td>Create projects, create tasks, update task status and inspect workspaces.</td>
+</tr>
+<tr>
+<td>Agents</td>
+<td>Review registered agents, runs, performance, resource state and usage.</td>
+</tr>
+<tr>
+<td>Workflows</td>
+<td>Create, execute, approve, reject, retry, advance and recover workflows; manage queue, concurrency, history and timeout.</td>
+</tr>
+<tr>
+<td>Deployments, Docker, QA</td>
+<td>Review plans, test results, defects, builds, Compose start, health, logs, registry push, staging and verification; run manual actions.</td>
+</tr>
+<tr>
+<td>GitHub</td>
+<td>Check connection, link or create a repository, publish a branch and open a pull request.</td>
+</tr>
+<tr>
+<td>Settings and Usage</td>
+<td>Read non-secret settings, provider status, token totals and estimated cost.</td>
+</tr>
+<tr>
+<td>Manual</td>
+<td>Run individual operations by hand for diagnosis or partial reruns.</td>
+</tr>
+</tbody></table>
+<p>The dashboard polls the API. It has no live socket channel and keeps no provider or registry secrets in the browser.</p>
+<h2 id="sec-117">H.5 Common problems and actions</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom or error</th>
+<th>Likely cause</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>llm_unavailable</code></td>
+<td>Remote provider is selected but the API key is missing.</td>
+<td>Set <code>LLM_API_KEY</code> and restart the API.</td>
+</tr>
+<tr>
+<td><code>llm_failed</code> or a failed agent run</td>
+<td>Provider error, timeout or output that does not match the JSON contract.</td>
+<td>Read the run error, check the model and prompt output, then retry or execute again.</td>
+</tr>
+<tr>
+<td><code>architecture_required</code> or <code>development_required</code></td>
+<td>A prior stage run is missing or failed.</td>
+<td>Run or repair the required stage first. Do not skip states.</td>
+</tr>
+<tr>
+<td><code>409 approval_required</code></td>
+<td>Advance or staging deploy was attempted before approval.</td>
+<td>Approve at <code>HUMAN_APPROVAL</code> while the workflow is still there.</td>
+</tr>
+<tr>
+<td><code>409 approval_not_pending</code></td>
+<td>A decision was sent outside the approval gate.</td>
+<td>Wait for <code>HUMAN_APPROVAL</code>; decisions are not stored at other states.</td>
+</tr>
+<tr>
+<td><code>409 workflow_timed_out</code></td>
+<td>The stage age reached <code>WORKFLOW_TIMEOUT_MS</code> when an endpoint checked it.</td>
+<td>Inspect the cause, call <code>/workflows/:id/recover</code>, then execute again.</td>
+</tr>
+<tr>
+<td><code>409 retry_limit_reached</code></td>
+<td>Four retry calls were made for one stage.</td>
+<td>Call recover, then execute the stage again.</td>
+</tr>
+<tr>
+<td><code>409 concurrency_limit_reached</code></td>
+<td>The run would exceed <code>MAX_CONCURRENT_WORKFLOWS</code>.</td>
+<td>Wait for a slot, queue the work, or raise the limit (1-32) and restart.</td>
+</tr>
+<tr>
+<td><code>409 execution_in_progress</code></td>
+<td>The workflow is already running.</td>
+<td>Wait for it to finish; check <code>/workflows/executions</code>.</td>
+</tr>
+<tr>
+<td><code>409 queue_item_active</code> or <code>queue_processing</code></td>
+<td>The workflow is already queued or running, or another processor is active.</td>
+<td>Read the queue and wait; do not start a second API process.</td>
+</tr>
+<tr>
+<td><code>409 dependency_not_met</code></td>
+<td>Advance skipped or went back a state.</td>
+<td>Advance only to the next state.</td>
+</tr>
+<tr>
+<td><code>409 recovery_not_available</code></td>
+<td>Recovery was called on a completed workflow.</td>
+<td>No action is needed; completed work is not recoverable.</td>
+</tr>
+<tr>
+<td>Container health failure</td>
+<td>Start failed, port conflict or the application did not return the expected response.</td>
+<td>Read <code>docker-health</code>, <code>docker-logs</code>, the Compose file and workspace. Fix the cause, recover or retry, then execute again.</td>
+</tr>
+<tr>
+<td>Docker port busy</td>
+<td>Another process uses the preferred port.</td>
+<td>Stop the conflicting process or change <code>GENERATED_APP_PORT</code>/<code>STAGING_APP_PORT</code> and restart.</td>
+</tr>
+<tr>
+<td>GitHub error</td>
+<td>Token missing, wrong owner or no repository permission.</td>
+<td>Check <code>GET /github/status</code> and token access. Local workflow does not need GitHub.</td>
+</tr>
+<tr>
+<td>Registry error</td>
+<td>Registry settings or login are missing or wrong.</td>
+<td>Set the registry host and credentials in the process environment. Never put the password in task text.</td>
+</tr>
+</tbody></table>
+<h2 id="sec-118">H.6 Safety rules for operators</h2>
+<ul>
+<li>Keep the API and dashboard on loopback. They have no sign-in or per-route authorization in the current code.</li>
+<li>Use only a trusted workstation and trusted local users. Anyone who can reach port <code>3800</code> can call any route.</li>
+<li>Do not use production credentials or production hosts. Staging is local.</li>
+<li>Treat generated code and container images as untrusted output. Review them before use outside the local host.</li>
+<li>Approve only after you review the design, test evidence, container health and logs.</li>
+<li>Keep <code>data/factory.sqlite</code> and <code>data/workspaces</code> backed up if the records matter. The factory has no automatic backup or retention policy.</li>
+</ul>
+<h1 id="sec-119">Appendix I. Developer guide</h1>
+<p>This guide helps a developer change the factory without breaking its core rules. It describes the source layout, local checks, and the steps for common changes.</p>
+<h2 id="sec-120">I.1 Source map</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src/index.ts</code></td>
+<td>Process start, config load, store open and HTTP server start.</td>
+</tr>
+<tr>
+<td><code>src/server.ts</code></td>
+<td>All REST routes, request validation, response status and orchestration of manual actions. It uses Node HTTP directly, without a web framework.</td>
+</tr>
+<tr>
+<td><code>src/config.ts</code></td>
+<td>Environment parsing and validation. Invalid values fail with a clear message.</td>
+</tr>
+<tr>
+<td><code>src/projects/store.ts</code></td>
+<td>SQLite schema, queries, workflow state rules, history, queue, usage and resource records.</td>
+</tr>
+<tr>
+<td><code>src/projects/workspace.ts</code>, <code>workspace-git.ts</code></td>
+<td>Safe workspace paths, file reads and writes, local Git commits and branch publish helpers.</td>
+</tr>
+<tr>
+<td><code>src/projects/docker-*.ts</code>, <code>devops-documents.ts</code></td>
+<td>Docker build, start, Compose, health, logs, registry push, staging, verification and report helpers.</td>
+</tr>
+<tr>
+<td><code>src/agents/*.ts</code></td>
+<td>Managed agents, QA supporting steps, registry, resource allocation and performance metrics.</td>
+</tr>
+<tr>
+<td><code>src/workflow/*.ts</code></td>
+<td>State list, dependencies, LangGraph graph, stage functions, approval, retry, timeout, recovery, queue and concurrency.</td>
+</tr>
+<tr>
+<td><code>src/llm/*.ts</code></td>
+<td>Provider interface, mock and OpenAI-compatible providers, validation, usage tracking and cost estimates.</td>
+</tr>
+<tr>
+<td><code>src/github/*.ts</code></td>
+<td>GitHub REST client and input validation.</td>
+</tr>
+<tr>
+<td><code>src/logger.ts</code></td>
+<td>Structured JSON log output.</td>
+</tr>
+<tr>
+<td><code>apps/dashboard/src/</code></td>
+<td>React dashboard components and API client code.</td>
+</tr>
+<tr>
+<td><code>docs/architecture/</code></td>
+<td>Architecture source, generated HTML and PDF, diagrams and build tools.</td>
+</tr>
+</tbody></table>
+<p>Tests sit next to the modules as <code>*.test.ts</code>. The root <code>package.json</code> test script names the test files. Dashboard tests are under <code>apps/dashboard/src</code>. The project uses strict TypeScript, ESM imports with <code>.js</code> extensions in source, and Node&#39;s built-in test runner through <code>tsx</code>.</p>
+<h2 id="sec-121">I.2 Local commands</h2>
+<p>From the repository root:</p>
+<pre><code class="language-bash">npm install
+npm run typecheck
+npm test
+npm run build
+npm run dev
+</code></pre>
+<p>For one focused test:</p>
+<pre><code class="language-bash">npx tsx --test src/agents/architect.test.ts
+</code></pre>
+<p>Dashboard commands:</p>
+<pre><code class="language-bash">npm run typecheck:dashboard
+npm run test:dashboard
+npm run build:dashboard
+npm run dev:dashboard
+</code></pre>
+<p>Run the API and dashboard as two processes. The dashboard dev server on port <code>3801</code> rewrites <code>/api/*</code> to the API on port <code>3800</code>. Runtime settings come from the process environment. See Section 5.8 and <code>.env.example</code> for the names.</p>
+<h2 id="sec-122">I.3 Add or change an agent</h2>
+<ol>
+<li><strong>Create the module.</strong> Add <code>src/agents/&lt;name&gt;.ts</code>. Export an ID constant, input and result types, a parse or validate function, and an async run function that accepts <code>LlmProvider</code> and returns <code>Promise&lt;AgentRunResult&gt;</code>. Ask the provider for JSON, accept a fenced JSON block, and validate required fields before use. Catch ordinary errors into a <code>failed</code> run. Rethrow <code>LlmError</code> with code <code>llm_unavailable</code> so the API can report the provider outage.</li>
+<li><strong>Return artifacts and references.</strong> Set <code>inputReferences</code> to the records you read, such as <code>project:&lt;id&gt;</code>, <code>task:&lt;id&gt;</code> or a prior run ID. Set <code>outputArtifacts</code> with safe file names and text content. Set <code>modelUsage</code> when a model was called, or <code>null</code> for fixed code.</li>
+<li><strong>Register managed agents.</strong> Add the agent to <code>registeredAgents</code> in <code>src/agents/registry.ts</code> with its stage and responsibility. The registry drives <code>GET /agents</code>, resource state and performance rollups.</li>
+<li><strong>Call it from a stage.</strong> In <code>src/workflow/stages.ts</code>, load the required prior records, call the agent inside <code>withAgentResource(...)</code>, save the result with <code>projects.saveAgentRun</code>, write safe artifacts with <code>writeWorkspaceFiles</code>, and advance the workflow only after the success condition. If the agent is a supporting step, choose its run ID and add it to the matching list in <code>src/agents/performance.ts</code>.</li>
+<li><strong>Validate file writes.</strong> Throw on absolute paths, drive paths, <code>.</code> or <code>..</code> segments and a path equal to the workspace root. Keep path checks near the parser and rely on <code>writeWorkspaceFiles</code> for containment.</li>
+<li><strong>Add tests and update docs.</strong> Test success, invalid JSON, missing fields, unsafe paths and provider errors. Add the test file to the root <code>test</code> script if the script lists files explicitly. Update Appendix E and Section 4.3.</li>
+</ol>
+<p>A new agent must not call another agent directly. The workflow stage or the API route owns the order. Shared data goes through <code>ProjectStore</code> and the workspace.</p>
+<h2 id="sec-123">I.4 Change a workflow state or stage</h2>
+<p><code>src/workflow/states.ts</code> fixes the state order. <code>dependencyFor</code> uses the array index to derive the previous and next state. If you add, remove or reorder a state, update all of these together:</p>
+<ul>
+<li>the <code>workflowStates</code> array;</li>
+<li>stage functions and guards in <code>src/workflow/stages.ts</code>;</li>
+<li>node names, route map and conditional edges in <code>src/workflow/graph.ts</code>;</li>
+<li>approval, timeout, retry and recovery rules where the state matters;</li>
+<li>tests for dependencies, graph routing and execution;</li>
+<li>the workflow diagram and this document.</li>
+</ul>
+<p>Existing SQLite rows store state text. A state rename or removal needs an explicit data migration or a compatibility mapping. There is no automatic state migration. Prefer adding a new state at the end only with a full change to the graph, store rules, tests and diagrams.</p>
+<h2 id="sec-124">I.5 Add or change an API route</h2>
+<ol>
+<li>Add the route match and method check in <code>src/server.ts</code>. Match specific paths before parameterized paths.</li>
+<li>Read and validate the body or path values. Return <code>400</code> with a clear error code for malformed input and <code>404</code> for missing records.</li>
+<li>Call <code>ProjectStore</code> or a module function. Keep route handlers thin and put shared rules in the owning module.</li>
+<li>Use the standard error shape: <code>{ &quot;error&quot;: &quot;code&quot;, &quot;message&quot;: &quot;...&quot; }</code> plus related records when useful. Check the timeout and approval guards on workflow routes.</li>
+<li>Add a route test in <code>src/server.test.ts</code> or the nearest test file. Update Section 5.3 and the dashboard API client if the view needs the route.</li>
+</ol>
+<p>Standalone routes do not advance workflow state unless the route is one of the explicit workflow controls. Keep that separation so manual diagnosis does not change delivery history by accident.</p>
+<h2 id="sec-125">I.6 Database changes</h2>
+<p>All persistence is in <code>src/projects/store.ts</code> through synchronous <code>node:sqlite</code>. Tables are created with <code>CREATE TABLE IF NOT EXISTS</code>. Missing columns are added on open with additive <code>ALTER TABLE</code> checks, as existing workflow columns show. Follow these rules:</p>
+<ul>
+<li>Make additive changes nullable or give a safe default, so existing databases open without manual work.</li>
+<li>Update table creation, column checks, insert and update queries, and row mapping in the same change.</li>
+<li>Store structured run data in <code>result_json</code>; keep searchable workflow and queue fields as columns.</li>
+<li>Add store tests for upgrade from an older database file when a schema change matters.</li>
+<li>Back up <code>data/factory.sqlite</code> before any manual schema work. There is no migration framework or automatic backup.</li>
+</ul>
+<h2 id="sec-126">I.7 Tests and quality checks</h2>
+<ul>
+<li>Run the focused test for a changed module, then <code>npm test</code> when the change crosses modules. Run <code>npm run typecheck</code> for type changes.</li>
+<li>Test deterministic helpers with temporary directories and fake provider objects. Do not call a real model or Docker daemon from unit tests.</li>
+<li>Keep existing error codes and HTTP status behaviour stable. Clients branch on both. Add a new code only when no existing code fits.</li>
+<li>Keep secrets in environment variables only. Do not include them in logs, runs, artifacts or response bodies.</li>
+<li>Respect the single-process model. Do not add a second writer to the in-memory running set without replacing the admission design.</li>
+<li>Update a diagram with <code>docs/architecture/tools/generate_diagrams.py</code> when a structural change makes it wrong. Do not hand-edit only one format of a diagram.</li>
+</ul>
+<h2 id="sec-127">I.8 Documentation changes</h2>
+<p>Edit <code>docs/architecture/MAF_Architecture_Design.md</code> first. Rebuild the HTML and PDF with the commands in Appendix D. Do not edit the generated HTML or PDF by hand; the next build replaces them. If you add a top-level appendix or section, the table of contents and page numbers rebuild automatically over three passes. Check the last pages and any changed diagram after the build.</p>
 <p><em>End of document — MAF-ADD-001 v1.0</em></p>
 
 </main></body></html>
