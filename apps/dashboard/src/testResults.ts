@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface TestCaseResult {
   id: string;
   name: string;
@@ -100,7 +101,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchTaskTestResults(projectId: string, taskId: string): Promise<TestResultRecord[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/qa/execute`,
   );
   if (!response.ok) {

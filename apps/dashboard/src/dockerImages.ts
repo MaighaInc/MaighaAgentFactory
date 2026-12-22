@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface DockerImageRecord {
   id: string;
   status: string;
@@ -109,7 +110,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchTaskDockerImages(projectId: string, taskId: string): Promise<DockerImageRecord[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/docker/build`,
   );
   if (!response.ok) {

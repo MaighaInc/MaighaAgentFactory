@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface FactorySettings {
   factoryName: string;
   llm: {
@@ -114,7 +115,7 @@ export function parseFactorySettings(value: unknown): FactorySettings {
 }
 
 export async function fetchFactorySettings(signal?: AbortSignal): Promise<FactorySettings> {
-  const response = await fetch("/api/settings", signal ? { signal } : undefined);
+  const response = await apiFetch("/api/settings", signal ? { signal } : undefined);
   if (!response.ok) {
     throw new Error(`Settings request failed with status ${response.status}.`);
   }

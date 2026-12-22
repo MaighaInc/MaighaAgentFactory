@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 
 export const LIVE_WORKFLOW_POLL_MS = 1000;
@@ -79,7 +80,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowById(workflowId: string): Promise<WorkflowRecord | null> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
   if (response.status === 404) {
     return null;
   }
@@ -91,8 +92,8 @@ export async function fetchWorkflowById(workflowId: string): Promise<WorkflowRec
 
 export async function fetchLiveWorkflowStatus(): Promise<LiveWorkflowStatus> {
   const [concurrencyResponse, runningResponse] = await Promise.all([
-    fetch("/api/workflows/concurrency"),
-    fetch("/api/workflows/executions"),
+    apiFetch("/api/workflows/concurrency"),
+    apiFetch("/api/workflows/executions"),
   ]);
 
   if (!concurrencyResponse.ok) {

@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface ContainerLogRecord {
   id: string;
   status: string;
@@ -124,7 +125,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchTaskContainerLogs(projectId: string, taskId: string): Promise<ContainerLogRecord[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/docker/logs`,
   );
   if (!response.ok) {

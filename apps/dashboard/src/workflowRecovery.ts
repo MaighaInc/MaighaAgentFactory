@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { workflowStates, type WorkflowState } from "./workflows";
 
 export type WorkflowRecoveryReason = "completed" | "timed_out" | "human_intervention" | "stored_state";
@@ -210,7 +211,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowRecoveryList(): Promise<WorkflowRecoveryRecord[]> {
-  const response = await fetch("/api/workflows/recovery");
+  const response = await apiFetch("/api/workflows/recovery");
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow recovery list failed with status ${response.status}.`));
   }
@@ -218,7 +219,7 @@ export async function fetchWorkflowRecoveryList(): Promise<WorkflowRecoveryRecor
 }
 
 export async function fetchWorkflowRecoveryPlan(workflowId: string): Promise<WorkflowRecoveryPlan> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/recovery`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/recovery`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow recovery plan failed with status ${response.status}.`));
   }
@@ -226,7 +227,7 @@ export async function fetchWorkflowRecoveryPlan(workflowId: string): Promise<Wor
 }
 
 export async function recoverWorkflow(workflowId: string): Promise<WorkflowRecoveryResult> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/recover`, {
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/recover`, {
     method: "POST",
   });
   if (!response.ok) {

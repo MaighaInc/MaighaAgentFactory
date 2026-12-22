@@ -10,7 +10,13 @@ import {
 import { fetchProjects, type ProjectRecord } from "./projects";
 import { fetchTasks, type TaskRecord } from "./tasks";
 
-export function DeploymentsPanel() {
+export function DeploymentsPanel({
+  canApprove = true,
+  canOperate = true,
+}: {
+  canApprove?: boolean;
+  canOperate?: boolean;
+} = {}) {
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [selectedProject, setSelectedProject] = useState<ProjectRecord | null>(null);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
@@ -205,7 +211,7 @@ export function DeploymentsPanel() {
                 <dd className="break-all text-sm font-medium">{approval.workflow.id}</dd>
               </div>
             </dl>
-            {canDecide ? (
+            {canDecide && canApprove ? (
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
@@ -225,7 +231,7 @@ export function DeploymentsPanel() {
                 </button>
               </div>
             ) : null}
-            {canContinue ? (
+            {canContinue && canOperate ? (
               <button
                 type="button"
                 disabled={acting}
@@ -239,6 +245,12 @@ export function DeploymentsPanel() {
               <p className="text-sm text-stone-600">
                 Deployment approval is available when the workflow is waiting at HUMAN_APPROVAL.
               </p>
+            ) : null}
+            {!canApprove ? (
+              <p className="text-sm text-stone-600">Your role cannot approve or reject workflows.</p>
+            ) : null}
+            {!canOperate ? (
+              <p className="text-sm text-stone-600">Your role cannot continue workflow execution.</p>
             ) : null}
             {approval.approval.approvalStatus === "rejected" ? (
               <p className="text-sm text-stone-600">Deployment remains blocked until the workflow is approved.</p>

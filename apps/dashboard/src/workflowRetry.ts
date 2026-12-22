@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 
 export const MAX_WORKFLOW_RETRIES = 3;
@@ -58,7 +59,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowRetryStatus(workflowId: string): Promise<WorkflowRetryStatus> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow retry status failed with status ${response.status}.`));
   }
@@ -66,7 +67,7 @@ export async function fetchWorkflowRetryStatus(workflowId: string): Promise<Work
 }
 
 export async function retryWorkflow(workflowId: string): Promise<WorkflowRetryStatus> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/retry`, {
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/retry`, {
     method: "POST",
   });
   if (!response.ok) {

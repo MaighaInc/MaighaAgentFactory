@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 
 export function parseWorkflowRecord(value: unknown): WorkflowRecord {
@@ -41,7 +42,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowRecord(workflowId: string): Promise<WorkflowRecord | null> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
   if (response.status === 404) {
     return null;
   }

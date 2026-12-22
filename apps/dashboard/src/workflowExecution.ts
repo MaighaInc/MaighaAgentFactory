@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { createTaskWorkflow, parseWorkflow, type WorkflowRecord } from "./workflows";
 
 export interface WorkflowExecutionStep {
@@ -94,7 +95,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function executeTaskWorkflow(workflowId: string): Promise<WorkflowExecutionResult> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/execute`, {
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/execute`, {
     method: "POST",
   });
   if (response.ok || response.status === 502) {

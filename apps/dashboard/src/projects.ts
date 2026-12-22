@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface ProjectRecord {
   id: string;
   name: string;
@@ -57,7 +58,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchProjects(): Promise<ProjectRecord[]> {
-  const response = await fetch("/api/projects");
+  const response = await apiFetch("/api/projects");
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Project list failed with status ${response.status}.`));
   }
@@ -65,7 +66,7 @@ export async function fetchProjects(): Promise<ProjectRecord[]> {
 }
 
 export async function fetchProject(id: string): Promise<ProjectRecord> {
-  const response = await fetch(`/api/projects/${encodeURIComponent(id)}`);
+  const response = await apiFetch(`/api/projects/${encodeURIComponent(id)}`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Project detail failed with status ${response.status}.`));
   }
@@ -73,7 +74,7 @@ export async function fetchProject(id: string): Promise<ProjectRecord> {
 }
 
 export async function createProject(input: { name: string; description: string }): Promise<ProjectRecord> {
-  const response = await fetch("/api/projects", {
+  const response = await apiFetch("/api/projects", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),

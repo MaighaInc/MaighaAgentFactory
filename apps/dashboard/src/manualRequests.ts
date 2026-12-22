@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export type ManualMethod = "GET" | "POST" | "PATCH";
 
 export type ManualNeed = "none" | "project" | "task" | "workflow";
@@ -473,7 +474,7 @@ export async function sendManualRequest(request: ManualRequest): Promise<ManualR
     init.headers = { "content-type": "application/json" };
     init.body = JSON.stringify(request.body);
   }
-  const response = await fetch(path, init);
+  const response = await apiFetch(path, init);
   return {
     status: response.status,
     ok: response.ok,

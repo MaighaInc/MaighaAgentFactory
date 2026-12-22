@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 import { parseWorkflowApprovalStatus } from "./workflowApproval";
 
@@ -86,7 +87,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 
 export async function fetchWorkflowApprovedStatus(workflowId: string): Promise<WorkflowApprovedStatus> {
   const encoded = encodeURIComponent(workflowId);
-  const workflowResponse = await fetch(`/api/workflows/${encoded}`);
+  const workflowResponse = await apiFetch(`/api/workflows/${encoded}`);
   if (!workflowResponse.ok) {
     throw new Error(
       await readErrorMessage(
@@ -95,7 +96,7 @@ export async function fetchWorkflowApprovedStatus(workflowId: string): Promise<W
       ),
     );
   }
-  const approvalResponse = await fetch(`/api/workflows/${encoded}/approval`);
+  const approvalResponse = await apiFetch(`/api/workflows/${encoded}/approval`);
   if (!approvalResponse.ok) {
     throw new Error(
       await readErrorMessage(

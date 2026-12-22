@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface StagingDeploymentRecord {
   projectId: string;
   taskId: string;
@@ -72,7 +73,7 @@ export async function fetchTaskStagingDeployment(
   projectId: string,
   taskId: string,
 ): Promise<StagingDeploymentRecord | null> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/deploy/staging`,
   );
   if (response.status === 404) {
@@ -85,7 +86,7 @@ export async function fetchTaskStagingDeployment(
 }
 
 export async function deployTaskToStaging(projectId: string, taskId: string): Promise<StagingDeploymentRecord> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/deploy/staging`,
     { method: "POST" },
   );

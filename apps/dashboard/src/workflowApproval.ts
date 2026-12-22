@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseApproval, type ApprovalRecord } from "./approvals";
 
 export type WorkflowApprovalStatus = ApprovalRecord;
@@ -39,7 +40,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowApprovalStatus(workflowId: string): Promise<WorkflowApprovalStatus> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/approval`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/approval`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow approval failed with status ${response.status}.`));
   }

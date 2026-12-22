@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface UsageSummary {
   requestCount: number;
   inputTokens: number;
@@ -106,7 +107,7 @@ export function formatEstimatedCost(value: number): string {
 }
 
 export async function fetchUsageSummary(signal?: AbortSignal): Promise<UsageSummary> {
-  const response = await fetch("/api/usage", signal ? { signal } : undefined);
+  const response = await apiFetch("/api/usage", signal ? { signal } : undefined);
   if (!response.ok) {
     throw new Error(`Usage request failed with status ${response.status}.`);
   }
@@ -114,7 +115,7 @@ export async function fetchUsageSummary(signal?: AbortSignal): Promise<UsageSumm
 }
 
 export async function fetchUsageEvents(signal?: AbortSignal): Promise<UsageEvent[]> {
-  const response = await fetch("/api/usage/events", signal ? { signal } : undefined);
+  const response = await apiFetch("/api/usage/events", signal ? { signal } : undefined);
   if (!response.ok) {
     throw new Error(`Usage events request failed with status ${response.status}.`);
   }
@@ -122,7 +123,7 @@ export async function fetchUsageEvents(signal?: AbortSignal): Promise<UsageEvent
 }
 
 export async function fetchProjectUsage(projectId: string, signal?: AbortSignal): Promise<UsageSummary> {
-  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/usage`, signal ? { signal } : undefined);
+  const response = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/usage`, signal ? { signal } : undefined);
   if (!response.ok) {
     throw new Error(`Project usage request failed with status ${response.status}.`);
   }

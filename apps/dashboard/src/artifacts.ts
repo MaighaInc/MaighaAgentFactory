@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface GeneratedArtifact {
   name: string;
   content: string;
@@ -124,7 +125,7 @@ export async function fetchTaskWorkspace(
   projectId: string,
   taskId: string,
 ): Promise<WorkspaceListing | null> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/workspace`,
   );
   if (response.status === 404) {
@@ -137,7 +138,7 @@ export async function fetchTaskWorkspace(
 }
 
 export async function fetchTaskRunArtifacts(projectId: string, taskId: string): Promise<GeneratedArtifact[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/architect`,
   );
   if (!response.ok) {

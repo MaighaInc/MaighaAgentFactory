@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface GithubStatusRecord {
   owner: string;
   apiUrl: string;
@@ -100,7 +101,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchGithubStatus(): Promise<GithubStatusRecord> {
-  const response = await fetch("/api/github/status");
+  const response = await apiFetch("/api/github/status");
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `GitHub status failed with status ${response.status}.`));
   }
@@ -108,7 +109,7 @@ export async function fetchGithubStatus(): Promise<GithubStatusRecord> {
 }
 
 export async function fetchProjectGithubRepository(projectId: string): Promise<GithubRepositoryRecord | null> {
-  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/github`);
+  const response = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/github`);
   if (response.status === 404) {
     return null;
   }
@@ -123,7 +124,7 @@ export async function linkProjectGithubRepository(
   owner: string,
   name: string,
 ): Promise<GithubRepositoryRecord> {
-  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/github`, {
+  const response = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/github`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ owner, name }),
@@ -139,7 +140,7 @@ export async function createProjectGithubRepository(
   name: string,
   isPrivate: boolean,
 ): Promise<GithubRepositoryRecord> {
-  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/github/create`, {
+  const response = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/github/create`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ name, private: isPrivate }),

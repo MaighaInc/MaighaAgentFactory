@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface AgentPerformance {
   agentId: string;
   name: string;
@@ -83,7 +84,7 @@ export function formatSuccessRate(value: number): string {
 }
 
 async function readPerformanceList(path: string, signal?: AbortSignal): Promise<AgentPerformance[]> {
-  const response = await fetch(path, signal ? { signal } : undefined);
+  const response = await apiFetch(path, signal ? { signal } : undefined);
   if (!response.ok) {
     throw new Error(`Performance request failed with status ${response.status}.`);
   }
@@ -95,7 +96,7 @@ export async function fetchAgentPerformanceList(signal?: AbortSignal): Promise<A
 }
 
 export async function fetchAgentPerformance(agentId: string, signal?: AbortSignal): Promise<AgentPerformance> {
-  const response = await fetch(`/api/agents/${encodeURIComponent(agentId)}/performance`, signal ? { signal } : undefined);
+  const response = await apiFetch(`/api/agents/${encodeURIComponent(agentId)}/performance`, signal ? { signal } : undefined);
   if (!response.ok) {
     throw new Error(`Agent performance request failed with status ${response.status}.`);
   }

@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export const taskStatuses = ["pending", "in_progress", "blocked", "done"] as const;
 
 export type TaskStatus = (typeof taskStatuses)[number];
@@ -64,7 +65,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchTasks(projectId: string): Promise<TaskRecord[]> {
-  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`);
+  const response = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Task list failed with status ${response.status}.`));
   }
@@ -75,7 +76,7 @@ export async function createTask(
   projectId: string,
   input: { title: string; description: string },
 ): Promise<TaskRecord> {
-  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`, {
+  const response = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -89,7 +90,7 @@ export async function createTask(
 }
 
 export async function updateTaskStatus(id: string, status: TaskStatus): Promise<TaskRecord> {
-  const response = await fetch(`/api/tasks/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/api/tasks/${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ status }),

@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface AgentResourceAllocationRecord {
   id: string;
   projectId: string;
@@ -101,7 +102,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchAgentResources(): Promise<AgentResourceRecord[]> {
-  const response = await fetch("/api/agents/resources");
+  const response = await apiFetch("/api/agents/resources");
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Agent resource list failed with status ${response.status}.`));
   }
@@ -109,7 +110,7 @@ export async function fetchAgentResources(): Promise<AgentResourceRecord[]> {
 }
 
 export async function fetchAgentResource(agentId: string): Promise<AgentResourceRecord> {
-  const response = await fetch(`/api/agents/${encodeURIComponent(agentId)}/resources`);
+  const response = await apiFetch(`/api/agents/${encodeURIComponent(agentId)}/resources`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Agent resource read failed with status ${response.status}.`));
   }

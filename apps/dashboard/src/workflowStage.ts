@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { workflowStates, type WorkflowState } from "./workflows";
 
 export interface WorkflowStageStatus {
@@ -68,7 +69,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowStageStatus(workflowId: string): Promise<WorkflowStageStatus> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow stage status failed with status ${response.status}.`));
   }

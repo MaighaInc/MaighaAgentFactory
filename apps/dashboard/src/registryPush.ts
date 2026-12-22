@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface RegistryPushRecord {
   projectId: string;
   taskId: string;
@@ -63,7 +64,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchTaskRegistryPush(projectId: string, taskId: string): Promise<RegistryPushRecord | null> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/docker/push`,
   );
   if (response.status === 404) {
@@ -76,7 +77,7 @@ export async function fetchTaskRegistryPush(projectId: string, taskId: string): 
 }
 
 export async function pushTaskImage(projectId: string, taskId: string): Promise<RegistryPushRecord> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/docker/push`,
     { method: "POST" },
   );

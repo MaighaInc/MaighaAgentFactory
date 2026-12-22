@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface GithubBranchRecord {
   projectId: string;
   taskId: string;
@@ -115,7 +116,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchTaskGithubBranch(projectId: string, taskId: string): Promise<GithubBranchRecord | null> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/github/branch`,
   );
   if (response.status === 404) {
@@ -128,7 +129,7 @@ export async function fetchTaskGithubBranch(projectId: string, taskId: string): 
 }
 
 export async function publishTaskGithubBranch(projectId: string, taskId: string): Promise<GithubBranchRecord> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/github/branch`,
     { method: "POST" },
   );
@@ -142,7 +143,7 @@ export async function fetchTaskGithubPullRequest(
   projectId: string,
   taskId: string,
 ): Promise<GithubPullRequestRecord | null> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/github/pull-request`,
   );
   if (response.status === 404) {
@@ -158,7 +159,7 @@ export async function openTaskGithubPullRequest(
   projectId: string,
   taskId: string,
 ): Promise<GithubPullRequestRecord> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/github/pull-request`,
     { method: "POST" },
   );

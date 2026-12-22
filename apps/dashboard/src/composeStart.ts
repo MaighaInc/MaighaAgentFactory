@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface ComposeStartRecord {
   id: string;
   status: string;
@@ -140,7 +141,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchTaskComposeStarts(projectId: string, taskId: string): Promise<ComposeStartRecord[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/docker/compose/start`,
   );
   if (!response.ok) {
@@ -150,7 +151,7 @@ export async function fetchTaskComposeStarts(projectId: string, taskId: string):
 }
 
 export async function startTaskCompose(projectId: string, taskId: string): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/docker/compose/start`,
     { method: "POST" },
   );
