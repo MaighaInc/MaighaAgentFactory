@@ -1,0 +1,825 @@
+#!/usr/bin/env python3
+"""Generate the SVG diagrams for the MAF architecture design document.
+
+The SVGs are hand-laid out with a small helper library so the document can be
+rebuilt without Graphviz or a browser.  No external Python packages are needed.
+"""
+from __future__ import annotations
+
+from html import escape
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "assets" / "diagrams"
+OUT.mkdir(parents=True, exist_ok=True)
+
+# Palette
+NAVY = "#0B1F3A"
+INK = "#17263C"
+MUTED = "#586A82"
+BORDER = "#CBD5E1"
+GRID = "#E2E8F0"
+WHITE = "#FFFFFF"
+BLUE = "#1F5FAD"
+PALE_BLUE = "#EAF2FB"
+TEAL = "#0B7A83"
+PALE_TEAL = "#E6F4F3"
+AMBER = "#A9640B"
+PALE_AMBER = "#FDF3E2"
+RED = "#B42318"
+PALE_RED = "#FDECEA"
+GREEN = "#1D6F45"
+PALE_GREEN = "#E9F5EE"
+PURPLE = "#5B3FA3"
+PALE_PURPLE = "#F0ECFA"
+SLATE_BG = "#F5F7FA"
+
+MARKERS = {
+    "navy": NAVY,
+    "blue": BLUE,
+    "teal": TEAL,
+    "amber": AMBER,
+    "red": RED,
+    "green": GREEN,
+    "muted": MUTED,
+    "purple": PURPLE,
+    "white": WHITE,
+}
+
+
+def esc(value: str) -> str:
+    return escape(str(value), quote=True)
+
+
+def text(x, y, value, size=14, weight=400, color=INK, anchor="start", spacing=None, font="Inter", opacity=None):
+    attrs = [
+        f'x="{x}"',
+        f'y="{y}"',
+        f'font-family="{font}, Segoe UI, Arial, sans-serif"',
+        f'font-size="{size}"',
+        f'font-weight="{weight}"',
+        f'fill="{color}"',
+        f'text-anchor="{anchor}"',
+    ]
+    if spacing is not None:
+        attrs.append(f'letter-spacing="{spacing}"')
+    if opacity is not None:
+        attrs.append(f'opacity="{opacity}"')
+    return f"<text {' '.join(attrs)}>{esc(value)}</text>"
+
+
+def sub_lines(x, y, lines, size=12.5, lh=19, color=MUTED, weight=400, anchor="start"):
+    out = []
+    for i, line in enumerate(lines):
+        out.append(text(x, y + i * lh, line, size=size, weight=weight, color=color, anchor=anchor))
+    return "".join(out)
+
+
+def card(x, y, w, h, title, subs=(), fill=WHITE, stroke=BORDER, accent=None, title_color=INK,
+         title_size=16, sub_size=12.2, sub_color=MUTED, rx=12, pad=17, center=False, shadow=True,
+         title_lh=20, sub_lh=18, sub_start=45, title_y=27, dash=None, stroke_width=1.4, title_weight=650):
+    filt = ' filter="url(#shadow)"' if shadow else ""
+    dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{dash_attr}{filt}/>']
+    if accent:
+        out.append(f'<rect x="{x}" y="{y}" width="5" height="{h}" rx="2.5" fill="{accent}"/>')
+    if center:
+        tx = x + w / 2
+        anchor = "middle"
+    else:
+        tx = x + pad + (5 if accent else 0)
+        anchor = "start"
+    out.append(text(tx, y + title_y, title, size=title_size, weight=title_weight, color=title_color, anchor=anchor))
+    for i, line in enumerate(subs):
+        out.append(text(tx, y + sub_start + i * sub_lh, line, size=sub_size, weight=400, color=sub_color, anchor=anchor))
+    return "".join(out)
+
+
+def pill(x, y, label, fill=WHITE, stroke=BORDER, color=INK, size=11.5, weight=600, padx=9, h=23, opacity=0.97, mono=False):
+    # Center-based pill with a conservative width estimate.
+    width = max(30, len(label) * (size * 0.57 if not mono else size * 0.62) + padx * 2)
+    x0, y0 = x - width / 2, y - h / 2
+    family = "JetBrains Mono, Consolas, monospace" if mono else "Inter, Segoe UI, Arial, sans-serif"
+    out = [
+        f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{width:.1f}" height="{h}" rx="{h/2:.1f}" fill="{fill}" stroke="{stroke}" stroke-width="1" opacity="{opacity}"/>',
+        f'<text x="{x}" y="{y + size * 0.36:.1f}" font-family="{family}" font-size="{size}" font-weight="{weight}" fill="{color}" text-anchor="middle">{esc(label)}</text>',
+    ]
+    return "".join(out)
+
+
+def arrow(x1, y1, x2, y2, color="blue", width=2.2, dash=None, both=False, opacity=None):
+    dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+    start = f' marker-start="url(#arw-{color})"' if both else ""
+    op = f' opacity="{opacity}"' if opacity is not None else ""
+    return (f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{MARKERS[color]}" stroke-width="{width}" '
+            f'stroke-linecap="round" marker-end="url(#arw-{color})"{start}{dash_attr}{op}/>')
+
+
+def path_arrow(d, color="blue", width=2.2, dash=None, opacity=None, end=True):
+    dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+    marker = f' marker-end="url(#arw-{color})"' if end else ""
+    op = f' opacity="{opacity}"' if opacity is not None else ""
+    return (f'<path d="{d}" fill="none" stroke="{MARKERS[color]}" stroke-width="{width}" '
+            f'stroke-linecap="round" stroke-linejoin="round"{marker}{dash_attr}{op}/>')
+
+
+def zone(x, y, w, h, title=None, fill=SLATE_BG, stroke=BORDER, dash="7 6", title_color=MUTED, rx=18, title_size=11.5, stroke_width=1.4, label_bg=None):
+    dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{dash_attr}/>']
+    if title:
+        if label_bg:
+            out.append(f'<rect x="{x + 24}" y="{y - 11}" width="{len(title) * title_size * 0.68 + 26:.1f}" height="24" rx="12" fill="{label_bg}"/>')
+        out.append(text(x + 36, y + 24, title.upper(), size=title_size, weight=700, color=title_color, spacing=1.25))
+    return "".join(out)
+
+
+def entity(x, y, w, title, cols, header=NAVY, height=None, accent=None, subtitle=None):
+    """Draw an ER entity card. cols: list of (name, type, is_pk[, is_fk])."""
+    top = 42 if not subtitle else 60
+    row_h = 22.5
+    h = height or (top + len(cols) * row_h + 14)
+    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="11" fill="{WHITE}" stroke="{BORDER}" stroke-width="1.4" filter="url(#shadow)"/>']
+    out.append(f'<path d="M {x+11} {y} H {x+w-11} Q {x+w} {y} {x+w} {y+11} V {y+top} H {x} V {y+11} Q {x} {y} {x+11} {y} Z" fill="{header}"/>')
+    if accent:
+        out.append(f'<rect x="{x}" y="{y+11}" width="5" height="{top-11}" fill="{accent}"/>')
+    out.append(text(x + 15, y + 27, title, size=15, weight=700, color=WHITE, font="JetBrains Mono"))
+    if subtitle:
+        out.append(text(x + 15, y + 45, subtitle, size=10.8, weight=500, color="#C7D6EA"))
+    for i, col in enumerate(cols):
+        name, ctype = col[0], col[1]
+        is_pk = len(col) > 2 and col[2]
+        is_fk = len(col) > 3 and col[3]
+        cy = y + top + 18 + i * row_h
+        if is_pk:
+            out.append(f'<circle cx="{x + 14}" cy="{cy - 4}" r="3.2" fill="{AMBER}"/>')
+            name_color, name_weight = INK, 700
+        elif is_fk:
+            out.append(f'<circle cx="{x + 14}" cy="{cy - 4}" r="2.7" fill="none" stroke="{BLUE}" stroke-width="1.4"/>')
+            name_color, name_weight = BLUE, 600
+        else:
+            name_color, name_weight = MUTED, 500
+        out.append(text(x + 24, cy, name, size=11.6, weight=name_weight, color=name_color, font="JetBrains Mono"))
+        out.append(text(x + w - 12, cy, ctype, size=10.5, weight=500, color="#7A889C", anchor="end", font="JetBrains Mono"))
+    return "".join(out), h
+
+
+def frame(w, h, eyebrow, title, subtitle, body, note=None):
+    defs = f"""
+    <defs>
+      <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+        <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0B1F3A" flood-opacity="0.10"/>
+      </filter>
+      <linearGradient id="titlebar" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="{NAVY}"/><stop offset="1" stop-color="#15365E"/>
+      </linearGradient>
+      {''.join(f'<marker id="arw-{k}" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="{v}"/></marker>' for k, v in MARKERS.items())}
+    </defs>
+    """
+    head = [
+        f'<rect x="0" y="0" width="{w}" height="{h}" fill="{WHITE}"/>',
+        f'<rect x="0" y="0" width="{w}" height="8" fill="url(#titlebar)"/>',
+        text(48, 41, eyebrow.upper(), size=11.5, weight=700, color=TEAL, spacing=1.8),
+        text(48, 76, title, size=27, weight=700, color=NAVY, spacing=-0.4),
+    ]
+    if subtitle:
+        head.append(text(48, 100, subtitle, size=13.5, weight=400, color=MUTED))
+    foot = ""
+    if note:
+        foot = text(48, h - 20, note, size=11.2, weight=500, color="#7A889C")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img">'
+            f'{defs}{"".join(head)}{body}{foot}</svg>')
+
+
+def write(name, svg):
+    (OUT / name).write_text(svg, encoding="utf-8")
+    print("wrote", name, len(svg))
+
+
+# ---------------------------------------------------------------------------
+# 1. System context
+# ---------------------------------------------------------------------------
+def diagram_context():
+    w, h = 1240, 710
+    b = []
+    # Platform boundary
+    b.append(zone(400, 128, 465, 500, None, fill="#F8FAFD", stroke=BLUE, dash=None, rx=20, stroke_width=2))
+    b.append(text(632, 163, "Maigha AI Agent Factory", size=21, weight=700, color=NAVY, anchor="middle"))
+    b.append(text(632, 184, "Node.js 22 modular monolith · one API process", size=12, weight=500, color=MUTED, anchor="middle"))
+
+    b.append(card(422, 205, 190, 74, "Operator Dashboard", ["React 19 · Vite · Tailwind", "127.0.0.1:3801"], accent=PURPLE, title_size=14.5, sub_size=11.3, sub_start=43, sub_lh=16, pad=13))
+    b.append(card(648, 205, 195, 74, "REST API", ["node:http · JSON", "127.0.0.1:3800"], accent=BLUE, title_size=14.5, sub_size=11.3, sub_start=43, sub_lh=16, pad=13))
+    b.append(card(422, 318, 421, 62, "Agent runtime", ["Architect · Developer · QA · DevOps"], fill=PALE_BLUE, accent=BLUE, title_size=14.5, sub_size=11.5, sub_start=40, pad=14))
+    b.append(card(422, 408, 198, 70, "Workflow engine", ["LangGraph StateGraph", "queue · approval · recovery"], accent=TEAL, title_size=14.5, sub_size=11, sub_start=41, sub_lh=15.5, pad=13))
+    b.append(card(645, 408, 198, 70, "Service layer", ["workspace · Docker · Git", "GitHub · analytics"], accent=TEAL, title_size=14.5, sub_size=11, sub_start=41, sub_lh=15.5, pad=13))
+    b.append(card(422, 512, 198, 68, "SQLite store", ["data/factory.sqlite", "15 tables"], accent=GREEN, title_size=14.5, sub_size=11, sub_start=41, sub_lh=15.5, pad=13))
+    b.append(card(645, 512, 198, 68, "Workspaces + Git", ["data/workspaces", "feature/generated-application"], accent=GREEN, title_size=14.5, sub_size=11, sub_start=41, sub_lh=15.5, pad=13))
+
+    b.append(arrow(612, 242, 648, 242, color="navy", width=2))
+    b.append(pill(630, 226, "HTTP", size=10.2, stroke=BORDER))
+    b.append(arrow(632, 279, 632, 318, color="blue", width=2))
+    b.append(arrow(560, 403, 560, 380, color="blue", width=2))
+    b.append(path_arrow("M 572 380 H 735 V 403", color="blue", width=2))
+    b.append(arrow(520, 478, 520, 512, color="green", width=2))
+    b.append(path_arrow("M 744 478 V 512", color="green", width=2))
+
+    # Actors
+    b.append(card(44, 205, 250, 112, "Product owner / engineer", ["• Writes a requirement in plain English", "• Starts or queues workflow runs", "• Reviews output, approves or rejects"], fill=PALE_AMBER, accent=AMBER, title_size=15.5, sub_size=11.8, sub_start=51, sub_lh=20))
+    b.append(card(44, 422, 250, 112, "Platform operator", ["• Monitors health, usage and cost", "• Retries, recovers or advances runs", "• Links GitHub · deploys to staging"], fill=PALE_AMBER, accent=AMBER, title_size=15.5, sub_size=11.8, sub_start=51, sub_lh=20))
+    b.append(path_arrow("M 294 252 C 340 252, 350 238, 422 238", color="amber", width=2.2))
+    b.append(pill(356, 214, "uses dashboard", size=10.5, stroke=BORDER))
+    b.append(path_arrow("M 294 474 C 340 474, 355 244, 422 244", color="amber", width=2.2, dash="5 4"))
+    b.append(pill(352, 340, "operates", size=10.5, stroke=BORDER))
+
+    # External services
+    b.append(card(955, 140, 240, 100, "LLM provider", ["OpenAI-compatible API", "POST /chat/completions", "Bearer LLM_API_KEY"], accent=BLUE, title_size=15.5, sub_size=11.8, sub_start=45, sub_lh=17))
+    b.append(card(955, 262, 240, 100, "GitHub", ["REST API · Git over HTTPS", "Repositories, branches, PRs", "Bearer GITHUB_TOKEN"], accent=NAVY, title_size=15.5, sub_size=11.8, sub_start=45, sub_lh=17))
+    b.append(card(955, 384, 240, 100, "Docker Engine", ["docker build / run / compose", "health · logs · push", "Fixed backend commands"], accent=TEAL, title_size=15.5, sub_size=11.8, sub_start=45, sub_lh=17))
+    b.append(card(955, 506, 240, 104, "Generated containers", ["Dev / test application :3802", "Staging application :3804", "Bound to 127.0.0.1"], accent=RED, fill=PALE_RED, title_size=15.5, sub_size=11.8, sub_start=45, sub_lh=17))
+
+    b.append(path_arrow("M 843 230 H 900 V 190 H 955", color="blue", width=2.2))
+    b.append(pill(900, 146, "HTTPS/JSON", size=10.2, stroke=BORDER))
+    b.append(path_arrow("M 843 455 H 900 V 312 H 955", color="navy", width=2.2))
+    b.append(pill(901, 340, "HTTPS", size=10.2, stroke=BORDER))
+    b.append(path_arrow("M 843 465 H 915 V 434 H 955", color="teal", width=2.2))
+    b.append(path_arrow("M 1075 484 V 506", color="teal", width=2.2))
+    b.append(pill(1075, 495, "runs", size=10.2, stroke=BORDER, h=20))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 01 · System context", "Actors, platform boundary and external dependencies",
+                "Who uses the factory and which services it depends on at run time.", body,
+                "Trust boundary: the API, dashboard, store and Docker control all run on one local host.")
+    write("01-system-context.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 2. High-level block diagram
+# ---------------------------------------------------------------------------
+def diagram_hld():
+    w, h = 1280, 900
+    b = []
+    # Zone 1: presentation
+    b.append(zone(40, 125, 1200, 112, None, fill="#F7F9FC", stroke=BORDER, dash="7 6"))
+    b.append(text(62, 150, "PRESENTATION", size=11, weight=700, color=PURPLE, spacing=1.4))
+    b.append(card(62, 160, 190, 62, "Operator", ["Browser session"], fill=PALE_AMBER, accent=AMBER, title_size=14, sub_size=11, sub_start=38, pad=13, shadow=False))
+    b.append(card(330, 160, 370, 62, "Operator Dashboard · :3801", ["React 19 · Vite 8 · Tailwind CSS 4 · polls /api"], fill=PALE_PURPLE, accent=PURPLE, title_size=14.5, sub_size=11, sub_start=38, pad=14, shadow=False))
+    b.append(card(800, 160, 405, 62, "Vite proxy", ["/api/* → http://127.0.0.1:3800 (HTTP/JSON)"], accent=PURPLE, title_size=14, sub_size=11, sub_start=38, pad=14, shadow=False))
+    b.append(path_arrow("M 252 191 H 330", color="amber", width=2))
+    b.append(path_arrow("M 700 191 H 800", color="purple", width=2))
+
+    # Zone 2: application
+    b.append(zone(40, 265, 1200, 400, None, fill="#F6FAFD", stroke=BLUE, dash=None, rx=18))
+    b.append(f'<rect x="40" y="265" width="1200" height="400" rx="18" fill="none" stroke="{BLUE}" stroke-width="1.8"/>')
+    b.append(text(62, 292, "APPLICATION PROCESS · NODE.JS 22 · TYPESCRIPT ESM · 127.0.0.1:3800", size=11, weight=700, color=BLUE, spacing=1.25))
+
+    # Row 1
+    b.append(card(62, 308, 300, 82, "HTTP API & routing", ["node:http · route match · JSON responses", "32 KiB body limit · error mapping"], accent=BLUE, title_size=14.5, sub_size=11, sub_start=42, sub_lh=16, pad=14))
+    b.append(card(382, 308, 245, 82, "Validation & guards", ["IDs, bodies, workflow state", "timeout & approval checks"], accent=BLUE, title_size=14.5, sub_size=11, sub_start=42, sub_lh=16, pad=14))
+    b.append(card(647, 308, 190, 82, "Health & settings", ["/health · /settings", "secret-free status"], accent=BLUE, title_size=14.5, sub_size=11, sub_start=42, sub_lh=16, pad=14))
+    b.append(card(857, 308, 345, 82, "Execution control", ["Queue · concurrency slots · parallel runs", "Approval · retry · timeout · recovery"], accent=BLUE, title_size=14.5, sub_size=11, sub_start=42, sub_lh=16, pad=14))
+
+    # Row 2
+    b.append(card(62, 420, 280, 106, "Workflow engine", ["LangGraph StateGraph", "one node per stage", "routing by stored workflow state", "durable SQLite state + history"], fill=PALE_TEAL, accent=TEAL, title_size=15, sub_size=11.2, sub_start=45, sub_lh=17, pad=14))
+    b.append(card(372, 420, 290, 106, "Agent runtime", ["Architect · Developer · QA · DevOps", "JSON output contracts", "artifacts + agent run records", "resource allocation per run"], fill=PALE_TEAL, accent=TEAL, title_size=15, sub_size=11.2, sub_start=45, sub_lh=17, pad=14))
+    b.append(card(692, 420, 225, 106, "LLM gateway", ["LlmProvider interface", "mock or openai-compatible", "timeout · token usage", "cost attribution"], fill=PALE_TEAL, accent=TEAL, title_size=15, sub_size=11.2, sub_start=45, sub_lh=17, pad=14))
+    b.append(card(947, 420, 255, 106, "Observability & metrics", ["structured JSON logs", "agent runs · resource usage", "performance roll-ups", "token & cost events"], accent=TEAL, title_size=15, sub_size=11.2, sub_start=45, sub_lh=17, pad=14))
+
+    # Row 3
+    b.append(card(62, 550, 268, 78, "Workspace & Git service", ["path-safe writes · local commits", "feature/generated-application"], accent=GREEN, title_size=14.5, sub_size=11, sub_start=41, sub_lh=15.5, pad=14))
+    b.append(card(350, 550, 268, 78, "Docker controller", ["build · start · compose", "health · logs · push · staging"], accent=GREEN, title_size=14.5, sub_size=11, sub_start=41, sub_lh=15.5, pad=14))
+    b.append(card(638, 550, 245, 78, "GitHub client", ["link / create repository", "publish feature branch · open PR"], accent=GREEN, title_size=14.5, sub_size=11, sub_start=41, sub_lh=15.5, pad=14))
+    b.append(card(903, 550, 299, 78, "Configuration & secrets", ["env validation · loadConfig()", "keys never returned in status responses"], accent=GREEN, title_size=14.5, sub_size=11, sub_start=41, sub_lh=15.5, pad=14))
+
+    # Arrows
+    b.append(path_arrow("M 560 222 V 300 H 212 V 308", color="purple", width=2.2))
+    b.append(pill(560, 262, "HTTP/JSON  /api", size=10.4, stroke=BORDER))
+    b.append(arrow(212, 390, 212, 420, color="blue", width=2))
+    b.append(arrow(342, 473, 372, 473, color="teal", width=2))
+    b.append(arrow(662, 473, 692, 473, color="teal", width=2))
+    b.append(path_arrow("M 500 526 V 540 H 196 V 550", color="green", width=1.8))
+    b.append(path_arrow("M 500 540 H 484 V 550", color="green", width=1.8))
+    b.append(path_arrow("M 500 540 H 760 V 550", color="green", width=1.8))
+    b.append(arrow(238, 526, 238, 544, color="green", width=1.8, opacity=0))
+    b.append(pill(500, 540, "direct in-process calls", size=10.2, stroke=BORDER, h=21))
+
+    # Zone 3: local infrastructure
+    b.append(zone(40, 688, 760, 168, None, fill="#F7F9FC", stroke=BORDER, dash="7 6"))
+    b.append(text(62, 713, "LOCAL PERSISTENCE & RUNTIME", size=11, weight=700, color=GREEN, spacing=1.35))
+    b.append(card(62, 728, 215, 104, "SQLite", ["data/factory.sqlite", "node:sqlite DatabaseSync", "factory state + audit records"], accent=GREEN, title_size=14.5, sub_size=11, sub_start=42, sub_lh=17, pad=13))
+    b.append(card(297, 728, 225, 104, "Workspace root", ["data/workspaces/<project>/<task>", "generated source + Docker files", "isolated Git repository"], accent=GREEN, title_size=14.5, sub_size=11, sub_start=42, sub_lh=17, pad=13))
+    b.append(card(542, 728, 238, 104, "Docker Engine", ["generated app :3802", "staging app :3804", "local registry check :3803"], accent=GREEN, title_size=14.5, sub_size=11, sub_start=42, sub_lh=17, pad=13))
+    b.append(arrow(280, 628, 170, 728, color="green", width=1.9))
+    b.append(arrow(480, 628, 560, 728, color="green", width=1.9))
+
+    # Zone 4: external
+    b.append(zone(840, 688, 400, 168, None, fill="#F7F9FC", stroke=AMBER, dash="7 6"))
+    b.append(text(862, 713, "EXTERNAL SERVICES · OUTBOUND HTTPS", size=11, weight=700, color=AMBER, spacing=1.1))
+    b.append(card(860, 730, 110, 100, "LLM API", ["chat/completions", "Bearer key"], accent=BLUE, title_size=13.5, sub_size=10.2, sub_start=39, sub_lh=15, pad=11, center=False))
+    b.append(card(985, 730, 110, 100, "GitHub", ["REST + Git", "Bearer token"], accent=NAVY, title_size=13.5, sub_size=10.2, sub_start=39, sub_lh=15, pad=11))
+    b.append(card(1110, 730, 110, 100, "Registry", ["image push", "login"], accent=TEAL, title_size=13.5, sub_size=10.2, sub_start=39, sub_lh=15, pad=11))
+
+    b.append(path_arrow("M 1224 665 V 688", color="amber", width=2.2, dash="5 4"))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 02 · High-level block diagram", "Container and component view of the modular monolith",
+                "Presentation, in-process application services, local persistence/runtime and external providers.", body,
+                "All application modules call each other in process. Only the dashboard, external providers and Docker use a network or CLI boundary.")
+    write("02-hld-blocks.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 3. Low-level module map
+# ---------------------------------------------------------------------------
+def diagram_lld():
+    w, h = 1280, 900
+    b = []
+    # Entry cluster
+    b.append(zone(50, 125, 560, 130, "ENTRY, HTTP AND CONFIGURATION", fill="#F6FAFD", stroke=BLUE, dash=None, title_color=BLUE))
+    entry = [("index.ts", 66, 158, 118), ("config.ts", 192, 158, 118), ("logger.ts", 318, 158, 118), ("server.ts", 444, 158, 148),
+             ("health.ts", 66, 205, 118), ("settings.ts", 192, 205, 118), ("validation", 318, 205, 118), ("routes", 444, 205, 148)]
+    for label, x, y, cw in entry:
+        fill = PALE_BLUE if label == "server.ts" else WHITE
+        b.append(card(x, y, cw, 38, label, [], fill=fill, accent=BLUE if label in ("server.ts", "index.ts", "config.ts") else None,
+                      title_size=12.2, title_y=24, pad=11, rx=8, shadow=False, title_weight=650))
+
+    # Clusters row 2
+    b.append(zone(50, 292, 362, 238, "AGENTS", fill="#FDF8EE", stroke=AMBER, dash=None, title_color=AMBER))
+    for i, (label, col, row) in enumerate([
+        ("architect.ts", 0, 0), ("developer.ts", 1, 0), ("qa.ts", 0, 1), ("qa-execute.ts", 1, 1),
+        ("qa-report.ts", 0, 2), ("qa-repair.ts", 1, 2), ("devops.ts", 0, 3), ("registry.ts", 1, 3),
+        ("resources.ts", 0, 4), ("performance.ts", 1, 4),
+    ]):
+        x = 68 + col * 166
+        y = 326 + row * 36
+        b.append(card(x, y, 152, 29, label, [], fill=WHITE, accent=AMBER, title_size=11.5, title_y=19.5, pad=10, rx=7, shadow=False, title_weight=600))
+
+    b.append(zone(440, 292, 385, 238, "WORKFLOW ENGINE", fill="#F1FAF9", stroke=TEAL, dash=None, title_color=TEAL))
+    for i, (label, col, row) in enumerate([
+        ("states.ts", 0, 0), ("dependencies.ts", 1, 0), ("graph.ts", 0, 1), ("stages.ts", 1, 1),
+        ("execute.ts", 0, 2), ("parallel.ts", 1, 2), ("queue.ts", 0, 3), ("retries.ts", 1, 3),
+        ("timeouts.ts", 0, 4), ("recovery.ts", 1, 4), ("approval.ts", 0, 5), ("execute result types", 1, 5),
+    ]):
+        x = 458 + col * 177
+        y = 326 + row * 32.5
+        b.append(card(x, y, 163, 27, label, [], fill=WHITE, accent=TEAL, title_size=11.3, title_y=18.5, pad=10, rx=7, shadow=False, title_weight=600))
+
+    b.append(zone(853, 292, 377, 238, "LLM ACCESS", fill="#F6F5FC", stroke=PURPLE, dash=None, title_color=PURPLE))
+    for i, (label, col, row) in enumerate([
+        ("types.ts (LlmProvider)", 0, 0), ("create-provider.ts", 0, 1), ("mock-provider.ts", 0, 2),
+        ("openai-compatible-provider.ts", 0, 3), ("usage.ts", 0, 4), ("validation.ts", 0, 5),
+    ]):
+        x = 871
+        y = 326 + row * 32.5
+        b.append(card(x, y, 340, 27, label, [], fill=WHITE, accent=PURPLE, title_size=11.3, title_y=18.5, pad=10, rx=7, shadow=False, title_weight=600))
+
+    # Row 3
+    b.append(zone(50, 575, 600, 178, "PROJECTS, WORKSPACES AND DOCKER", fill="#F3FAF6", stroke=GREEN, dash=None, title_color=GREEN))
+    for i, (label, col, row) in enumerate([
+        ("store.ts (ProjectStore)", 0, 0), ("workspace.ts", 1, 0), ("workspace-git.ts", 2, 0),
+        ("docker-build.ts", 0, 1), ("docker-start.ts", 1, 1), ("docker-compose-start.ts", 2, 1),
+        ("docker-health.ts", 0, 2), ("docker-logs.ts", 1, 2), ("docker-registry.ts", 2, 2),
+        ("docker-staging.ts", 0, 3), ("docker-verify.ts", 1, 3), ("devops-documents.ts", 2, 3),
+        ("validation / run-workspace.ts", 0, 4), ("generated-port.ts", 1, 4), ("requirement-validation.ts", 2, 4),
+    ]):
+        x = 68 + col * 191
+        y = 610 + row * 27.5
+        b.append(card(x, y, 177, 23.5, label, [], fill=WHITE, accent=GREEN, title_size=10.4, title_y=16.2, pad=9, rx=6, shadow=False, title_weight=600))
+
+    b.append(zone(675, 575, 250, 178, "GITHUB", fill="#F4F7FB", stroke=NAVY, dash=None, title_color=NAVY))
+    b.append(card(693, 612, 214, 43, "client.ts", ["REST calls · repo / branch / PR"], fill=WHITE, accent=NAVY, title_size=12.2, title_y=20, sub_size=10.2, sub_start=35, pad=11, rx=8, shadow=False))
+    b.append(card(693, 667, 214, 43, "validation.ts", ["owner / name / branch checks"], fill=WHITE, accent=NAVY, title_size=12.2, title_y=20, sub_size=10.2, sub_start=35, pad=11, rx=8, shadow=False))
+
+    b.append(card(950, 575, 280, 178, "Shared runtime stores", ["SQLite via ProjectStore", "Workspace filesystem + git CLI", "Docker CLI via execFile", "LLM API via fetch + Bearer", "GitHub REST + Git HTTPS"], fill=PALE_GREEN, accent=GREEN, title_size=14.5, sub_size=11.6, sub_start=46, sub_lh=23, pad=15, stroke=GREEN, stroke_width=1.4))
+
+    # Bus 1: entry to row 2
+    b.append(path_arrow("M 330 255 V 272 H 231 V 292 V 326", color="blue", width=2.1))
+    b.append(path_arrow("M 330 272 H 632 V 326", color="blue", width=2.1))
+    b.append(path_arrow("M 330 272 H 1041 V 326", color="blue", width=2.1))
+    b.append(pill(330, 272, "server.ts imports each module directly", size=10.2, stroke=BORDER, h=21))
+    # workflow -> agents, projects, github
+    b.append(arrow(440, 410, 412, 410, color="teal", width=2))
+    b.append(path_arrow("M 632 530 V 553 H 330 V 575 V 610", color="teal", width=2))
+    b.append(path_arrow("M 632 553 H 800 V 575", color="teal", width=2))
+    # agents -> LLM
+    b.append(arrow(815, 410, 853, 410, color="purple", width=2, dash="5 4"))
+    # projects -> runtime stores
+    b.append(path_arrow("M 330 753 V 768 H 1090 V 753", color="green", width=2))
+    # LLM -> external
+    b.append(path_arrow("M 1230 530 V 553 H 1190 V 575", color="purple", width=1.8, dash="5 4"))
+    # GitHub -> runtime
+    b.append(path_arrow("M 925 665 H 950", color="navy", width=1.8))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 03 · Low-level module map", "Source modules and their primary dependencies",
+                "Each folder owns one concern. The HTTP server is the only transport adapter; modules call each other as typed functions.", body,
+                "Tests (*.test.ts) sit beside each module. Module ownership and public contracts are summarised in Section 5 of this document.")
+    write("03-lld-modules.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 4. Workflow state machine
+# ---------------------------------------------------------------------------
+def diagram_workflow():
+    w, h = 1280, 700
+    b = []
+    states1 = [
+        ("TASK_CREATED", "Workflow record created", "0"),
+        ("ARCHITECTURE", "Architect Agent", "1"),
+        ("DEVELOPMENT", "Developer Agent", "2"),
+        ("TESTING", "QA · execute · repair ≤ 3", "3"),
+        ("DOCKER_BUILD", "DevOps files + image build", "4"),
+    ]
+    states2 = [
+        ("CONTAINER_TEST", "Compose start · health · logs", "5"),
+        ("HUMAN_APPROVAL", "Gate: pending → approved", "6"),
+        ("DEPLOYMENT", "Deployment report", "7"),
+        ("COMPLETED", "Terminal state", "8"),
+    ]
+    xs1 = [52, 292, 532, 772, 1012]
+    bw, bh = 212, 84
+    for (name, sub, idx), x in zip(states1, xs1):
+        fill = PALE_BLUE if name in ("ARCHITECTURE", "DEVELOPMENT", "TESTING") else (PALE_TEAL if name == "DOCKER_BUILD" else WHITE)
+        accent = TEAL if name == "DOCKER_BUILD" else BLUE
+        b.append(card(x, 150, bw, bh, name, [sub], fill=fill, accent=accent, title_size=14.6, sub_size=11.2, sub_start=47, pad=14, title_y=30))
+        b.append(f'<circle cx="{x + bw - 18}" cy="{150 + 18}" r="11" fill="{WHITE}" stroke="{BORDER}" stroke-width="1"/>')
+        b.append(text(x + bw - 18, 155 + 18, idx, size=9.8, weight=700, color=MUTED, anchor="middle"))
+        if x != xs1[-1]:
+            b.append(arrow(x + bw, 192, x + bw + 28, 192, color="teal", width=2.4))
+    xs2 = [152, 412, 672, 932]
+    for (name, sub, idx), x in zip(states2, xs2):
+        fill = PALE_AMBER if name == "HUMAN_APPROVAL" else (PALE_GREEN if name == "COMPLETED" else PALE_BLUE)
+        accent = AMBER if name == "HUMAN_APPROVAL" else (GREEN if name == "COMPLETED" else BLUE)
+        b.append(card(x, 402, bw, bh, name, [sub], fill=fill, accent=accent, title_size=14.2, sub_size=11.0, sub_start=47, pad=14, title_y=30))
+        b.append(f'<circle cx="{x + bw - 18}" cy="{402 + 18}" r="11" fill="{WHITE}" stroke="{BORDER}" stroke-width="1"/>')
+        b.append(text(x + bw - 18, 407 + 18, idx, size=9.8, weight=700, color=MUTED, anchor="middle"))
+        if x != xs2[-1]:
+            b.append(arrow(x + bw, 444, x + bw + 48, 444, color="teal", width=2.4))
+
+    # DOCKER_BUILD -> CONTAINER_TEST (elbow)
+    b.append(path_arrow("M 1118 234 V 330 H 258 V 402", color="teal", width=2.4))
+    b.append(pill(690, 318, "on success · state persisted before next stage", size=10.6, stroke=BORDER))
+    # Approval note
+    b.append(path_arrow("M 518 370 V 386", color="amber", width=1.8, dash="4 4"))
+    b.append(pill(518, 378, "advance blocked until approved", fill=PALE_AMBER, stroke=AMBER, color=AMBER, size=10.2, h=22))
+
+    # Rule cards
+    rules = [
+        ("ADVANCE", ["Next state only.", "Human gate blocks", "HUMAN_APPROVAL → DEPLOYMENT", "until status is approved."], BLUE),
+        ("RETRY", ["Maximum 3 retries.", "4th request returns", "retry_limit_reached and sets", "human intervention."], AMBER),
+        ("TIMEOUT", ["Elapsed stage time ≥", "WORKFLOW_TIMEOUT_MS", "(default 300 000 ms) marks", "timed_out; advance/retry blocked."], RED),
+        ("RECOVERY", ["Restore timed-out or", "intervention stage; resume", "from stored state.", "COMPLETED is not recoverable."], GREEN),
+        ("FAILURE", ["A failed stage stops", "execution and returns", "status failed. Stored state", "stays at the current stage."], MUTED),
+    ]
+    x = 52
+    for title, lines, col in rules:
+        b.append(card(x, 548, 226, 108, title, lines, fill=WHITE, accent=col, title_size=11.8, sub_size=10.5, sub_start=42, sub_lh=16.5, pad=13, rx=10, stroke_width=1.2))
+        x += 242
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 04 · Workflow design", "Nine-state workflow, gates and recovery controls",
+                "Stored workflow state drives LangGraph node routing. Every transition is persisted with a history event.", body,
+                "Execution results: waiting_for_approval · completed · failed. A timeout or retry limit asks for human intervention.")
+    write("04-workflow-states.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 5. Execution sequence
+# ---------------------------------------------------------------------------
+def diagram_sequence():
+    w, h = 1300, 1040
+    b = []
+    xs = [92, 265, 458, 660, 852, 1042, 1222]
+    heads = [
+        ("Operator", "Dashboard UI", PURPLE, PALE_PURPLE),
+        ("REST API", "node:http :3800", BLUE, PALE_BLUE),
+        ("Workflow", "LangGraph engine", TEAL, PALE_TEAL),
+        ("Agents + LLM", "4 agents · provider", AMBER, PALE_AMBER),
+        ("Workspace", "files + Git", GREEN, PALE_GREEN),
+        ("Docker", "Engine + Compose", NAVY, "#EDF1F7"),
+        ("SQLite", "factory state", MUTED, "#F1F4F8"),
+    ]
+    top = 130
+    for x, (name, sub, col, fill) in zip(xs, heads):
+        half = 61
+        b.append(card(x - half, top, half * 2, 56, name, [sub], fill=fill, stroke=col, accent=col, title_size=12.6, sub_size=9.8, sub_start=39, pad=11, title_y=23, rx=9, shadow=False, stroke_width=1.3))
+        b.append(f'<line x1="{x}" y1="{top + 56}" x2="{x}" y2="1000" stroke="{BORDER}" stroke-width="1.6" stroke-dasharray="5 5"/>')
+    # Bands
+    bands = [(196, 330, "PREPARE"), (338, 664, "EXECUTE STAGES"), (672, 786, "HUMAN GATE"), (794, 992, "APPROVE AND RESUME")]
+    for y0, y1, label in bands:
+        b.append(f'<rect x="44" y="{y0}" width="1212" height="{y1 - y0}" rx="12" fill="{SLATE_BG}" opacity="0.72"/>')
+        b.append(text(58, y0 + 18, label, size=10, weight=700, color=MUTED, spacing=1.15))
+
+    def msg(y, x1, x2, label, color="navy", dashed=False, num=None, label_dx=0, response=False):
+        out = []
+        # avoid drawing over head cards
+        line = arrow(x1, y, x2, y, color=color, width=2 if not dashed else 1.8, dash="6 5" if dashed else None)
+        out.append(line)
+        mid = (x1 + x2) / 2 + label_dx
+        out.append(pill(mid, y - 11, label, fill=WHITE, stroke=BORDER, color=MUTED if response else INK, size=10.7, weight=600, h=21))
+        if num is not None:
+            out.append(f'<circle cx="{x1 + 13}" cy="{y + 9}" r="9.5" fill="{WHITE}" stroke="{BORDER}"/>')
+            out.append(text(x1 + 13, y + 12.7, str(num), size=9.2, weight=700, color=MUTED, anchor="middle"))
+        return "".join(out)
+
+    # Prepare
+    b.append(msg(246, xs[0], xs[1], "POST /workflows/:id/execute", "purple", num=1, label_dx=-8))
+    b.append(msg(272, xs[1], xs[6], "load workflow · timeout check · reserve concurrency slot", "blue", num=2, label_dx=70))
+    b.append(msg(300, xs[1], xs[2], "executeWorkflow(workflowId)", "blue", num=3, label_dx=-10))
+
+    # Loop band
+    b.append(f'<rect x="300" y="348" width="944" height="296" rx="12" fill="none" stroke="{TEAL}" stroke-width="1.4" stroke-dasharray="6 5"/>')
+    b.append(pill(772, 348, "loop · one pass per stage, in stored state order", fill=PALE_TEAL, stroke=TEAL, color=TEAL, size=10.5, h=22))
+    b.append(msg(386, xs[2], xs[3], "invoke stage agent (JSON contract) · LLM completion", "teal", num=4, label_dx=15))
+    b.append(msg(422, xs[3], xs[4], "write path-safe artifacts / sources", "amber", num=5, label_dx=5))
+    b.append(msg(458, xs[3], xs[6], "save agent run + token usage event", "amber", num=6, label_dx=48))
+    b.append(msg(494, xs[2], xs[5], "QA run · image build · compose · health · logs", "teal", num=7, label_dx=35))
+    b.append(msg(530, xs[2], xs[6], "advance state · append workflow_history", "teal", num=8, label_dx=55))
+    b.append(arrow(xs[4], 560, xs[5], 560, color="green", width=1.8))
+    b.append(pill(947, 560, "Git commit · Docker build / run", fill=WHITE, stroke=BORDER, color=MUTED, size=10.4, h=21))
+    b.append(f'<text x="322" y="614" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.8" fill="{MUTED}">Stages: ARCHITECTURE → DEVELOPMENT → TESTING → DOCKER_BUILD → CONTAINER_TEST</text>')
+
+    # Human gate
+    b.append(msg(715, xs[2], xs[6], "enter HUMAN_APPROVAL · approval_status = pending", "teal", num=9, label_dx=50))
+    b.append(msg(740, xs[2], xs[1], "result: status = waiting_for_approval", "muted", dashed=True, num=10, label_dx=10, response=True))
+    b.append(msg(765, xs[1], xs[0], "HTTP 200 · waiting_for_approval", "muted", dashed=True, response=True, label_dx=5))
+
+    # Approve and resume
+    b.append(msg(838, xs[0], xs[1], "POST /workflows/:id/approve", "purple", num=11, label_dx=-5))
+    b.append(msg(862, xs[1], xs[6], "approval_status = approved · history = approved", "blue", num=12, label_dx=55))
+    b.append(msg(886, xs[0], xs[1], "POST /workflows/:id/execute (resume)", "purple", num=13, label_dx=-4))
+    b.append(msg(910, xs[1], xs[2], "executeWorkflow(workflowId) from stored state", "blue", num=14, label_dx=-5))
+    b.append(msg(934, xs[2], xs[6], "HUMAN_APPROVAL → DEPLOYMENT → COMPLETED", "teal", num=15, label_dx=50))
+    b.append(arrow(xs[2], 956, xs[4], 956, color="green", width=1.8))
+    b.append(pill(655, 956, "write deployment-report.md", fill=WHITE, stroke=BORDER, color=MUTED, size=10.4, h=21))
+    b.append(arrow(xs[1], 978, xs[0], 978, color="muted", width=1.8, dash="6 5"))
+    b.append(pill(180, 966, "HTTP 200 · completed", fill=WHITE, stroke=BORDER, color=MUTED, size=10.4, h=21))
+
+    # Legend
+    b.append(text(48, 1018, "Solid = request or work   ·   dashed = response   ·   all state, history, run and usage writes go through ProjectStore to SQLite", size=11, weight=500, color=MUTED))
+    body = "".join(b)
+    svg = frame(w, h, "Figure 05 · Runtime sequence", "End-to-end workflow execution with a human approval pause",
+                "A single run is synchronous inside the API process; the call returns at the approval gate and resumes on the next execute call.", body)
+    write("05-execution-sequence.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 6. Queue and concurrency
+# ---------------------------------------------------------------------------
+def diagram_queue():
+    w, h = 1240, 640
+    b = []
+    b.append(zone(44, 128, 275, 390, "1 · SUBMIT", fill="#F6FAFD", stroke=BLUE, dash=None, title_color=BLUE))
+    submits = [
+        ("POST /workflows/:id/execute", "Run one workflow now", "blue"),
+        ("POST /workflows/execute", "Run a batch of workflow IDs now", "blue"),
+        ("POST /workflows/queue", "Store IDs in workflow_queue", "teal"),
+        ("POST /workflows/queue/process", "Run next, or all when { all: true }", "teal"),
+    ]
+    for i, (title, sub, col) in enumerate(submits):
+        b.append(card(62, 168 + i * 82, 239, 66, title, [sub], accent=col, title_size=11.1, title_y=23, sub_size=10.3, sub_start=41, pad=11, rx=9, shadow=False))
+
+    b.append(zone(350, 128, 318, 390, "2 · ADMISSION CONTROL", fill="#F3FAF6", stroke=GREEN, dash=None, title_color=GREEN))
+    b.append(card(368, 165, 282, 112, "In-memory execution gate", ["runningWorkflows Set", "MAX_CONCURRENT_WORKFLOWS", "integer 1–32 · default 2", "one queue processor flag"], fill=PALE_GREEN, accent=GREEN, title_size=14.2, sub_size=11, sub_start=43, sub_lh=17, pad=13, shadow=False))
+    # Slots
+    b.append(text(368, 306, "Capacity: 2 slots (default)", size=11.2, weight=700, color=MUTED))
+    for i, (label, fill, stroke) in enumerate([("Slot 1 · running", PALE_TEAL, TEAL), ("Slot 2 · free", WHITE, BORDER)]):
+        b.append(card(368 + i * 140, 316, 132, 36, label, [], fill=fill, stroke=stroke, title_size=10.8, title_y=23, pad=10, rx=8, shadow=False, center=True))
+    b.append(card(368, 376, 282, 122, "Rejections (HTTP 409)", ["execution_in_progress — ID already runs", "concurrency_limit_reached — no free slot", "queue_processing — processor already active", "queue_item_active — ID already queued/running"], fill=PALE_RED, accent=RED, title_size=13, sub_size=10.3, sub_start=40, sub_lh=17, pad=12, shadow=False))
+
+    b.append(zone(699, 128, 500, 390, "3 · DURABLE QUEUE · workflow_queue", fill="#F7F9FC", stroke=TEAL, dash=None, title_color=TEAL))
+    st = [("queued", 714, PALE_BLUE, BLUE), ("running", 850, PALE_AMBER, AMBER), ("completed", 986, PALE_GREEN, GREEN), ("failed", 1120, PALE_RED, RED)]
+    widths = [122, 122, 120, 64]
+    for (label, x, fill, col), bw in zip(st, widths):
+        b.append(card(x, 175, bw, 48, label, [], fill=fill, stroke=col, title_size=12.2, title_y=29, pad=10, rx=9, shadow=False, center=True, accent=None, title_weight=700))
+    b.append(arrow(836, 199, 850, 199, color="teal", width=2))
+    b.append(arrow(972, 199, 986, 199, color="teal", width=2))
+    b.append(path_arrow("M 911 223 V 250 H 1152 V 223", color="red", width=1.7, dash="5 4"))
+    b.append(text(718, 280, "Fields: id, workflow_id, project_id, task_id, status, result_status,", size=11.1, color=MUTED))
+    b.append(text(718, 298, "error, created_at, updated_at, started_at, finished_at", size=11.1, color=MUTED))
+    b.append(card(718, 320, 462, 74, "Ordering and restart behaviour", ["FIFO by submission order (created_at, insertion order).", "On process start, rows left in running return to queued."], fill=WHITE, accent=TEAL, title_size=12.8, sub_size=10.8, sub_start=40, sub_lh=17, pad=12, rx=9, shadow=False))
+    b.append(card(718, 408, 462, 88, "Process rules", ["At most one queue processor runs at a time.", "A failed workflow marks the item failed with its error;", "a completed or waiting_for_approval result marks it completed."], fill=WHITE, accent=TEAL, title_size=12.8, sub_size=10.8, sub_start=40, sub_lh=17, pad=12, rx=9, shadow=False))
+
+    # Bottom worker
+    b.append(card(479, 548, 700, 70, "Worker · executeWorkflow(workflowId)", ["Runs the LangGraph graph in process. Releases the concurrency slot in finally.", "If the limit is reached while processing, the item stays queued (no slot is consumed)."], fill=PALE_TEAL, stroke=TEAL, accent=TEAL, title_size=13.8, sub_size=10.8, sub_start=38, sub_lh=16, pad=15, center=False, title_y=23))
+
+    # Arrows between zones
+    b.append(arrow(319, 300, 350, 300, color="blue", width=2.2))
+    b.append(arrow(668, 300, 699, 300, color="teal", width=2.2))
+    b.append(path_arrow("M 796 518 V 533 H 650 V 548", color="teal", width=2.2))
+    b.append(arrow(509, 518, 509, 548, color="green", width=2.0))
+    b.append(pill(710, 533, "process next / all · leases one slot per run", fill=WHITE, stroke=BORDER, size=10.3, h=21))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 06 · Queue and concurrency model", "Admission control, durable queue states and slot release",
+                "Direct and batch execution are rejected when capacity is full; queued work waits in SQLite until a processor and a slot are available.", body)
+    write("06-queue-concurrency.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 7. Core data model (ER)
+# ---------------------------------------------------------------------------
+def diagram_er_core():
+    w, h = 1340, 1010
+    b = []
+    # left column
+    e, _ = entity(40, 135, 372, "projects", [
+        ("id", "TEXT PK", True), ("name", "TEXT"), ("description", "TEXT"), ("status", "TEXT"), ("created_at", "TEXT"), ("updated_at", "TEXT"),
+    ], header=NAVY, accent=BLUE)
+    b.append(e)
+    e, _ = entity(40, 350, 372, "tasks", [
+        ("id", "TEXT PK", True), ("project_id", "TEXT FK", False, True), ("title", "TEXT"), ("description", "TEXT"), ("status", "TEXT"), ("created_at", "TEXT"), ("updated_at", "TEXT"),
+    ], header=BLUE, accent=BLUE)
+    b.append(e)
+    e, _ = entity(40, 585, 372, "agent_runs", [
+        ("id", "TEXT PK", True), ("project_id", "TEXT FK", False, True), ("task_id", "TEXT FK", False, True), ("agent_id", "TEXT", False, True), ("status", "TEXT"), ("result_json", "TEXT"), ("created_at", "TEXT"),
+    ], header=TEAL, accent=TEAL)
+    b.append(e)
+
+    # middle column
+    e, _ = entity(485, 135, 400, "workflows", [
+        ("id", "TEXT PK", True), ("project_id", "TEXT FK", False, True), ("task_id", "TEXT UNIQUE FK", False, True), ("state", "TEXT"), ("retry_count", "INTEGER"), ("human_intervention_required", "INTEGER"), ("stage_started_at", "TEXT"), ("timed_out", "INTEGER"), ("approval_status", "TEXT"), ("created_at", "TEXT"), ("updated_at", "TEXT"),
+    ], header=TEAL, accent=TEAL)
+    b.append(e)
+    e, _ = entity(485, 485, 400, "workflow_queue", [
+        ("id", "TEXT PK", True), ("workflow_id", "TEXT FK", False, True), ("project_id", "TEXT FK", False, True), ("task_id", "TEXT FK", False, True), ("status", "TEXT"), ("result_status", "TEXT"), ("error", "TEXT"), ("created_at", "TEXT"), ("updated_at", "TEXT"), ("started_at", "TEXT"), ("finished_at", "TEXT"),
+    ], header=AMBER, accent=AMBER)
+    b.append(e)
+    b.append(card(485, 812, 400, 146, "Integrity notes", ["• No FOREIGN KEY constraints are declared in SQLite.", "• Relationships are enforced in store/service code.", "• IDs are generated by the store; all timestamps are ISO-8601.", "• result_json stores the full AgentRunResult contract.", "• workflow_queue keeps history; workflows.task_id is UNIQUE."], fill="#F7F9FC", accent=MUTED, title_size=13.2, sub_size=10.8, sub_start=40, sub_lh=18, pad=14, shadow=False))
+
+    # right column
+    e, _ = entity(945, 135, 360, "llm_usage_events", [
+        ("id", "TEXT PK", True), ("project_id", "TEXT NULL", False, True), ("task_id", "TEXT NULL", False, True), ("agent_id", "TEXT NULL", False, True), ("provider", "TEXT"), ("model", "TEXT"), ("input_tokens", "INTEGER"), ("output_tokens", "INTEGER"), ("total_tokens", "INTEGER"), ("estimated", "INTEGER"), ("estimated_cost_usd", "REAL"), ("created_at", "TEXT"),
+    ], header=PURPLE, accent=PURPLE)
+    b.append(e)
+    e, _ = entity(945, 482, 360, "agent_resource_allocations", [
+        ("id", "TEXT PK", True), ("agent_id", "TEXT", False, True), ("project_id", "TEXT FK", False, True), ("task_id", "TEXT FK", False, True), ("started_at", "TEXT"), ("released_at", "TEXT NULL"),
+    ], header=GREEN, accent=GREEN)
+    b.append(e)
+    e, _ = entity(945, 692, 360, "workflow_history", [
+        ("id", "TEXT PK", True), ("workflow_id", "TEXT FK", False, True), ("event", "TEXT"), ("from_state", "TEXT"), ("to_state", "TEXT"), ("detail", "TEXT"), ("created_at", "TEXT"),
+    ], header=NAVY, accent=NAVY)
+    b.append(e)
+
+    # relationship lines
+    b.append(arrow(226, 313, 226, 350, color="blue", width=1.9))
+    b.append(pill(262, 331, "1 : N", size=10, h=20))
+    b.append(arrow(226, 506, 226, 585, color="blue", width=1.9))
+    b.append(pill(262, 545, "1 : N", size=10, h=20))
+    # project -> workflows (gap corridor)
+    b.append(path_arrow("M 412 255 H 443 V 200 H 485", color="blue", width=1.9))
+    b.append(pill(455, 155, "1 : N", size=9.8, h=19))
+    # task -> workflow (corridor)
+    b.append(path_arrow("M 412 458 H 466 V 330 H 485", color="blue", width=1.9))
+    b.append(pill(466, 398, "1 : 0..1", size=9.8, h=19))
+    # workflow -> queue
+    b.append(arrow(690, 434, 690, 485, color="amber", width=1.9))
+    b.append(pill(728, 459, "1 : N", size=10, h=20))
+    # workflow -> history via corridor
+    b.append(path_arrow("M 885 340 H 913 V 765 H 945", color="navy", width=1.9))
+    b.append(pill(913, 640, "1 : N", size=9.8, h=19))
+    # optional attribution dashed from usage and allocations to corridor
+    b.append(path_arrow("M 945 235 H 920 V 600", color="purple", width=1.6, dash="4 4", end=False))
+    b.append(path_arrow("M 945 540 H 926 V 600", color="green", width=1.6, dash="4 4", end=False))
+    b.append(text(945, 912, "Dashed = optional attribution key (no FK)", size=10.6, weight=500, color=MUTED))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 07 · Core data model", "Entity-relationship view: projects, tasks, runs and workflow state",
+                "Cluster key = primary key. Open circle = foreign/attribution key. Crow's-foot cardinality is shown logically.", body,
+                "SQLite file: data/factory.sqlite (override with DATABASE_PATH). Tables hold state; generated files live in the workspace root.")
+    write("07-er-core.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 8. Delivery data model
+# ---------------------------------------------------------------------------
+def diagram_er_delivery():
+    w, h = 1420, 980
+    b = []
+    # anchors
+    b.append(card(40, 125, 330, 58, "projects  (context anchor)", ["projects.id — one repository per project"], fill=PALE_BLUE, accent=BLUE, title_size=13.2, title_y=23, sub_size=10.6, sub_start=41, pad=12, rx=10, shadow=False))
+    b.append(card(560, 125, 300, 58, "tasks  (context anchor)", ["tasks.id — task-scoped delivery records"], fill=PALE_BLUE, accent=BLUE, title_size=13.2, title_y=23, sub_size=10.6, sub_start=41, pad=12, rx=10, shadow=False))
+    b.append(arrow(370, 154, 560, 154, color="blue", width=1.8))
+    b.append(pill(465, 140, "1 : N", size=10, h=19))
+
+    # Row 2 cards
+    y2 = 235
+    e, _ = entity(40, y2, 310, "project_repositories", [
+        ("project_id", "TEXT PK", True), ("owner", "TEXT"), ("name", "TEXT"), ("full_name", "TEXT"), ("html_url", "TEXT"), ("default_branch", "TEXT"), ("is_private", "INTEGER"), ("created_at", "TEXT"), ("updated_at", "TEXT"),
+    ], header=NAVY, accent=BLUE)
+    b.append(e)
+    e, _ = entity(390, y2, 310, "task_branches", [
+        ("task_id", "TEXT PK", True), ("project_id", "TEXT FK", False, True), ("branch", "TEXT"), ("commit_sha", "TEXT"), ("remote_url", "TEXT"), ("created_at", "TEXT"), ("updated_at", "TEXT"),
+    ], header=GREEN, accent=GREEN)
+    b.append(e)
+    e, _ = entity(740, y2, 310, "task_pull_requests", [
+        ("task_id", "TEXT PK", True), ("project_id", "TEXT FK", False, True), ("number", "INTEGER"), ("title", "TEXT"), ("html_url", "TEXT"), ("state", "TEXT"), ("head_branch", "TEXT"), ("base_branch", "TEXT"), ("commit_sha", "TEXT"), ("created_at", "TEXT"), ("updated_at", "TEXT"),
+    ], header=NAVY, accent=NAVY)
+    b.append(e)
+    e, _ = entity(1090, y2, 290, "task_registry_pushes", [
+        ("task_id", "TEXT PK", True), ("project_id", "TEXT FK", False, True), ("registry", "TEXT"), ("source_image", "TEXT"), ("registry_image", "TEXT"), ("image_id", "TEXT"), ("digest", "TEXT"), ("created_at", "TEXT"), ("updated_at", "TEXT"),
+    ], header=TEAL, accent=TEAL)
+    b.append(e)
+
+    # Row 3 cards
+    y3 = 560
+    e, _ = entity(40, y3, 310, "deployment_history", [
+        ("id", "TEXT PK", True), ("project_id", "TEXT FK", False, True), ("task_id", "TEXT FK", False, True), ("event", "TEXT"), ("status", "TEXT"), ("detail", "TEXT"), ("created_at", "TEXT"),
+    ], header=MUTED, accent=MUTED)
+    b.append(e)
+    e, _ = entity(390, y3, 310, "task_staging_deployments", [
+        ("task_id", "TEXT PK", True), ("project_id", "TEXT FK", False, True), ("workflow_id", "TEXT FK", False, True), ("container_name", "TEXT"), ("container_id", "TEXT"), ("image", "TEXT"), ("host_port", "INTEGER"), ("running", "INTEGER"), ("created_at", "TEXT"), ("updated_at", "TEXT"),
+    ], header=AMBER, accent=AMBER)
+    b.append(e)
+    e, _ = entity(756, y3, 300, "task_deployment_verifications", [
+        ("task_id", "TEXT PK", True), ("project_id", "TEXT FK", False, True), ("container_name", "TEXT"), ("host_port", "INTEGER"), ("running", "INTEGER"), ("status_code", "INTEGER"), ("body", "TEXT"), ("greeting_found", "INTEGER"), ("healthy", "INTEGER"), ("created_at", "TEXT"), ("updated_at", "TEXT"),
+    ], header=AMBER, accent=AMBER)
+    b.append(e)
+    b.append(card(1090, y3, 290, 213, "Retention notes", ["• One delivery row per task (task_id PK).", "• History is append-only; detail holds", "  a textual summary of each event.", "• event values: registry_pushed,", "  staging_deployed, deployment_verified.", "• status values: succeeded | failed."], fill="#F7F9FC", accent=MUTED, title_size=13.2, sub_size=10.8, sub_start=42, sub_lh=21, pad=13, shadow=False))
+
+    # Bus from anchors
+    b.append(path_arrow("M 205 183 V 213 H 195 V 228", color="blue", width=1.9))
+    b.append(path_arrow("M 205 213 H 195", color="blue", width=1.0, end=False))
+    b.append(path_arrow("M 710 183 V 208 H 545 V 228", color="blue", width=1.8))
+    b.append(path_arrow("M 710 208 H 895 V 228", color="blue", width=1.8))
+    b.append(path_arrow("M 710 208 H 1235 V 228", color="blue", width=1.8))
+    b.append(pill(975, 208, "1 : 0..1 per task  (task_id scoped)", fill=WHITE, stroke=BORDER, size=10, h=21))
+
+    # relationships
+    b.append(path_arrow("M 1235 494 V 536 H 545 V 560", color="amber", width=1.8, dash="5 4"))
+    b.append(pill(890, 536, "image used when present", fill=WHITE, stroke=BORDER, size=10.1, h=21))
+    b.append(arrow(700, 675, 756, 675, color="amber", width=1.9))
+    b.append(pill(728, 658, "1 : 0..1", size=9.5, h=19))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 08 · Delivery data model", "Entity-relationship view: source control, registry and staging records",
+                "Delivery records extend the core project/task model. Each task has at most one branch, pull request, registry push, staging deployment and verification.", body,
+                "All task_* tables use task_id as their primary key and carry project_id for scoping. Registry pushes and deployment history are optional per task.")
+    write("08-er-delivery.svg", svg)
+
+
+# ---------------------------------------------------------------------------
+# 9. Security and trust boundaries
+# ---------------------------------------------------------------------------
+def diagram_security():
+    w, h = 1280, 840
+    b = []
+    # Host boundary
+    b.append(zone(40, 125, 860, 665, None, fill="#F7F9FC", stroke=NAVY, dash="8 6", rx=18, stroke_width=2))
+    b.append(text(62, 151, "CURRENT TRUST BOUNDARY · SINGLE LOCAL HOST · LOOPBACK 127.0.0.1", size=11, weight=700, color=NAVY, spacing=1.2))
+    b.append(text(62, 171, "No user sign-in, no endpoint authorization, no per-operator identity. Anyone with local access has operator privileges.", size=11.8, weight=500, color=MUTED))
+
+    b.append(card(66, 198, 232, 88, "Operator browser", ["Local user session", "Full operator access"], fill=PALE_AMBER, accent=AMBER, title_size=14.5, sub_size=11.2, sub_start=43, sub_lh=16, pad=13))
+    b.append(card(356, 198, 340, 88, "Dashboard · 127.0.0.1:3801", ["React SPA · Vite dev/preview proxy", "forwards /api to :3800"], fill=PALE_PURPLE, accent=PURPLE, title_size=14.5, sub_size=11.2, sub_start=43, sub_lh=16, pad=13))
+    b.append(card(356, 340, 340, 112, "Factory API · 127.0.0.1:3800", ["Every route is open on loopback", "32 KiB request body limit", "Validation, path checks, timeout checks", "Secrets held in process environment"], fill=PALE_BLUE, stroke=BLUE, accent=BLUE, title_size=15.2, sub_size=11.2, sub_start=45, sub_lh=17.5, pad=14))
+
+    b.append(card(66, 520, 236, 112, "SQLite store", ["factory.sqlite · local file", "No encryption at rest", "Audit + state records"], fill=PALE_GREEN, accent=GREEN, title_size=14.5, sub_size=11.1, sub_start=44, sub_lh=18, pad=13))
+    b.append(card(326, 520, 240, 112, "Workspace + Git", ["Path containment checks", "Generated files only", "Feature branch; token redacted"], fill=PALE_GREEN, accent=GREEN, title_size=14.5, sub_size=11.1, sub_start=44, sub_lh=18, pad=13))
+    b.append(card(590, 520, 284, 112, "Docker Engine (local)", ["Fixed backend docker commands", "256m · 0.5 CPU · 64 pids", "Staging requires approved status"], fill=PALE_TEAL, accent=TEAL, title_size=14.5, sub_size=11.1, sub_start=44, sub_lh=18, pad=13))
+
+    b.append(arrow(298, 242, 356, 242, color="amber", width=2.2))
+    b.append(pill(327, 228, "no auth", fill=PALE_AMBER, stroke=AMBER, color=AMBER, size=9.2, h=19, padx=6))
+    b.append(arrow(526, 286, 526, 340, color="purple", width=2.2))
+    b.append(pill(526, 313, "HTTP/JSON · no auth", size=9.8, h=20))
+    b.append(path_arrow("M 420 452 V 486 H 184 V 520", color="blue", width=2))
+    b.append(path_arrow("M 480 452 V 486 H 446 V 520", color="blue", width=2))
+    b.append(path_arrow("M 660 452 V 500 H 700 V 520", color="teal", width=2))
+    b.append(pill(442, 486, "in-process / path-checked", size=9.8, stroke=BORDER, h=20))
+
+    # Approval gate callout
+    b.append(card(356, 660, 340, 48, "Human approval gate", ["HUMAN_APPROVAL → approved unlocks staging"], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=12.8, title_y=21, sub_size=10.6, sub_start=38, pad=13, rx=9, shadow=False))
+
+    # External zone
+    b.append(zone(930, 125, 310, 665, None, fill="#FFFBF4", stroke=AMBER, dash="8 6", rx=18, stroke_width=2))
+    b.append(text(952, 151, "EXTERNAL SERVICES", size=11, weight=700, color=AMBER, spacing=1.2))
+    b.append(text(952, 171, "Outbound TLS · credentials from env", size=11.6, weight=500, color=MUTED))
+
+    b.append(card(952, 194, 266, 106, "LLM provider", ["HTTPS POST /chat/completions", "Authorization: Bearer", "LLM_API_KEY"], fill=WHITE, accent=BLUE, title_size=14.5, sub_size=11.2, sub_start=43, sub_lh=17, pad=13))
+    b.append(card(952, 316, 266, 106, "GitHub", ["HTTPS REST API · Bearer token", "Git HTTPS via http.extraHeader", "GITHUB_TOKEN or GH_TOKEN"], fill=WHITE, accent=NAVY, title_size=14.5, sub_size=11.2, sub_start=43, sub_lh=17, pad=13))
+    b.append(card(952, 438, 266, 106, "Docker registry", ["docker login credentials", "DOCKER_REGISTRY_USERNAME", "DOCKER_REGISTRY_PASSWORD"], fill=WHITE, accent=TEAL, title_size=14.5, sub_size=11.2, sub_start=43, sub_lh=17, pad=13))
+    b.append(card(952, 584, 266, 150, "Generated workloads", ["Development / test container :3802", "Staging container :3804", "Untrusted generated code", "Published on 127.0.0.1 only", "Resource-limited · no prod secrets"], fill=PALE_RED, stroke=RED, accent=RED, title_size=14.5, sub_size=11.1, sub_start=43, sub_lh=19, pad=13))
+
+    b.append(arrow(696, 390, 952, 244, color="blue", width=2.1))
+    b.append(pill(836, 330, "HTTPS Bearer", fill=WHITE, stroke=BORDER, size=9.8, h=20))
+    b.append(arrow(696, 420, 952, 368, color="navy", width=2.1))
+    b.append(pill(820, 404, "HTTPS Bearer", fill=WHITE, stroke=BORDER, size=9.8, h=20))
+    b.append(arrow(696, 432, 952, 488, color="teal", width=2.1))
+    b.append(pill(830, 474, "docker login", fill=WHITE, stroke=BORDER, size=9.8, h=20))
+    b.append(arrow(874, 580, 952, 650, color="red", width=1.9, dash="5 4"))
+    b.append(pill(900, 600, "docker run", fill=WHITE, stroke=BORDER, size=9.8, h=20))
+
+    body = "".join(b)
+    svg = frame(w, h, "Figure 09 · Security and authentication", "Implemented trust boundaries, credentials and controlled operations",
+                "The current release is a local operator tool. Authentication protects outbound provider calls; inbound API calls are not authenticated.", body,
+                "Target-state authentication (OIDC, RBAC, per-user approval identity) is a recommendation in Section 9 and is not implemented in the code baseline.")
+    write("09-security-boundaries.svg", svg)
+
+
+if __name__ == "__main__":
+    diagram_context()
+    diagram_hld()
+    diagram_lld()
+    diagram_workflow()
+    diagram_sequence()
+    diagram_queue()
+    diagram_er_core()
+    diagram_er_delivery()
+    diagram_security()
