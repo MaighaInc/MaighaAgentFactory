@@ -6,12 +6,12 @@ Last updated: 2026-12-22
 
 | Item | Value |
 |---|---|
-| Milestone | 13 — Access control and audit identity (in progress) |
-| Last completed task | 13.8 — Add sign-in, sign-out, and role-aware controls to the dashboard |
-| Next task | 13.9 — Update the security model and architecture documents |
+| Milestone | 13 — Access control and audit identity (complete) |
+| Last completed task | 13.9 — Update the security model and architecture documents |
+| Next task | None — Milestone 13 is complete |
 | Milestone 11 complete | Yes |
 | Milestone 12 complete | Yes |
-| Milestone 13 complete | No |
+| Milestone 13 complete | Yes |
 | Milestone 0 complete | Yes |
 | Milestone 1 complete | Yes |
 | Milestone 2 complete | Yes |
@@ -254,6 +254,7 @@ Last updated: 2026-12-22
 - TASK 13.6 records the actor subject, actor email, actor role, request ID, and source IP in workflow history events and deployment history events caused by a request.
 - TASK 13.7 adds a session CSRF token, returned by `GET /auth/session` and required in `x-csrf-token` for state-changing requests while signed in (403 `csrf_token_invalid`). CORS headers go only to the origin of `DASHBOARD_URL`, and state-changing requests from other origins get 403 `origin_not_allowed`. Expired sessions return 401 `authentication_required` and clear the session cookie. Logout needs the CSRF token when a session exists.
 - TASK 13.8 adds dashboard sign-in, sign-out, and role-aware controls. The dashboard loads `GET /api/auth/session`, shows a sign-in gate when login is configured and no session exists, shows the signed-in user, roles, allowed actions, session end time, and a Sign out button, sends the CSRF token on state-changing requests through `apiFetch`, and shows action controls only when the role has the needed permission.
+- TASK 13.9 updates the security model and architecture documents. The architecture design document (v1.1) now describes OIDC/BFF sign-in, RBAC, separation of duties, audit actor fields, CSRF/CORS and dashboard controls as implemented, updates the security diagrams and rebuilds the HTML and PDF. The Hello World tutorial note and PDF are updated for optional OIDC sign-in.
 
 ## In progress
 
@@ -261,7 +262,7 @@ None.
 
 ## Next
 
-Milestone 12 is complete. Milestone 13 is in progress. TASK 13.8 is complete. The next task is 13.9 — Update the security model and architecture documents.
+Milestone 12 is complete. Milestone 13 is complete. TASK 13.9 is complete. No Milestone 13 task is open.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 

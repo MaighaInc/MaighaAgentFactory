@@ -766,20 +766,20 @@ def diagram_security():
     # Host boundary
     b.append(zone(40, 125, 860, 665, None, fill="#F7F9FC", stroke=NAVY, dash="8 6", rx=18, stroke_width=2))
     b.append(text(62, 151, "CURRENT TRUST BOUNDARY · SINGLE LOCAL HOST · LOOPBACK 127.0.0.1", size=11, weight=700, color=NAVY, spacing=1.2))
-    b.append(text(62, 171, "No user sign-in, no endpoint authorization, no per-operator identity. Anyone with local access has operator privileges.", size=11.8, weight=500, color=MUTED))
+    b.append(text(62, 171, "OIDC sign-in, role checks and CSRF apply when configured; without OIDC the API stays open on loopback.", size=11.8, weight=500, color=MUTED))
 
     b.append(card(66, 198, 232, 88, "Operator browser", ["Local user session", "Full operator access"], fill=PALE_AMBER, accent=AMBER, title_size=14.5, sub_size=11.2, sub_start=43, sub_lh=16, pad=13))
-    b.append(card(356, 198, 340, 88, "Dashboard · 127.0.0.1:3801", ["React SPA · Vite dev/preview proxy", "forwards /api to :3800"], fill=PALE_PURPLE, accent=PURPLE, title_size=14.5, sub_size=11.2, sub_start=43, sub_lh=16, pad=13))
-    b.append(card(356, 340, 340, 112, "Factory API · 127.0.0.1:3800", ["Every route is open on loopback", "32 KiB request body limit", "Validation, path checks, timeout checks", "Secrets held in process environment"], fill=PALE_BLUE, stroke=BLUE, accent=BLUE, title_size=15.2, sub_size=11.2, sub_start=45, sub_lh=17.5, pad=14))
+    b.append(card(356, 198, 340, 88, "Dashboard · 127.0.0.1:3801", ["React SPA · Vite dev/preview proxy", "Sign-in gate + CSRF token when OIDC"], fill=PALE_PURPLE, accent=PURPLE, title_size=14.5, sub_size=11.2, sub_start=43, sub_lh=16, pad=13))
+    b.append(card(356, 340, 340, 112, "Factory API · 127.0.0.1:3800", ["OIDC session, roles and CSRF when configured", "Open on loopback without OIDC", "32 KiB request body limit · audit actor fields", "Secrets held in process environment"], fill=PALE_BLUE, stroke=BLUE, accent=BLUE, title_size=15.2, sub_size=11.2, sub_start=45, sub_lh=17.5, pad=14))
 
     b.append(card(66, 520, 236, 112, "SQLite store", ["factory.sqlite · local file", "No encryption at rest", "Audit + state records"], fill=PALE_GREEN, accent=GREEN, title_size=14.5, sub_size=11.1, sub_start=44, sub_lh=18, pad=13))
     b.append(card(326, 520, 240, 112, "Workspace + Git", ["Path containment checks", "Generated files only", "Feature branch; token redacted"], fill=PALE_GREEN, accent=GREEN, title_size=14.5, sub_size=11.1, sub_start=44, sub_lh=18, pad=13))
     b.append(card(590, 520, 284, 112, "Docker Engine (local)", ["Fixed backend docker commands", "256m · 0.5 CPU · 64 pids", "Staging requires approved status"], fill=PALE_TEAL, accent=TEAL, title_size=14.5, sub_size=11.1, sub_start=44, sub_lh=18, pad=13))
 
     b.append(arrow(298, 242, 356, 242, color="amber", width=2.2))
-    b.append(pill(327, 228, "no auth", fill=PALE_AMBER, stroke=AMBER, color=AMBER, size=9.2, h=19, padx=6))
+    b.append(pill(320, 228, "session cookie + CSRF", fill=PALE_GREEN, stroke=GREEN, color=GREEN, size=9.2, h=19, padx=6))
     b.append(arrow(526, 286, 526, 340, color="purple", width=2.2))
-    b.append(pill(526, 313, "HTTP/JSON · no auth", size=9.8, h=20))
+    b.append(pill(500, 313, "HTTP/JSON · same origin", size=9.8, h=20))
     b.append(path_arrow("M 420 452 V 486 H 184 V 520", color="blue", width=2))
     b.append(path_arrow("M 480 452 V 486 H 446 V 520", color="blue", width=2))
     b.append(path_arrow("M 660 452 V 500 H 700 V 520", color="teal", width=2))
@@ -809,8 +809,8 @@ def diagram_security():
 
     body = "".join(b)
     svg = frame(w, h, "Figure 09 · Security and authentication", "Implemented trust boundaries, credentials and controlled operations",
-                "The current release is a local operator tool. Authentication protects outbound provider calls; inbound API calls are not authenticated.", body,
-                "Target-state authentication (OIDC, RBAC, per-user approval identity) is a recommendation in Section 9 and is not implemented in the code baseline.")
+                "The release is a local operator tool with optional OIDC/BFF sign-in. Outbound calls use provider credentials; inbound calls use a session, role checks and CSRF tokens when OIDC is configured.", body,
+                "Without OIDC configuration the API and dashboard stay open on loopback. Cross-origin writes are rejected and the allowed CORS origin is DASHBOARD_URL.")
     write("09-security-boundaries.svg", svg)
 
 
@@ -1167,12 +1167,12 @@ def diagram_scenarios():
     b.append(zone(652, 125, 584, 505, "NOT A FIT IN THE BASELINE", fill="#FFF9F8", stroke=RED, dash=None, title_color=RED))
     bad = [
         ("Production release", "No release, rollback or prod deploy."),
-        ("Sign-in and roles", "No host authentication or RBAC."),
+        ("Sign-in and roles", "Yes, when OIDC is configured; open on loopback otherwise."),
         ("Large codebase edit", "It generates a starter, not a patch."),
         ("Non-web applications", "QA and health checks expect a web page."),
         ("Many API instances", "One process owns state and queue slots."),
         ("Chat or email alerts", "Not built; poll the API from a script."),
-        ("Public internet exposure", "No host auth; keep it on loopback."),
+        ("Public internet exposure", "No; keep it on loopback or an internal proxy."),
         ("Arbitrary QA logic", "Only package start and page checks run."),
     ]
     for i, (title, sub) in enumerate(bad):
@@ -1336,8 +1336,8 @@ def diagram_request_pipeline():
     w, h = 1280, 760
     b = []
     row1 = [
-        (50, "1 · Log the request", ["Write a structured log line.", "Include method and path."], MUTED, "#F1F4F8"),
-        (350, "2 · Parse and match", ["Build the URL.", "Check method and route.", "Unknown route → 404 not_found."], BLUE, PALE_BLUE),
+        (50, "1 · Request ID and origin", ["Set x-request-id header.", "CORS only for DASHBOARD_URL.", "Cross-origin writes → 403."], MUTED, "#F1F4F8"),
+        (350, "2 · Auth, CSRF and route", ["Session, role and x-csrf-token checks.", "Build URL. Check method and route.", "Unknown route → 404 not_found."], BLUE, PALE_BLUE),
         (650, "3 · Read the body", ["JSON body or optional body.", "Limit: 32 KiB (32,768 bytes).", "Oversized body is rejected."], TEAL, PALE_TEAL),
         (950, "4 · Validate input", ["Check IDs, body shape and ownership.", "Typed errors return", "400 or 404."], AMBER, PALE_AMBER),
     ]
@@ -1360,9 +1360,9 @@ def diagram_request_pipeline():
     b.append(arrow(830, 395, 850, 395, color="teal", width=2.0))
 
     b.append(card(50, 500, 580, 140, "No middleware layer", [
-        "• No web framework, session layer, rate limiter or request queue.",
-        "• Long work runs inside the request: workflow, Docker build, LLM call.",
-        "• The request stays open until it waits at the approval gate or finishes.",
+        "• No web framework, rate limiter or request queue.",
+        "• Auth, session and CSRF checks run inside handleRequest.",
+        "• Long work runs inside the request: workflow, Docker, LLM call.",
     ], fill=WHITE, accent=NAVY, title_size=13.4, sub_size=10.4, sub_start=43, sub_lh=21, pad=14, shadow=False))
     b.append(card(650, 500, 580, 140, "Where an error comes from", [
         "• Unknown route → 404 not_found.",
@@ -1373,7 +1373,7 @@ def diagram_request_pipeline():
 
     body = "".join(b)
     svg = frame(w, h, "Figure 11 · HTTP request pipeline", "How one API request is handled",
-                "Every route goes through the same seven steps in handleRequest.", body,
+                "Every route goes through the same steps in handleRequest, with session, role and CSRF checks when OIDC is configured.", body,
                 "One handler runs per request on the Node.js event loop. SQLite and short Git calls are synchronous.")
     write("11-http-request-pipeline.svg", svg)
 
@@ -1605,30 +1605,30 @@ def diagram_backup_restore():
 
 
 # ---------------------------------------------------------------------------
-# 18. Section 8.9: Proposed OIDC/BFF login and RBAC flow (not implemented)
+# 18. Section 8.9: OIDC/BFF login and RBAC flow (implemented when configured)
 # ---------------------------------------------------------------------------
 def diagram_oidc_rbac():
     w, h = 1280, 820
     b = []
 
-    b.append(card(44, 125, 1192, 54, "PROPOSED TARGET DESIGN · NOT IMPLEMENTED", [
-        "This flow does not exist in the current code. The baseline has no inbound sign-in, no role checks and no approver identity.",
+    b.append(card(44, 125, 1192, 54, "IMPLEMENTED · ENABLED WHEN OIDC_ISSUER AND OIDC_CLIENT_ID ARE SET", [
+        "The API auth module runs this flow. Without OIDC configuration the API and dashboard stay open on loopback.",
     ], fill=PALE_RED, stroke=RED, accent=RED, title_size=14.0, sub_size=10.7, sub_start=40, pad=15, shadow=False))
 
-    b.append(zone(44, 198, 1192, 350, "PROPOSED LOGIN AND REQUEST PATH", fill="#F7F9FC", stroke=BORDER, dash="7 6", title_color=MUTED))
+    b.append(zone(44, 198, 1192, 350, "LOGIN AND REQUEST PATH", fill="#F7F9FC", stroke=BORDER, dash=None, title_color=MUTED))
     b.append(card(44, 242, 190, 165, "Operator browser", ["Same-origin UI and /api calls.", "Never holds provider tokens.", "Needs HTTPS to the BFF."], fill=PALE_PURPLE, stroke=PURPLE, accent=PURPLE, title_size=12.8, sub_size=9.8, sub_start=43, sub_lh=18, title_y=27, pad=11, shadow=False))
-    b.append(card(286, 242, 286, 165, "BFF / reverse proxy", ["Starts OIDC login with PKCE.", "Session in HttpOnly, Secure,", "SameSite=Lax cookie.", "Forwards identity on loopback."], fill=PALE_BLUE, stroke=BLUE, accent=BLUE, title_size=13.4, sub_size=10.1, sub_start=43, sub_lh=19, title_y=27, pad=13, shadow=False))
+    b.append(card(286, 242, 286, 165, "API auth module (BFF)", ["Starts OIDC login with PKCE.", "Session in HttpOnly, SameSite=Lax cookie.", "Secure when the redirect URI is HTTPS.", "Tokens stay server-side. CSRF on writes."], fill=PALE_BLUE, stroke=BLUE, accent=BLUE, title_size=13.4, sub_size=10.1, sub_start=43, sub_lh=19, title_y=27, pad=13, shadow=False))
     b.append(card(630, 242, 290, 165, "MAF API · :3800", ["Listens on loopback only.", "Trusts only the proxy address.", "Validates signed identity header", "or short-lived token."], fill=PALE_TEAL, stroke=TEAL, accent=TEAL, title_size=13.4, sub_size=10.1, sub_start=43, sub_lh=19, title_y=27, pad=13, shadow=False))
     b.append(card(974, 242, 256, 165, "SQLite audit with actor", ["Records actor_subject,", "actor_email, role, request_id,", "source_ip and decision_reason.", "Approval decisions are append-only."], fill=PALE_GREEN, stroke=GREEN, accent=GREEN, title_size=12.6, sub_size=9.8, sub_start=43, sub_lh=18, title_y=27, pad=11, shadow=False))
     b.append(arrow(234, 324, 286, 324, color="purple", width=2.0, both=True))
     b.append(arrow(572, 324, 630, 324, color="teal", width=2.0))
     b.append(arrow(920, 324, 974, 324, color="green", width=2.0))
 
-    b.append(card(286, 438, 420, 88, "OIDC provider · authorization code + PKCE", ["Signs the user in. Returns a code to the BFF.", "The BFF exchanges the code for tokens. The browser does not see them."], fill=PALE_PURPLE, stroke=PURPLE, accent=PURPLE, title_size=12.8, sub_size=9.8, sub_start=39, sub_lh=17, title_y=24, pad=12, shadow=False))
+    b.append(card(286, 438, 420, 88, "OIDC provider · authorization code + PKCE", ["Signs the user in. Returns a code to the API auth module.", "The API exchanges the code for tokens. The browser does not see them."], fill=PALE_PURPLE, stroke=PURPLE, accent=PURPLE, title_size=12.8, sub_size=9.8, sub_start=39, sub_lh=17, title_y=24, pad=12, shadow=False))
     b.append(arrow(429, 407, 429, 438, color="purple", width=2.0, both=True))
-    b.append(card(736, 438, 494, 88, "What the browser must never hold", ["No provider access or refresh token. No direct connection to the API.", "No API secrets. The BFF owns login and the session cookie."], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=12.8, sub_size=9.8, sub_start=39, sub_lh=17, title_y=24, pad=12, shadow=False))
+    b.append(card(736, 438, 494, 88, "What the browser must never hold", ["No provider access or refresh token. No API secrets.", "The browser holds only the opaque session cookie and CSRF token."], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=12.8, sub_size=9.8, sub_start=39, sub_lh=17, title_y=24, pad=12, shadow=False))
 
-    b.append(zone(44, 568, 1192, 195, "PROPOSED RBAC · ROLE CHECKS IN THE API", fill="#F7F9FC", stroke=BORDER, dash="7 6", title_color=MUTED))
+    b.append(zone(44, 568, 1192, 195, "RBAC · ROLE CHECKS IN THE API · DENY BY DEFAULT", fill="#F7F9FC", stroke=BORDER, dash=None, title_color=MUTED))
     roles = [
         (64, "Viewer", ["Read projects and tasks.", "No run or deploy."], BLUE, PALE_BLUE),
         (294, "Operator", ["Read and run agents/workflows.", "Queue, retry and recover."], TEAL, PALE_TEAL),
@@ -1641,9 +1641,9 @@ def diagram_oidc_rbac():
                       title_size=12.6, sub_size=9.4, sub_start=42, sub_lh=17, title_y=26, pad=11, rx=9, shadow=False))
 
     body = "".join(b)
-    svg = frame(w, h, "Figure 17 · Proposed · Not implemented", "Proposed OIDC/BFF login and RBAC flow",
-                "Target design only. Nothing in this diagram exists in the current code.", body,
-                "Status: proposed and not implemented. The baseline has no inbound sign-in, no role checks and no approver identity.")
+    svg = frame(w, h, "Figure 17 · OIDC/BFF sign-in and RBAC", "Implemented OIDC/BFF login and RBAC flow",
+                "Implemented in Milestone 13. The API runs the login flow and enforces role checks before routing.", body,
+                "Status: enabled when OIDC is configured. Separation of duties and audit actor fields apply; without OIDC the loopback baseline stays open.")
     write("17-oidc-bff-rbac.svg", svg)
 
 
@@ -1777,7 +1777,7 @@ def diagram_tutorial_staging():
         "• deployment history records staging_deployed and deployment_verified.",
     ], fill=PALE_GREEN, stroke=GREEN, accent=GREEN, title_size=13.4, sub_size=10.2, sub_start=44, sub_lh=19, pad=13, shadow=False))
     b.append(card(642, 418, 568, 112, "Local staging only", [
-        "• Loopback only. No user sign-in. No production deploy.",
+        "• Loopback only. OIDC login optional. No production deploy.",
         "• Stop it: docker rm -f maigha-factory-staging-$TASK_ID",
         "• Change the port: set STAGING_APP_PORT before API start.",
     ], fill=PALE_AMBER, stroke=AMBER, accent=AMBER, title_size=13.4, sub_size=10.2, sub_start=44, sub_lh=19, pad=13, shadow=False))
@@ -1785,7 +1785,7 @@ def diagram_tutorial_staging():
     body = "".join(b)
     svg = frame(w, h, "Figure 30 · Tutorial staging deploy", "From completed workflow to a verified local staging site",
                 "Staging deploy starts a container from the built image. Verify checks the running application over loopback.", body,
-                "The factory has no production deployment, no user sign-in and no per-route access control.")
+                "The factory has no production deployment. OIDC sign-in is optional; without it keep the API and dashboard on loopback.")
     write("30-tutorial-staging.svg", svg)
 
 

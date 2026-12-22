@@ -303,7 +303,7 @@ curl http://127.0.0.1:3800/projects/$PROJECT_ID/tasks/$TASK_ID/deploy/history
 
 Dashboard: open **Deployments**, select the project and task, then use the staging deploy and verify actions.
 
-> Staging is local only. The factory has no production deployment, no user sign-in and no per-route access control. Keep the API and dashboard on loopback. See Section 8.9 of the [Architecture Design Document](architecture/MAF_Architecture_Design.pdf) for the proposed sign-in design.
+> Staging is local only. The factory has no production deployment. OIDC sign-in and role checks are optional: set `OIDC_ISSUER` and `OIDC_CLIENT_ID` to require sign-in. Without them, keep the API and dashboard on loopback. See Section 8.9 of the [Architecture Design Document](architecture/MAF_Architecture_Design.pdf) for the sign-in design.
 
 ## Step 12 — Optional: publish the code to GitHub
 

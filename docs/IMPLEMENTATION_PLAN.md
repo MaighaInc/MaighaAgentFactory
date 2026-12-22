@@ -377,7 +377,7 @@ Planned work: Settings for model configuration and execution limits, model usage
 
 ## Milestone 13 — Access control and audit identity
 
-Acceptance: every route except `/health` requires a signed-in user. The API enforces the role. Approval and deployment records include the actor and role.
+Acceptance: when OIDC is configured, every route except `/health` requires a signed-in user. The API enforces the role. Approval and deployment records include the actor and role.
 
 | Task | Name | Status |
 |---|---|---|
@@ -389,9 +389,9 @@ Acceptance: every route except `/health` requires a signed-in user. The API enfo
 | 13.6 | Record actor and request ID in workflow and deployment history | Done |
 | 13.7 | Add CSRF protection, strict CORS, session expiry, and logout | Done |
 | 13.8 | Add sign-in, sign-out, and role-aware controls to the dashboard | Done |
-| 13.9 | Update the security model and architecture documents | Planned |
+| 13.9 | Update the security model and architecture documents | Done |
 
-Planned work: OIDC/BFF sign-in as proposed in Section 8.9 of the architecture document, authentication on every API route except health, role checks in the API, separation of duties for approval, actor and request ID in audit history, CSRF and CORS controls, dashboard sign-in, and document updates.
+Milestone 13 completed: OIDC/BFF sign-in in Section 8.9 of the architecture document, authentication on every API route except health, role checks in the API, separation of duties for approval, actor and request ID in audit history, CSRF and CORS controls, dashboard sign-in, and document updates.
 
 ## Security constraints carried through every milestone
 
