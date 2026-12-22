@@ -1,0 +1,29 @@
+name: Diagram check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  diagrams:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Regenerate diagrams
+        run: python docs/architecture/tools/generate_diagrams.py
+
+      - name: Check for changed diagrams
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain -- docs/architecture/assets/diagrams)" ]; then
+            echo "::error::Committed diagrams are out of date. Run python docs/architecture/tools/generate_diagrams.py and commit the result."
+            git status --short -- docs/architecture/assets/diagrams
+            git diff -- docs/architecture/assets/diagrams
+            exit 1
+          fi
+          echo "All committed diagrams match the generator output."
