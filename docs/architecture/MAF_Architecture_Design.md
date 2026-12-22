@@ -1290,6 +1290,8 @@ This is a future path, not current functionality.
 
 # Appendix A. API error codes
 
+![Figure 10. API error codes grouped by HTTP status with the operator action for each group.](assets/diagrams/10-api-error-codes.svg)
+
 | Error code | Typical HTTP status | Meaning |
 |---|---|---|
 | `invalid_project`, `invalid_task`, `invalid_requirement` | 400 | Request body or path data failed validation. |
@@ -1321,6 +1323,8 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 
 # Appendix B. Glossary
 
+![Figure 11. Plain map of the main glossary terms.](assets/diagrams/11-glossary-map.svg)
+
 | Term | Definition |
 |---|---|
 | Agent run | One stored execution record produced by an agent or supporting step. |
@@ -1341,6 +1345,8 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 
 # Appendix C. Source references
 
+![Figure 12. Topic map to the primary source files.](assets/diagrams/12-source-map.svg)
+
 | Topic | Primary source files |
 |---|---|
 | Runtime entry, config, settings | `src/index.ts`, `src/config.ts`, `src/settings.ts`, `src/logger.ts`, `src/health.ts` |
@@ -1357,6 +1363,8 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 | Diagrams | `docs/architecture/assets/diagrams/`, generator `docs/architecture/tools/generate_diagrams.py` |
 
 # Appendix D. Rebuilding this document
+
+![Figure 13. Document rebuild pipeline from Markdown to HTML and PDF.](assets/diagrams/13-rebuild-pipeline.svg)
 
 The Markdown file is the source. The build script creates the styled HTML file and then the PDF. It runs more than one pass so that the table of contents gets the correct page numbers.
 
@@ -1391,7 +1399,7 @@ On Linux and macOS, use `MAF_PDF_PY=python3 node docs/architecture/tools/build_p
 
 The factory has four managed agents and eight deterministic supporting steps. This appendix explains what each part does, how it is built, and how it exchanges data with the other parts. A managed agent is an LLM-backed module in `src/agents/registry.ts`. A supporting step is fixed code that performs checks, file work or Docker commands. Supporting steps also save records in `agent_runs` with their own agent IDs.
 
-![Figure 10. How agents and supporting steps exchange data through the run store and task workspace.](assets/diagrams/10-agent-data-flow.svg)
+![Figure 14. How agents and supporting steps exchange data through the run store and task workspace.](assets/diagrams/14-agent-data-flow.svg)
 
 | Agent ID | Kind | Workflow stage | Main job | Main outputs |
 |---|---|---|---|---|
@@ -1488,6 +1496,8 @@ No agent sends a message directly to another agent. The workflow stage is the co
 
 The baseline has one workflow template for a task: the nine sequential states in `src/workflow/states.ts`. It has no branching template and no separate approval-only workflow. “Workflow type” in this appendix means the way an operator starts or resumes that workflow. An exit is the result that stops a run, pauses it, or rejects a request before it runs.
 
+![Figure 15. Workflow start modes, one shared template, exit results and admission checks.](assets/diagrams/15-workflow-modes-exits.svg)
+
 ## F.1 The single workflow template and its gates
 
 | Step | State after entry | Main work | Gate or stop point |
@@ -1577,6 +1587,8 @@ Queue processing can return `blocked` values `processing`, `execution_in_progres
 # Appendix G. Factory usage scenarios
 
 The factory is a local, single-operator delivery tool. It is strongest when a team needs a small Node.js web application to be designed, written, tested, packaged in Docker, checked in a container and reviewed at a human gate. The scenarios below list the supported ways to use it and the limits of each way.
+
+![Figure 16. Usage scenarios that fit the factory and scenarios that do not fit.](assets/diagrams/16-usage-scenarios.svg)
 
 ## G.1 Requirement-to-prototype
 
@@ -1697,6 +1709,8 @@ The factory is a local, single-operator delivery tool. It is strongest when a te
 # Appendix H. Operator usage guide
 
 This guide gives the normal path for an operator who uses the local factory. Section 5.4 contains extra API examples, and Appendix A lists all error codes.
+
+![Figure 17. Normal operator path in seven steps, with optional actions and safety rules.](assets/diagrams/17-operator-path.svg)
 
 ## H.1 Prepare the environment
 
@@ -1861,6 +1875,8 @@ The dashboard polls the API. It has no live socket channel and keeps no provider
 # Appendix I. Developer guide
 
 This guide helps a developer change the factory without breaking its core rules. It describes the source layout, local checks, and the steps for common changes.
+
+![Figure 18. Developer change map with the files to edit for each change and the checks to run.](assets/diagrams/18-developer-change-map.svg)
 
 ## I.1 Source map
 
