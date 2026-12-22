@@ -13,7 +13,7 @@ import { actorRoleFor, requestIdFor, sourceIpFor } from "./audit.js";
 import { AuthFlow } from "./auth/flow.js";
 import { isOidcConfigured, OidcError } from "./auth/oidc.js";
 import { hasPermission, requiredPermission } from "./auth/roles.js";
-import { parseCookies, stateCookieName } from "./auth/sessions.js";
+import { csrfHeaderName, csrfTokenValid, parseCookies, sessionCookieName, stateCookieName } from "./auth/sessions.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
 import { describeFactorySettings } from "./settings.js";
@@ -162,8 +162,9 @@ export function createFactoryServer(
   config: FactoryConfig,
   logger: Logger,
   projects: ProjectStore,
+  now?: () => number,
 ): Server {
-  const auth = new AuthFlow(config);
+  const auth = new AuthFlow(config, now);
   return createServer((request, response) => {
     void handleRequest(request, response, config, logger, projects, auth);
   });
@@ -181,6 +182,17 @@ async function handleRequest(
   const url = new URL(request.url ?? "/", `http://${config.apiHost}`);
   const requestId = requestIdFor(request);
   response.setHeader("x-request-id", requestId);
+  const dashboardOrigin = new URL(config.dashboardUrl).origin;
+  const requestOrigin = typeof request.headers.origin === "string" ? request.headers.origin : "";
+  const originAllowed = requestOrigin === "" || requestOrigin === dashboardOrigin;
+  if (requestOrigin !== "") {
+    response.setHeader("vary", "Origin");
+    if (originAllowed) {
+      response.setHeader("access-control-allow-origin", requestOrigin);
+      response.setHeader("access-control-allow-credentials", "true");
+    }
+  }
+  const unsafeMethod = method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
 
   logger.info("request received", {
     method,
@@ -188,6 +200,30 @@ async function handleRequest(
   });
 
   try {
+    if (method === "OPTIONS") {
+      if (!originAllowed) {
+        sendJson(response, 403, {
+          error: "origin_not_allowed",
+          message: "The request origin is not allowed.",
+        });
+        return;
+      }
+      response.setHeader("access-control-allow-methods", "GET, POST, PATCH, OPTIONS");
+      response.setHeader("access-control-allow-headers", "content-type, x-request-id, x-csrf-token");
+      response.setHeader("access-control-max-age", "600");
+      response.writeHead(204);
+      response.end();
+      return;
+    }
+
+    if (unsafeMethod && !originAllowed) {
+      sendJson(response, 403, {
+        error: "origin_not_allowed",
+        message: "The request origin is not allowed.",
+      });
+      return;
+    }
+
     if (method === "GET" && url.pathname === "/health") {
       sendJson(response, 200, buildHealthResponse(config.factoryName));
       return;
@@ -207,9 +243,28 @@ async function handleRequest(
       url.pathname === "/auth/session" ||
       url.pathname === "/auth/logout";
     if (auth.configured && !publicAuthPath && session === null) {
-      sendJson(response, 401, {
+      const body = {
         error: "authentication_required",
         message: "Sign in to use this route.",
+      };
+      const sessionCookiePresent = (parseCookies(request.headers.cookie)[sessionCookieName] ?? "") !== "";
+      if (sessionCookiePresent) {
+        sendJsonWithCookies(response, 401, body, [auth.clearSessionCookie()]);
+      } else {
+        sendJson(response, 401, body);
+      }
+      return;
+    }
+
+    if (
+      auth.configured &&
+      session !== null &&
+      unsafeMethod &&
+      !csrfTokenValid(session.csrfToken, request.headers[csrfHeaderName])
+    ) {
+      sendJson(response, 403, {
+        error: "csrf_token_invalid",
+        message: "Send the x-csrf-token header from GET /auth/session with this request.",
       });
       return;
     }
@@ -227,6 +282,7 @@ async function handleRequest(
     }
 
     if (method === "GET" && url.pathname === "/auth/session") {
+      response.setHeader("cache-control", "no-store");
       sendJson(response, 200, {
         configured: isOidcConfigured({ issuer: config.oidcIssuer, clientId: config.oidcClientId }),
         authenticated: session !== null,
@@ -238,6 +294,7 @@ async function handleRequest(
               roles: session.user.roles,
             }
           : null,
+        csrfToken: session ? session.csrfToken : null,
         expiresAt: session ? new Date(session.expiresAt).toISOString() : null,
       });
       return;
@@ -2561,8 +2618,9 @@ export function startFactoryServer(
   logger: Logger,
   projects: ProjectStore,
   port: number = config.apiPort,
+  now?: () => number,
 ): Promise<Server> {
-  const server = createFactoryServer(config, logger, projects);
+  const server = createFactoryServer(config, logger, projects, now);
 
   return new Promise((resolve, reject) => {
     server.once("error", reject);

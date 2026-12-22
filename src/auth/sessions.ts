@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { FactoryRole } from "./roles.js";
 
 export interface AuthUser {
@@ -11,15 +11,27 @@ export interface AuthUser {
 export interface AuthSession {
   id: string;
   user: AuthUser;
+  csrfToken: string;
   createdAt: number;
   expiresAt: number;
 }
 
 export const sessionCookieName = "maf_session";
 export const stateCookieName = "maf_auth_state";
+export const csrfHeaderName = "x-csrf-token";
 
 export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString("base64url");
+}
+
+export function csrfTokenValid(expected: string, provided: string | string[] | undefined): boolean {
+  const value = Array.isArray(provided) ? (provided[0] ?? "") : (provided ?? "");
+  if (expected === "" || value === "") {
+    return false;
+  }
+  const expectedBuffer = Buffer.from(expected, "utf8");
+  const providedBuffer = Buffer.from(value, "utf8");
+  return expectedBuffer.length === providedBuffer.length && timingSafeEqual(expectedBuffer, providedBuffer);
 }
 
 export class SessionStore {
@@ -36,6 +48,7 @@ export class SessionStore {
     const session: AuthSession = {
       id: randomToken(32),
       user,
+      csrfToken: randomToken(32),
       createdAt,
       expiresAt: createdAt + this.ttlMs,
     };

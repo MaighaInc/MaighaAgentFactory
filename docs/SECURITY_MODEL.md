@@ -86,7 +86,10 @@ TASK 13.1 adds an OIDC/BFF login flow. TASK 13.2 requires a valid session on eve
 - The code is exchanged at the provider token endpoint with the stored PKCE verifier. `OIDC_CLIENT_SECRET` stays on the server.
 - The ID token signature is checked with the provider signing keys. The issuer, audience, expiry, subject, and nonce are checked. Only RS256, RS384, RS512, ES256, ES384, and ES512 are accepted; `none` and other algorithms are rejected.
 - The browser receives an opaque `maf_session` cookie with `HttpOnly`, `SameSite=Lax`, and `Path=/`. The cookie adds `Secure` when the redirect URI uses HTTPS. Provider tokens are not sent to the browser.
-- Sessions are kept in API memory. A restart ends all sessions. `POST /auth/logout` removes the session and clears the cookie.
+- Sessions are kept in API memory. A restart ends all sessions. Each session expires at `expiresAt`, based on `OIDC_SESSION_TTL_MS`. An expired session is rejected with 401 `authentication_required` and the session cookie is cleared. `GET /auth/session` returns the session `csrfToken` and uses `Cache-Control: no-store`.
+- Every state-changing request while signed in must send the session CSRF token in the `x-csrf-token` header. A missing or wrong token returns 403 `csrf_token_invalid`. This includes `POST /auth/logout` when a session exists.
+- CORS headers are sent only for the origin of `DASHBOARD_URL`: `Access-Control-Allow-Origin` echoes that origin, `Access-Control-Allow-Credentials` is `true`, and `Vary: Origin` is set. A state-changing request from another origin returns 403 `origin_not_allowed`. A preflight `OPTIONS` request from another origin also returns 403. No wildcard origin is used.
+- `POST /auth/logout` removes the server-side session and clears the `maf_session` cookie. The old cookie then gets 401 `authentication_required`.
 - When OIDC login is configured, every route except `GET /health` and the `/auth/...` routes requires a valid session. A missing, unknown, or expired session returns 401 `authentication_required` before routing. Without OIDC login, the API stays open on `127.0.0.1` as in the local baseline.
 - Roles are read from the ID token claim named by `OIDC_ROLES_CLAIM`, which defaults to `roles`. Unknown role values are ignored. Roles are stored in the server-side session and are not accepted from a request body or header.
 - The API checks role permissions before routing. A signed-in user whose roles do not allow the route receives 403 `role_required`. A signed-in user with no accepted role is denied every API route except `GET /health` and the `/auth/...` routes.
@@ -100,4 +103,4 @@ The API listens on `127.0.0.1` by default. The dashboard listens on `127.0.0.1:3
 
 ## Out of scope
 
-CSRF and CORS controls, and dashboard role controls follow in later Milestone 13 tasks. When OIDC login is not configured, API routes stay open on loopback. The platform does not include Kubernetes isolation or production deployment controls beyond the staging approval gate.
+Dashboard sign-in and role controls follow in the next Milestone 13 task. When OIDC login is not configured, API routes stay open on loopback. The platform does not include Kubernetes isolation or production deployment controls beyond the staging approval gate.

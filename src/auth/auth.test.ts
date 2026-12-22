@@ -162,7 +162,7 @@ async function startProvider(): Promise<FakeProvider> {
 
 async function withAuthServer(
   run: (context: { baseUrl: string; provider: FakeProvider | null }) => Promise<void>,
-  options: { configure?: boolean } = {},
+  options: { configure?: boolean; now?: () => number } = {},
 ): Promise<void> {
   const workspaceRoot = mkdtempSync(join(tmpdir(), "maigha-auth-workspace-"));
   const provider = options.configure === false ? null : await startProvider();
@@ -183,7 +183,7 @@ async function withAuthServer(
   });
   const logger = createLogger(config.logLevel);
   const projects: ProjectStore = openProjectStore(":memory:");
-  const server = await startFactoryServer(config, logger, projects, 0);
+  const server = await startFactoryServer(config, logger, projects, 0, options.now);
   const address = server.address() as AddressInfo;
 
   try {
@@ -246,6 +246,7 @@ test("GET /auth/session reports an unconfigured login and GET /auth/login return
         configured: false,
         authenticated: false,
         user: null,
+        csrfToken: null,
         expiresAt: null,
       });
 
@@ -319,6 +320,7 @@ test("OIDC login flow uses PKCE, sets a session cookie, and logout ends the sess
       configured: boolean;
       authenticated: boolean;
       user: { subject: string; email: string; name: string } | null;
+      csrfToken: string | null;
       expiresAt: string | null;
     };
     assert.equal(sessionBody.configured, true);
@@ -330,6 +332,9 @@ test("OIDC login flow uses PKCE, sets a session cookie, and logout ends the sess
       roles: ["operator"],
     });
     assert.ok(sessionBody.expiresAt !== null && Date.parse(sessionBody.expiresAt) > Date.now());
+    assert.match(sessionBody.csrfToken ?? "", /^[A-Za-z0-9_-]{43}$/);
+    assert.match(sessionResponse.headers.get("cache-control") ?? "", /no-store/);
+    await rememberSessionCsrf(baseUrl, cookiePair);
 
     const logout = await fetch(`${baseUrl}/auth/logout`, { method: "POST", headers: { cookie: cookiePair } });
     assert.equal(logout.status, 200);
@@ -438,6 +443,33 @@ test("callback returns auth_failed when the token endpoint rejects the code", as
   });
 });
 
+const rawFetch = globalThis.fetch;
+const csrfTokens = new Map<string, string>();
+
+globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> => {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const headers = new Headers(init?.headers);
+  const cookie = headers.get("cookie") ?? "";
+  if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && cookie !== "" && !headers.has("x-csrf-token")) {
+    const token = csrfTokens.get(cookie);
+    if (token) {
+      headers.set("x-csrf-token", token);
+      return rawFetch(input, { ...init, headers });
+    }
+  }
+  return rawFetch(input, init);
+}) as typeof fetch;
+
+async function rememberSessionCsrf(baseUrl: string, cookie: string): Promise<string> {
+  const response = await rawFetch(`${baseUrl}/auth/session`, { headers: { cookie } });
+  const body = (await response.json()) as { csrfToken?: string | null };
+  const token = body.csrfToken ?? "";
+  if (token !== "") {
+    csrfTokens.set(cookie, token);
+  }
+  return token;
+}
+
 async function signIn(baseUrl: string): Promise<string> {
   const login = await startLogin(baseUrl);
   const authorized = await authorizeAtProvider(login.authorizationUrl);
@@ -448,7 +480,9 @@ async function signIn(baseUrl: string): Promise<string> {
   assert.equal(callback.status, 302);
   const setCookie = callback.headers.getSetCookie().find((cookie) => cookie.startsWith("maf_session="));
   assert.ok(setCookie);
-  return setCookie.split(";")[0] ?? "";
+  const cookiePair = setCookie.split(";")[0] ?? "";
+  await rememberSessionCsrf(baseUrl, cookiePair);
+  return cookiePair;
 }
 
 test("every API route except /health and the auth routes requires a session when OIDC is configured", async () => {
@@ -845,5 +879,149 @@ test("workflow history records the actor and request id for workflow events", as
     assert.equal(advancedEvent.requestId, "req-advance");
     assert.equal(retriedEvent.actorSubject, "user-admin");
     assert.equal(retriedEvent.requestId, "req-retry");
+  });
+});
+
+test("an expired session is rejected and clears the session cookie", async () => {
+  let now = Date.now();
+  await withAuthServer(
+    async ({ baseUrl }) => {
+      const cookie = await signIn(baseUrl);
+      const before = await fetch(`${baseUrl}/projects`, { headers: { cookie } });
+      assert.equal(before.status, 200);
+
+      now += 60_001;
+
+      const expired = await rawFetch(`${baseUrl}/projects`, { headers: { cookie } });
+      assert.equal(expired.status, 401);
+      const expiredBody = (await expired.json()) as { error: string };
+      assert.equal(expiredBody.error, "authentication_required");
+      const cleared = expired.headers.getSetCookie().find((value) => value.startsWith("maf_session=")) ?? "";
+      assert.match(cleared, /Max-Age=0/);
+
+      const sessionResponse = await rawFetch(`${baseUrl}/auth/session`, { headers: { cookie } });
+      assert.equal(sessionResponse.status, 200);
+      assert.deepEqual(await sessionResponse.json(), {
+        configured: true,
+        authenticated: false,
+        user: null,
+        csrfToken: null,
+        expiresAt: null,
+      });
+
+      const logout = await rawFetch(`${baseUrl}/auth/logout`, { method: "POST", headers: { cookie } });
+      assert.equal(logout.status, 200);
+      assert.deepEqual(await logout.json(), { authenticated: false });
+    },
+    { now: () => now },
+  );
+});
+
+test("state-changing requests require the CSRF token and an allowed origin", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+    provider.roles = ["admin"];
+    provider.subject = "user-admin";
+    const admin = await signIn(baseUrl);
+    const csrfToken = await rememberSessionCsrf(baseUrl, admin);
+    assert.match(csrfToken, /^[A-Za-z0-9_-]{43}$/);
+
+    const noToken = await rawFetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: admin },
+      body: JSON.stringify({ name: "No Token", description: "Blocked." }),
+    });
+    assert.equal(noToken.status, 403);
+    assert.equal(((await noToken.json()) as { error: string }).error, "csrf_token_invalid");
+
+    const wrongToken = await rawFetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: admin, "x-csrf-token": "wrong-token" },
+      body: JSON.stringify({ name: "Wrong Token", description: "Blocked." }),
+    });
+    assert.equal(wrongToken.status, 403);
+    assert.equal(((await wrongToken.json()) as { error: string }).error, "csrf_token_invalid");
+
+    const evilOrigin = await rawFetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: admin,
+        "x-csrf-token": csrfToken,
+        origin: "http://evil.example",
+      },
+      body: JSON.stringify({ name: "Evil Origin", description: "Blocked." }),
+    });
+    assert.equal(evilOrigin.status, 403);
+    assert.equal(((await evilOrigin.json()) as { error: string }).error, "origin_not_allowed");
+    assert.equal(evilOrigin.headers.get("access-control-allow-origin"), null);
+
+    const allowed = await rawFetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: admin,
+        "x-csrf-token": csrfToken,
+        origin: "http://127.0.0.1:3801",
+      },
+      body: JSON.stringify({ name: "Allowed Factory", description: "Origin and token are valid." }),
+    });
+    assert.equal(allowed.status, 201);
+    assert.equal(allowed.headers.get("access-control-allow-origin"), "http://127.0.0.1:3801");
+    assert.equal(allowed.headers.get("access-control-allow-credentials"), "true");
+    assert.equal(allowed.headers.get("vary"), "Origin");
+
+    const preflight = await rawFetch(`${baseUrl}/projects`, {
+      method: "OPTIONS",
+      headers: {
+        origin: "http://127.0.0.1:3801",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type, x-csrf-token",
+      },
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get("access-control-allow-origin"), "http://127.0.0.1:3801");
+    assert.match(preflight.headers.get("access-control-allow-headers") ?? "", /x-csrf-token/);
+    assert.match(preflight.headers.get("access-control-allow-methods") ?? "", /POST/);
+
+    const preflightEvil = await rawFetch(`${baseUrl}/projects`, {
+      method: "OPTIONS",
+      headers: { origin: "http://evil.example" },
+    });
+    assert.equal(preflightEvil.status, 403);
+    assert.equal(preflightEvil.headers.get("access-control-allow-origin"), null);
+
+    const readEvil = await rawFetch(`${baseUrl}/projects`, {
+      headers: { cookie: admin, origin: "http://evil.example" },
+    });
+    assert.equal(readEvil.status, 200);
+    assert.equal(readEvil.headers.get("access-control-allow-origin"), null);
+
+    const readAllowed = await rawFetch(`${baseUrl}/projects`, {
+      headers: { cookie: admin, origin: "http://127.0.0.1:3801" },
+    });
+    assert.equal(readAllowed.status, 200);
+    assert.equal(readAllowed.headers.get("access-control-allow-origin"), "http://127.0.0.1:3801");
+
+    const logoutNoToken = await rawFetch(`${baseUrl}/auth/logout`, {
+      method: "POST",
+      headers: { cookie: admin },
+    });
+    assert.equal(logoutNoToken.status, 403);
+    assert.equal(((await logoutNoToken.json()) as { error: string }).error, "csrf_token_invalid");
+    const stillSignedIn = await rawFetch(`${baseUrl}/projects`, { headers: { cookie: admin } });
+    assert.equal(stillSignedIn.status, 200);
+
+    const logout = await rawFetch(`${baseUrl}/auth/logout`, {
+      method: "POST",
+      headers: { cookie: admin, "x-csrf-token": csrfToken, origin: "http://127.0.0.1:3801" },
+    });
+    assert.equal(logout.status, 200);
+    const cleared = logout.headers.getSetCookie().find((cookie) => cookie.startsWith("maf_session=")) ?? "";
+    assert.match(cleared, /Max-Age=0/);
+
+    const afterLogout = await rawFetch(`${baseUrl}/projects`, { headers: { cookie: admin } });
+    assert.equal(afterLogout.status, 401);
+    assert.equal(((await afterLogout.json()) as { error: string }).error, "authentication_required");
   });
 });
