@@ -375,6 +375,24 @@ Milestone 12 acceptance passed: the dashboard shows model configuration, executi
 
 Planned work: Settings for model configuration and execution limits, model usage and cost, and agent performance metrics. Later tasks generate a Docker Compose file and start a generated application with Docker Compose.
 
+## Milestone 13 — Access control and audit identity
+
+Acceptance: every route except `/health` requires a signed-in user. The API enforces the role. Approval and deployment records include the actor and role.
+
+| Task | Name | Status |
+|---|---|---|
+| 13.1 | Add an OIDC/BFF login flow with PKCE and a session cookie | Planned |
+| 13.2 | Require an authenticated identity on every API route except `/health` | Planned |
+| 13.3 | Add the roles Viewer, Operator, Approver, Release manager, and Administrator, and enforce them in the API | Planned |
+| 13.4 | Add separation of duties for approval | Planned |
+| 13.5 | Record actor, role, request ID, source IP, and reason in approval history | Planned |
+| 13.6 | Record actor and request ID in workflow and deployment history | Planned |
+| 13.7 | Add CSRF protection, strict CORS, session expiry, and logout | Planned |
+| 13.8 | Add sign-in, sign-out, and role-aware controls to the dashboard | Planned |
+| 13.9 | Update the security model and architecture documents | Planned |
+
+Planned work: OIDC/BFF sign-in as proposed in Section 8.9 of the architecture document, authentication on every API route except health, role checks in the API, separation of duties for approval, actor and request ID in audit history, CSRF and CORS controls, dashboard sign-in, and document updates.
+
 ## Security constraints carried through every milestone
 
 - Isolated workspace per generated project
