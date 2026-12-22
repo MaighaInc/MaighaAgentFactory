@@ -592,6 +592,7 @@ def diagram_queue():
         b.append(card(x, 175, bw, 48, label, [], fill=fill, stroke=col, title_size=12.2, title_y=29, pad=10, rx=9, shadow=False, center=True, accent=None, title_weight=700))
     b.append(arrow(836, 199, 850, 199, color="teal", width=2))
     b.append(arrow(972, 199, 986, 199, color="teal", width=2))
+    b.append(arrow(1106, 199, 1120, 199, color="red", width=2))
     b.append(path_arrow("M 911 223 V 250 H 1152 V 223", color="red", width=1.7, dash="5 4"))
     b.append(text(718, 280, "Fields: id, workflow_id, project_id, task_id, status, result_status,", size=11.1, color=MUTED))
     b.append(text(718, 298, "error, created_at, updated_at, started_at, finished_at", size=11.1, color=MUTED))
