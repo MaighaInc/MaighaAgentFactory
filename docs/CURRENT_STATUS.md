@@ -1,6 +1,6 @@
 # Current status
 
-Last updated: 2026-12-11
+Last updated: 2026-12-22
 
 ## Position
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-11
 |---|---|
 | Milestone | 12 — Remaining operator surfaces |
 | Last completed task | 12.120 — Show completed workflow queue items for a selected workflow on the dashboard |
-| Next task | 12.121 — Show failed workflow queue items for a selected workflow on the dashboard |
+| Next task | None. Milestone 12 is complete. |
 | Milestone 11 complete | Yes |
 | Milestone 12 complete | Yes |
 | Milestone 0 complete | Yes |
@@ -44,7 +44,6 @@ Last updated: 2026-12-11
 | Git branch | `main` |
 | Remote | `origin` → `https://github.com/MaighaInc/MaighaAgentFactory.git` |
 | Visibility | Public |
-| Uncommitted work | TASK 12.120 show completed workflow queue items for a selected workflow |
 
 ## Completed
 
@@ -251,7 +250,7 @@ None.
 
 ## Next
 
-TASK 12.120 is complete and waiting to be committed. The next task continues automatically.
+Milestone 12 is complete. TASK 12.120 is committed. No task is open.
 
 A real model call still needs an LLM API key. The default mock provider does not.
 
