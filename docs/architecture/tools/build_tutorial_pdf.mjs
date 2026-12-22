@@ -57,7 +57,14 @@ html = html.replace(/<h([12])>(.*?)<\/h\1>/g, (m, level, inner) => {
   return `<h${level} id="${id}"${cls}>${inner}</h${level}>`;
 });
 
-// 3. Put the TOC after the introduction, before the first H2.
+// 3. Figures: inline SVG and caption
+html = html.replace(/<p><img src="([^"]+\.svg)" alt="([^"]*)"\s*\/?><\/p>/g, (m, src, alt) => {
+  let svg = fs.readFileSync(path.join(DOCS, src), 'utf8');
+  svg = svg.replace(/<\?xml[^>]*\?>\s*/g, '');
+  return `<figure class="diagram">${svg}<figcaption>${alt}</figcaption></figure>`;
+});
+
+// 4. Put the TOC after the introduction, before the first H2.
 const firstH2 = html.indexOf('<h2');
 if (firstH2 < 0) throw new Error('No H2 heading found in tutorial');
 html = `${html.slice(0, firstH2)}<!-- TOC -->\n${html.slice(firstH2)}`;
@@ -108,6 +115,11 @@ pre code { background: transparent; color: inherit; padding: 0; font-size: inher
 blockquote { margin: 3mm 0 4mm; padding: 2.6mm 3.6mm 2.6mm 4.2mm; background: #FDF3E2; border-left: 2.2mm solid #A9640B; border-radius: 0 2mm 2mm 0; font-size: 9.1pt; color: #3A2B17; break-inside: avoid; }
 blockquote p { margin-bottom: 1.4mm; }
 blockquote p:last-child { margin-bottom: 0; }
+
+figure.diagram { margin: 4mm 0 5mm; padding: 0; max-width: 100%; break-inside: avoid; page-break-inside: avoid; }
+figure.diagram svg { display: block; width: 100%; max-width: 100%; height: auto; border: 0.5pt solid #D8E1EC; border-radius: 2.4mm; }
+figcaption { font-family: 'DocSans', sans-serif; font-size: 8.4pt; color: #586A82; margin-top: 2.2mm; line-height: 1.35; }
+figcaption::before { content: 'DIAGRAM  '; color: #0B7A83; font-weight: 700; letter-spacing: .08em; font-size: 7.2pt; }
 
 section.toc { margin: 5mm 0 0; padding-top: 4mm; border-top: 0.7pt solid #CBD5E1; }
 section.toc h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: .08em; color: #0B7A83; border-bottom: none; padding: 0; margin: 0 0 2.5mm; break-before: avoid; }
