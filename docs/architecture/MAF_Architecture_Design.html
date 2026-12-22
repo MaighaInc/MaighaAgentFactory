@@ -257,6 +257,7 @@ section.toc nav { margin-top: 4mm; font-family: 'DocSans', sans-serif; }
 <a class="toc-row lvl1" href="#sec-81"><span class="toc-text">Appendix A. API error codes</span><span class="toc-fill"></span><span class="toc-page">51</span></a>
 <a class="toc-row lvl1" href="#sec-82"><span class="toc-text">Appendix B. Glossary</span><span class="toc-fill"></span><span class="toc-page">53</span></a>
 <a class="toc-row lvl1" href="#sec-83"><span class="toc-text">Appendix C. Source references</span><span class="toc-fill"></span><span class="toc-page">54</span></a>
+<a class="toc-row lvl1" href="#sec-84"><span class="toc-text">Appendix D. Rebuilding this document</span><span class="toc-fill"></span><span class="toc-page">55</span></a>
 </nav>
 </section><h1 id="sec-4">1. Introduction</h1>
 <h2 id="sec-5">1.1 Purpose</h2>
@@ -3818,6 +3819,45 @@ Content-Type: application/json
 <td><code>docs/architecture/assets/diagrams/</code>, generator <code>docs/architecture/tools/generate_diagrams.py</code></td>
 </tr>
 </tbody></table>
+<h1 id="sec-84">Appendix D. Rebuilding this document</h1>
+<p>The Markdown file is the source. The build script creates the styled HTML file and then the PDF. It runs more than one pass so that the table of contents gets the correct page numbers.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Node.js</td>
+<td>Version 20 or later.</td>
+</tr>
+<tr>
+<td>Node packages</td>
+<td><code>marked</code> and <code>playwright</code>. Playwright also needs a Chromium browser.</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>Version 3.10 or later, with the <code>pypdf</code> package.</td>
+</tr>
+<tr>
+<td>Fonts</td>
+<td><code>docs/architecture/assets/fonts/Inter.ttf</code>, <code>SourceSerif4.ttf</code> and <code>JetBrainsMono.ttf</code>. These files are committed to the repository.</td>
+</tr>
+</tbody></table>
+<p>Use these commands from the repository root:</p>
+<pre><code class="language-bat">cd docs/architecture/tools
+npm install --no-save marked playwright
+npx playwright install chromium
+cd ../..
+python -m pip install pypdf
+node docs/architecture/tools/build_pdf.mjs
+</code></pre>
+<p>On Windows, if <code>python3</code> is not on the PATH, set the Python command before the last command:</p>
+<pre><code class="language-bat">set MAF_PDF_PY=python
+node docs/architecture/tools/build_pdf.mjs
+</code></pre>
+<p>On Linux and macOS, use <code>MAF_PDF_PY=python3 node docs/architecture/tools/build_pdf.mjs</code> if needed. The script rewrites <code>MAF_Architecture_Design.html</code> and <code>MAF_Architecture_Design.pdf</code> in <code>docs/architecture</code>. It does not change the Markdown source. You can set <code>MAF_BUILD_DIR</code> to choose another scratch directory for intermediate files.</p>
 <p><em>End of document — MAF-ADD-001 v1.0</em></p>
 
 </main></body></html>

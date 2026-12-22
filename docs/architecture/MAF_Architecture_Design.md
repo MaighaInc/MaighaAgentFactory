@@ -1356,4 +1356,35 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 | Architecture notes and prior decisions | `docs/ARCHITECTURE.md`, `docs/WORKFLOW_DESIGN.md`, `docs/AGENT_SPECIFICATIONS.md`, `docs/SECURITY_MODEL.md`, `docs/TECHNOLOGY_DECISIONS.md` |
 | Diagrams | `docs/architecture/assets/diagrams/`, generator `docs/architecture/tools/generate_diagrams.py` |
 
+# Appendix D. Rebuilding this document
+
+The Markdown file is the source. The build script creates the styled HTML file and then the PDF. It runs more than one pass so that the table of contents gets the correct page numbers.
+
+| Requirement | Details |
+|---|---|
+| Node.js | Version 20 or later. |
+| Node packages | `marked` and `playwright`. Playwright also needs a Chromium browser. |
+| Python | Version 3.10 or later, with the `pypdf` package. |
+| Fonts | `docs/architecture/assets/fonts/Inter.ttf`, `SourceSerif4.ttf` and `JetBrainsMono.ttf`. These files are committed to the repository. |
+
+Use these commands from the repository root:
+
+```bat
+cd docs/architecture/tools
+npm install --no-save marked playwright
+npx playwright install chromium
+cd ../..
+python -m pip install pypdf
+node docs/architecture/tools/build_pdf.mjs
+```
+
+On Windows, if `python3` is not on the PATH, set the Python command before the last command:
+
+```bat
+set MAF_PDF_PY=python
+node docs/architecture/tools/build_pdf.mjs
+```
+
+On Linux and macOS, use `MAF_PDF_PY=python3 node docs/architecture/tools/build_pdf.mjs` if needed. The script rewrites `MAF_Architecture_Design.html` and `MAF_Architecture_Design.pdf` in `docs/architecture`. It does not change the Markdown source. You can set `MAF_BUILD_DIR` to choose another scratch directory for intermediate files.
+
 *End of document — MAF-ADD-001 v1.0*

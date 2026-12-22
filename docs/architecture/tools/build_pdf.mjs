@@ -2,12 +2,12 @@
 /**
  * Build MAF_Architecture_Design.pdf from MAF_Architecture_Design.md.
  *
- * Requires: node packages `marked` and `playwright` (Chromium installed), and
+ * Requires: Node.js 20+, node packages `marked` and `playwright` with Chromium,
  * Python package `pypdf`, plus the fonts in assets/fonts.
  *
  * Optional environment:
  *   MAF_BUILD_DIR  scratch directory (default: system temp + /maf-build)
- *   MAF_PDF_PY     Python interpreter with pypdf + reportlab (default: python3)
+ *   MAF_PDF_PY     Python interpreter with pypdf (default: python3)
  */
 import { chromium } from 'playwright';
 import { marked } from 'marked';
