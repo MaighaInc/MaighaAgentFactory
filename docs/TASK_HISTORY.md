@@ -3761,3 +3761,31 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Not committed. Waiting for the requested commit.
+
+## TASK 13.1 — Add an OIDC/BFF login flow with PKCE and a session cookie
+
+- Date: 2026-12-22
+- Result: Passed
+- Summary: The API now has an OIDC/BFF login flow with PKCE S256 and a session cookie. `GET /auth/login` redirects to the configured OpenID Connect provider with a one-time state, a nonce, and an S256 code challenge, and sets a short-lived `maf_auth_state` cookie. `GET /auth/callback` checks the state against the state cookie and the stored login, exchanges the code with the PKCE verifier, checks the ID token signature and claims, creates an opaque session, sets the `maf_session` cookie, clears the state cookie, and redirects to the dashboard. `GET /auth/session` reports whether login is configured, whether the caller is signed in, the user claims, and the session expiry. `POST /auth/logout` removes the session and clears the cookie. Without `OIDC_ISSUER` and `OIDC_CLIENT_ID`, `/auth/session` reports `configured: false` and `/auth/login` returns `auth_not_configured`. API routes are not protected yet; TASK 13.2 adds route authentication.
+- Evidence: `npm run typecheck` and `npm run build` passed. `npx tsx --test src/auth/sessions.test.ts src/auth/oidc.test.ts src/auth/auth.test.ts src/config.test.ts` passed 36 tests, including the full login flow against a local test identity provider: `GET /auth/login` returned 302 with `response_type=code`, `code_challenge_method=S256`, state, nonce, and a `maf_auth_state` cookie with `HttpOnly`, `SameSite=Lax`, `Max-Age=600`, and no `Secure` on HTTP; `GET /auth/callback` returned 302 to the dashboard with a cleared state cookie and a `maf_session` cookie with `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Max-Age=60`; the token request included the PKCE verifier whose S256 hash matched the challenge; `GET /auth/session` returned subject `user-1`, email `operator@example.test`, name `Test Operator`, and a future expiry; `POST /auth/logout` returned `authenticated: false` and cleared the cookie; the old cookie then returned `authenticated: false`; a reused state returned 400 `invalid_auth`; a missing or different state cookie returned 400 `invalid_auth`; a provider error returned 400 `invalid_auth`; a wrong ID token nonce and a rejected token request returned 502 `auth_failed`; an unconfigured server returned `configured: false` and 503 `auth_not_configured`. The RFC 7636 S256 test vector matched. `npm test` passed 223 tests with 0 failures.
+- Files changed:
+  - `src/auth/sessions.ts`
+  - `src/auth/sessions.test.ts`
+  - `src/auth/oidc.ts`
+  - `src/auth/oidc.test.ts`
+  - `src/auth/flow.ts`
+  - `src/auth/auth.test.ts`
+  - `src/config.ts`
+  - `src/config.test.ts`
+  - `src/server.ts`
+  - `package.json`
+  - `.env.example`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/TROUBLESHOOTING.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Committed on branch `freebuff/task-13-1-oidc-login` and opened as a pull request to `main`.

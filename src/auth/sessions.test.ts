@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parseCookies, serializeCookie, SessionStore } from "./sessions.js";
+
+test("serializeCookie writes the session cookie attributes", () => {
+  const cookie = serializeCookie("maf_session", "abc123", { maxAgeSeconds: 28800 });
+  assert.equal(cookie, "maf_session=abc123; Path=/; Max-Age=28800; SameSite=Lax; HttpOnly");
+});
+
+test("serializeCookie adds Secure when asked and clears with Max-Age zero", () => {
+  assert.equal(
+    serializeCookie("maf_session", "", { maxAgeSeconds: 0, secure: true }),
+    "maf_session=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure",
+  );
+});
+
+test("parseCookies reads cookie pairs and skips malformed parts", () => {
+  const cookies = parseCookies("maf_session=abc; maf_auth_state=def; broken; other=1=2");
+  assert.deepEqual(cookies, { maf_session: "abc", maf_auth_state: "def", other: "1=2" });
+  assert.deepEqual(parseCookies(undefined), {});
+});
+
+test("SessionStore creates, reads, and destroys sessions", () => {
+  let now = 1_000;
+  const store = new SessionStore(60_000, () => now);
+  const session = store.create({ subject: "user-1", email: "operator@example.test", name: "Test Operator" });
+
+  assert.equal(session.expiresAt, 61_000);
+  assert.equal(store.get(session.id)?.user.email, "operator@example.test");
+  assert.equal(store.count, 1);
+
+  store.destroy(session.id);
+  assert.equal(store.get(session.id), null);
+  assert.equal(store.count, 0);
+});
+
+test("SessionStore expires sessions after the time to live", () => {
+  let now = 1_000;
+  const store = new SessionStore(60_000, () => now);
+  const session = store.create({ subject: "user-1", email: "", name: "" });
+
+  now = 60_999;
+  assert.notEqual(store.get(session.id), null);
+  now = 61_000;
+  assert.equal(store.get(session.id), null);
+  assert.equal(store.count, 0);
+});

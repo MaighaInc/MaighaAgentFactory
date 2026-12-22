@@ -1,0 +1,433 @@
+import assert from "node:assert/strict";
+import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer as createHttpServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { loadConfig } from "../config.js";
+import { createLogger } from "../logger.js";
+import { openProjectStore, type ProjectStore } from "../projects/store.js";
+import { startFactoryServer } from "../server.js";
+import { codeChallengeFor } from "./oidc.js";
+
+interface FakeProvider {
+  issuer: string;
+  clientId: string;
+  clientSecret: string;
+  nonceOverride: string | null;
+  tokenStatus: number | null;
+  lastTokenRequest: URLSearchParams | null;
+  close(): Promise<void>;
+}
+
+async function startProvider(): Promise<FakeProvider> {
+  const clientId = "maf-test-client";
+  const clientSecret = "test-secret";
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const publicJwk = publicKey.export({ format: "jwk" });
+  const kid = "test-key-1";
+  const codes = new Map<string, { codeChallenge: string; nonce: string; redirectUri: string }>();
+
+  const provider: FakeProvider = {
+    issuer: "",
+    clientId,
+    clientSecret,
+    nonceOverride: null,
+    tokenStatus: null,
+    lastTokenRequest: null,
+    close: async () => {},
+  };
+
+  const server: Server = createHttpServer(async (request, response) => {
+    const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    if (request.method === "GET" && url.pathname === "/.well-known/openid-configuration") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          issuer: provider.issuer,
+          authorization_endpoint: `${provider.issuer}/authorize`,
+          token_endpoint: `${provider.issuer}/token`,
+          jwks_uri: `${provider.issuer}/jwks`,
+        }),
+      );
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/jwks") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ keys: [{ ...publicJwk, kid, use: "sig", alg: "RS256" }] }));
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/authorize") {
+      const params = url.searchParams;
+      const valid =
+        params.get("response_type") === "code" &&
+        params.get("client_id") === clientId &&
+        params.get("code_challenge_method") === "S256" &&
+        (params.get("code_challenge") ?? "") !== "" &&
+        (params.get("scope") ?? "").split(" ").includes("openid") &&
+        (params.get("state") ?? "") !== "" &&
+        (params.get("nonce") ?? "") !== "" &&
+        (params.get("redirect_uri") ?? "") !== "";
+      if (!valid) {
+        response.writeHead(400, { "content-type": "text/plain" });
+        response.end("invalid authorize request");
+        return;
+      }
+      const code = randomBytes(16).toString("hex");
+      codes.set(code, {
+        codeChallenge: params.get("code_challenge") ?? "",
+        nonce: params.get("nonce") ?? "",
+        redirectUri: params.get("redirect_uri") ?? "",
+      });
+      const redirect = new URL(params.get("redirect_uri") ?? "");
+      redirect.searchParams.set("code", code);
+      redirect.searchParams.set("state", params.get("state") ?? "");
+      response.writeHead(302, { location: redirect.toString() });
+      response.end();
+      return;
+    }
+    if (request.method === "POST" && url.pathname === "/token") {
+      const chunks: Buffer[] = [];
+      for await (const chunk of request) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      const form = new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
+      provider.lastTokenRequest = form;
+      if (provider.tokenStatus !== null) {
+        response.writeHead(provider.tokenStatus, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: "invalid_grant" }));
+        return;
+      }
+      const code = form.get("code") ?? "";
+      const record = codes.get(code);
+      codes.delete(code);
+      const verifier = form.get("code_verifier") ?? "";
+      const challenge = createHash("sha256").update(verifier, "ascii").digest("base64url");
+      const valid =
+        record !== undefined &&
+        form.get("grant_type") === "authorization_code" &&
+        form.get("client_id") === clientId &&
+        form.get("client_secret") === clientSecret &&
+        form.get("redirect_uri") === record.redirectUri &&
+        challenge === record.codeChallenge;
+      if (!valid || !record) {
+        response.writeHead(400, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: "invalid_grant" }));
+        return;
+      }
+      const nowSeconds = Math.floor(Date.now() / 1000);
+      const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+      const header = encode({ alg: "RS256", typ: "JWT", kid });
+      const payload = encode({
+        iss: provider.issuer,
+        sub: "user-1",
+        aud: clientId,
+        exp: nowSeconds + 300,
+        iat: nowSeconds,
+        nonce: provider.nonceOverride ?? record.nonce,
+        email: "operator@example.test",
+        name: "Test Operator",
+      });
+      const signature = sign("RSA-SHA256", Buffer.from(`${header}.${payload}`), privateKey).toString("base64url");
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ id_token: `${header}.${payload}.${signature}`, token_type: "Bearer" }));
+      return;
+    }
+    response.writeHead(404, { "content-type": "text/plain" });
+    response.end("not found");
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+  const address = server.address() as AddressInfo;
+  provider.issuer = `http://127.0.0.1:${address.port}`;
+  provider.close = () =>
+    new Promise<void>((resolve, reject) => {
+      server.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    });
+  return provider;
+}
+
+async function withAuthServer(
+  run: (context: { baseUrl: string; provider: FakeProvider | null }) => Promise<void>,
+  options: { configure?: boolean } = {},
+): Promise<void> {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "maigha-auth-workspace-"));
+  const provider = options.configure === false ? null : await startProvider();
+  const config = loadConfig({
+    NODE_ENV: "test",
+    LOG_LEVEL: "error",
+    WORKSPACE_ROOT: workspaceRoot,
+    ...(provider
+      ? {
+          OIDC_ISSUER: provider.issuer,
+          OIDC_CLIENT_ID: provider.clientId,
+          OIDC_CLIENT_SECRET: provider.clientSecret,
+          OIDC_REDIRECT_URI: "http://127.0.0.1:3801/api/auth/callback",
+          OIDC_SESSION_TTL_MS: "60000",
+          DASHBOARD_URL: "http://127.0.0.1:3801/",
+        }
+      : {}),
+  });
+  const logger = createLogger(config.logLevel);
+  const projects: ProjectStore = openProjectStore(":memory:");
+  const server = await startFactoryServer(config, logger, projects, 0);
+  const address = server.address() as AddressInfo;
+
+  try {
+    await run({ baseUrl: `http://127.0.0.1:${address.port}`, provider });
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    });
+    projects.close();
+    await provider?.close();
+    rmSync(workspaceRoot, { recursive: true, force: true });
+  }
+}
+
+interface StartedLogin {
+  authorizationUrl: URL;
+  state: string;
+  stateCookie: string;
+  stateCookieHeader: string;
+}
+
+async function startLogin(baseUrl: string): Promise<StartedLogin> {
+  const response = await fetch(`${baseUrl}/auth/login`, { redirect: "manual" });
+  assert.equal(response.status, 302);
+  const location = response.headers.get("location") ?? "";
+  const authorizationUrl = new URL(location);
+  const state = authorizationUrl.searchParams.get("state") ?? "";
+  const setCookie = response.headers.getSetCookie().find((cookie) => cookie.startsWith("maf_auth_state="));
+  assert.ok(setCookie);
+  return {
+    authorizationUrl,
+    state,
+    stateCookie: setCookie.split(";")[0] ?? "",
+    stateCookieHeader: setCookie,
+  };
+}
+
+async function authorizeAtProvider(authorizationUrl: URL): Promise<{ code: string; state: string }> {
+  const response = await fetch(authorizationUrl, { redirect: "manual" });
+  assert.equal(response.status, 302);
+  const location = new URL(response.headers.get("location") ?? "");
+  return {
+    code: location.searchParams.get("code") ?? "",
+    state: location.searchParams.get("state") ?? "",
+  };
+}
+
+test("GET /auth/session reports an unconfigured login and GET /auth/login returns auth_not_configured", async () => {
+  await withAuthServer(
+    async ({ baseUrl }) => {
+      const sessionResponse = await fetch(`${baseUrl}/auth/session`);
+      assert.equal(sessionResponse.status, 200);
+      assert.deepEqual(await sessionResponse.json(), {
+        configured: false,
+        authenticated: false,
+        user: null,
+        expiresAt: null,
+      });
+
+      const loginResponse = await fetch(`${baseUrl}/auth/login`, { redirect: "manual" });
+      assert.equal(loginResponse.status, 503);
+      const body = (await loginResponse.json()) as { error: string };
+      assert.equal(body.error, "auth_not_configured");
+    },
+    { configure: false },
+  );
+});
+
+test("OIDC login flow uses PKCE, sets a session cookie, and logout ends the session", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+
+    const before = await fetch(`${baseUrl}/auth/session`);
+    const beforeBody = (await before.json()) as { configured: boolean; authenticated: boolean };
+    assert.equal(beforeBody.configured, true);
+    assert.equal(beforeBody.authenticated, false);
+
+    const login = await startLogin(baseUrl);
+    const params = login.authorizationUrl.searchParams;
+    assert.equal(params.get("response_type"), "code");
+    assert.equal(params.get("client_id"), provider.clientId);
+    assert.equal(params.get("redirect_uri"), "http://127.0.0.1:3801/api/auth/callback");
+    assert.equal(params.get("scope"), "openid profile email");
+    assert.equal(params.get("code_challenge_method"), "S256");
+    assert.match(params.get("code_challenge") ?? "", /^[A-Za-z0-9_-]{43}$/);
+    assert.match(login.stateCookie, /^maf_auth_state=/);
+    assert.match(login.stateCookieHeader, /Path=\//);
+    assert.match(login.stateCookieHeader, /Max-Age=600/);
+    assert.match(login.stateCookieHeader, /SameSite=Lax/);
+    assert.match(login.stateCookieHeader, /HttpOnly/);
+    assert.doesNotMatch(login.stateCookieHeader, /Secure/);
+
+    const authorized = await authorizeAtProvider(login.authorizationUrl);
+    assert.equal(authorized.state, login.state);
+    assert.notEqual(authorized.code, "");
+
+    const callback = await fetch(
+      `${baseUrl}/auth/callback?code=${encodeURIComponent(authorized.code)}&state=${encodeURIComponent(authorized.state)}`,
+      { headers: { cookie: login.stateCookie }, redirect: "manual" },
+    );
+    assert.equal(callback.status, 302);
+    assert.equal(callback.headers.get("location"), "http://127.0.0.1:3801/");
+    const cookies = callback.headers.getSetCookie();
+    const clearedState = cookies.find((cookie) => cookie.startsWith("maf_auth_state="));
+    const sessionSetCookie = cookies.find((cookie) => cookie.startsWith("maf_session="));
+    assert.ok(clearedState);
+    assert.match(clearedState, /Max-Age=0/);
+    assert.ok(sessionSetCookie);
+    assert.match(sessionSetCookie, /Path=\//);
+    assert.match(sessionSetCookie, /Max-Age=60/);
+    assert.match(sessionSetCookie, /SameSite=Lax/);
+    assert.match(sessionSetCookie, /HttpOnly/);
+
+    const tokenRequest = provider.lastTokenRequest;
+    assert.ok(tokenRequest);
+    assert.equal(tokenRequest.get("grant_type"), "authorization_code");
+    assert.equal(tokenRequest.get("code"), authorized.code);
+    assert.equal(tokenRequest.get("client_id"), provider.clientId);
+    assert.equal(tokenRequest.get("client_secret"), provider.clientSecret);
+    assert.equal(tokenRequest.get("redirect_uri"), "http://127.0.0.1:3801/api/auth/callback");
+    const verifier = tokenRequest.get("code_verifier") ?? "";
+    assert.equal(codeChallengeFor(verifier), params.get("code_challenge"));
+
+    const cookiePair = sessionSetCookie.split(";")[0] ?? "";
+    const sessionResponse = await fetch(`${baseUrl}/auth/session`, { headers: { cookie: cookiePair } });
+    const sessionBody = (await sessionResponse.json()) as {
+      configured: boolean;
+      authenticated: boolean;
+      user: { subject: string; email: string; name: string } | null;
+      expiresAt: string | null;
+    };
+    assert.equal(sessionBody.configured, true);
+    assert.equal(sessionBody.authenticated, true);
+    assert.deepEqual(sessionBody.user, {
+      subject: "user-1",
+      email: "operator@example.test",
+      name: "Test Operator",
+    });
+    assert.ok(sessionBody.expiresAt !== null && Date.parse(sessionBody.expiresAt) > Date.now());
+
+    const logout = await fetch(`${baseUrl}/auth/logout`, { method: "POST", headers: { cookie: cookiePair } });
+    assert.equal(logout.status, 200);
+    assert.deepEqual(await logout.json(), { authenticated: false });
+    const logoutCookie = logout.headers.getSetCookie().find((cookie) => cookie.startsWith("maf_session=")) ?? "";
+    assert.match(logoutCookie, /Max-Age=0/);
+
+    const afterLogout = await fetch(`${baseUrl}/auth/session`, { headers: { cookie: cookiePair } });
+    const afterLogoutBody = (await afterLogout.json()) as { authenticated: boolean };
+    assert.equal(afterLogoutBody.authenticated, false);
+
+    const replay = await fetch(
+      `${baseUrl}/auth/callback?code=${encodeURIComponent(authorized.code)}&state=${encodeURIComponent(authorized.state)}`,
+      { headers: { cookie: login.stateCookie }, redirect: "manual" },
+    );
+    assert.equal(replay.status, 400);
+    const replayBody = (await replay.json()) as { error: string };
+    assert.equal(replayBody.error, "invalid_auth");
+  });
+});
+
+test("callback without the state cookie is rejected and sets no session", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+    const login = await startLogin(baseUrl);
+    const authorized = await authorizeAtProvider(login.authorizationUrl);
+
+    const response = await fetch(
+      `${baseUrl}/auth/callback?code=${encodeURIComponent(authorized.code)}&state=${encodeURIComponent(login.state)}`,
+      { redirect: "manual" },
+    );
+    assert.equal(response.status, 400);
+    const body = (await response.json()) as { error: string };
+    assert.equal(body.error, "invalid_auth");
+    assert.equal(
+      response.headers.getSetCookie().some((cookie) => cookie.startsWith("maf_session=")),
+      false,
+    );
+  });
+});
+
+test("callback with a different state cookie is rejected", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+    const login = await startLogin(baseUrl);
+    const authorized = await authorizeAtProvider(login.authorizationUrl);
+
+    const response = await fetch(
+      `${baseUrl}/auth/callback?code=${encodeURIComponent(authorized.code)}&state=${encodeURIComponent(login.state)}`,
+      { headers: { cookie: "maf_auth_state=other-state" }, redirect: "manual" },
+    );
+    assert.equal(response.status, 400);
+  });
+});
+
+test("callback returns invalid_auth when the provider reports an error", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+    const login = await startLogin(baseUrl);
+
+    const response = await fetch(
+      `${baseUrl}/auth/callback?error=access_denied&state=${encodeURIComponent(login.state)}`,
+      { headers: { cookie: login.stateCookie }, redirect: "manual" },
+    );
+    assert.equal(response.status, 400);
+    const body = (await response.json()) as { error: string };
+    assert.equal(body.error, "invalid_auth");
+  });
+});
+
+test("callback returns auth_failed when the ID token nonce does not match", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+    provider.nonceOverride = "wrong-nonce";
+    const login = await startLogin(baseUrl);
+    const authorized = await authorizeAtProvider(login.authorizationUrl);
+
+    const response = await fetch(
+      `${baseUrl}/auth/callback?code=${encodeURIComponent(authorized.code)}&state=${encodeURIComponent(login.state)}`,
+      { headers: { cookie: login.stateCookie }, redirect: "manual" },
+    );
+    assert.equal(response.status, 502);
+    const body = (await response.json()) as { error: string };
+    assert.equal(body.error, "auth_failed");
+    assert.equal(
+      response.headers.getSetCookie().some((cookie) => cookie.startsWith("maf_session=")),
+      false,
+    );
+  });
+});
+
+test("callback returns auth_failed when the token endpoint rejects the code", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+    provider.tokenStatus = 400;
+    const login = await startLogin(baseUrl);
+    const authorized = await authorizeAtProvider(login.authorizationUrl);
+
+    const response = await fetch(
+      `${baseUrl}/auth/callback?code=${encodeURIComponent(authorized.code)}&state=${encodeURIComponent(login.state)}`,
+      { headers: { cookie: login.stateCookie }, redirect: "manual" },
+    );
+    assert.equal(response.status, 502);
+    const body = (await response.json()) as { error: string };
+    assert.equal(body.error, "auth_failed");
+  });
+});

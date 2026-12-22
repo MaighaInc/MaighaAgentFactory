@@ -9,6 +9,9 @@ import { executeQaTestPlan, qaExecutionRun } from "./agents/qa-execute.js";
 import { createQaFailureReport, qaFailureReportRun } from "./agents/qa-report.js";
 import { qaRepairCycleRun, runControlledRepairCycles } from "./agents/qa-repair.js";
 import { runQaAgent } from "./agents/qa.js";
+import { AuthFlow } from "./auth/flow.js";
+import { isOidcConfigured, OidcError } from "./auth/oidc.js";
+import { parseCookies, stateCookieName } from "./auth/sessions.js";
 import type { FactoryConfig } from "./config.js";
 import { buildHealthResponse } from "./health.js";
 import { describeFactorySettings } from "./settings.js";
@@ -88,6 +91,23 @@ function sendJson(response: ServerResponse, statusCode: number, body: unknown): 
   response.end(JSON.stringify(body));
 }
 
+function sendJsonWithCookies(
+  response: ServerResponse,
+  statusCode: number,
+  body: unknown,
+  cookies: string[],
+): void {
+  response.writeHead(statusCode, {
+    "content-type": "application/json; charset=utf-8",
+    "set-cookie": cookies,
+  });
+  response.end(JSON.stringify(body));
+}
+
+function authErrorStatus(error: OidcError): number {
+  return error.code === "auth_not_configured" ? 503 : error.code === "invalid_auth" ? 400 : 502;
+}
+
 async function readOptionalJsonBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -141,8 +161,9 @@ export function createFactoryServer(
   logger: Logger,
   projects: ProjectStore,
 ): Server {
+  const auth = new AuthFlow(config);
   return createServer((request, response) => {
-    void handleRequest(request, response, config, logger, projects);
+    void handleRequest(request, response, config, logger, projects, auth);
   });
 }
 
@@ -152,6 +173,7 @@ async function handleRequest(
   config: FactoryConfig,
   logger: Logger,
   projects: ProjectStore,
+  auth: AuthFlow,
 ): Promise<void> {
   const method = request.method ?? "GET";
   const url = new URL(request.url ?? "/", `http://${config.apiHost}`);
@@ -164,6 +186,85 @@ async function handleRequest(
   try {
     if (method === "GET" && url.pathname === "/health") {
       sendJson(response, 200, buildHealthResponse(config.factoryName));
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/auth/session") {
+      const session = auth.sessionFromCookieHeader(request.headers.cookie);
+      sendJson(response, 200, {
+        configured: isOidcConfigured({ issuer: config.oidcIssuer, clientId: config.oidcClientId }),
+        authenticated: session !== null,
+        user: session
+          ? { subject: session.user.subject, email: session.user.email, name: session.user.name }
+          : null,
+        expiresAt: session ? new Date(session.expiresAt).toISOString() : null,
+      });
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/auth/login") {
+      const { authorizationUrl, state } = await auth.startLogin();
+      response.writeHead(302, {
+        location: authorizationUrl,
+        "set-cookie": [auth.stateCookie(state)],
+      });
+      response.end();
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/auth/callback") {
+      const state = url.searchParams.get("state") ?? "";
+      const code = url.searchParams.get("code") ?? "";
+      const providerError = url.searchParams.get("error") ?? "";
+      const stateCookie = parseCookies(request.headers.cookie)[stateCookieName] ?? "";
+
+      if (providerError !== "" && state !== "" && stateCookie === state) {
+        auth.cancelLogin(state);
+        sendJsonWithCookies(
+          response,
+          400,
+          { error: "invalid_auth", message: "The identity provider did not approve the login." },
+          [auth.clearStateCookie()],
+        );
+        return;
+      }
+
+      if (state === "" || code === "" || stateCookie === "" || stateCookie !== state) {
+        sendJsonWithCookies(
+          response,
+          400,
+          {
+            error: "invalid_auth",
+            message: "The login state is missing, unknown, or expired. Start the login again.",
+          },
+          [auth.clearStateCookie()],
+        );
+        return;
+      }
+
+      try {
+        const session = await auth.completeLogin({ code, state });
+        response.writeHead(302, {
+          location: `${config.dashboardUrl}/`,
+          "set-cookie": [auth.clearStateCookie(), auth.sessionCookie(session)],
+        });
+        response.end();
+      } catch (error: unknown) {
+        const oidcError =
+          error instanceof OidcError ? error : new OidcError("auth_failed", "The login could not be completed.");
+        sendJsonWithCookies(
+          response,
+          authErrorStatus(oidcError),
+          { error: oidcError.code, message: oidcError.message },
+          [auth.clearStateCookie()],
+        );
+      }
+      return;
+    }
+
+    if (method === "POST" && url.pathname === "/auth/logout") {
+      auth.logout(request.headers.cookie);
+      sendJsonWithCookies(response, 200, { authenticated: false }, [auth.clearSessionCookie()]);
       return;
     }
 
@@ -2360,6 +2461,11 @@ async function handleRequest(
               ? 409
               : 502;
       sendJson(response, statusCode, { error: error.code, message: error.message });
+      return;
+    }
+
+    if (error instanceof OidcError) {
+      sendJson(response, authErrorStatus(error), { error: error.code, message: error.message });
       return;
     }
 

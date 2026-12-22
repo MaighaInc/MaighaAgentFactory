@@ -189,9 +189,12 @@ The first documented platform version. It accepts a plain-English requirement an
 - Showed queued workflow queue items for a selected workflow on the Workflows page, including the queued count, first queued item, last queued item, and each queued item.
 - Showed completed workflow queue items for a selected workflow on the Workflows page, including the completed count, first completed item, last completed item, and each completed item.
 
+- Added an OIDC/BFF login flow with PKCE at `GET /auth/login`, `GET /auth/callback`, `GET /auth/session`, and `POST /auth/logout`, with a state cookie and a `maf_session` cookie.
+
 ### Current limits
 
 - LangGraph.js orchestrates workflow execution. Workflow state, approval, retries, and recovery remain owned by the factory workflow engine.
 - Workflow container verification starts the generated application with Docker Compose when `docker-compose.yml` is present. The Docker CLI start path remains available for an explicit container start.
 - A real model call needs `LLM_API_KEY`. The mock provider works without a key.
 - Agents do not deploy directly to production.
+- The OIDC login flow does not protect API routes yet. TASK 13.2 adds route authentication. Sessions are kept in API memory and end when the API restarts.
