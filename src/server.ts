@@ -72,7 +72,7 @@ import {
   parseGithubLink,
   repositoryNameForProject,
 } from "./github/validation.js";
-import type { WorkflowRecord } from "./projects/store.js";
+import type { RequestAudit, WorkflowRecord } from "./projects/store.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listAllWorkspaces, listProjectWorkspaces, listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
@@ -194,6 +194,13 @@ async function handleRequest(
     }
 
     const session = auth.sessionFromCookieHeader(request.headers.cookie);
+    const currentAudit = (): RequestAudit => ({
+      actorSubject: session?.user.subject ?? "local",
+      actorEmail: session?.user.email ?? "",
+      actorRole: session ? actorRoleFor(session.user.roles) : "local",
+      requestId,
+      sourceIp: sourceIpFor(request),
+    });
     const publicAuthPath =
       url.pathname === "/auth/login" ||
       url.pathname === "/auth/callback" ||
@@ -388,7 +395,7 @@ async function handleRequest(
       }
 
       if (method === "POST") {
-        const created = projects.createWorkflow(project.id, task.id, session?.user.subject ?? "local");
+        const created = projects.createWorkflow(project.id, task.id, session?.user.subject ?? "local", currentAudit());
         if (!created) {
           sendJson(response, 404, { error: "not_found" });
           return;
@@ -430,7 +437,7 @@ async function handleRequest(
       if (!status.timedOut) {
         return workflow;
       }
-      return projects.markWorkflowTimedOut(workflow.id) ?? workflow;
+      return projects.markWorkflowTimedOut(workflow.id, currentAudit()) ?? workflow;
     };
 
     if (method === "GET" && url.pathname === "/workflows/recovery") {
@@ -468,7 +475,7 @@ async function handleRequest(
         return;
       }
       applyWorkflowTimeout(loaded);
-      const recovered = projects.recoverWorkflow(loaded.id);
+      const recovered = projects.recoverWorkflow(loaded.id, currentAudit());
       if (!recovered) {
         sendJson(response, 404, { error: "not_found" });
         return;
@@ -546,11 +553,7 @@ async function handleRequest(
         return;
       }
       const recorded = projects.recordWorkflowApproval(current.id, decision, {
-        actorSubject: session?.user.subject ?? "local",
-        actorEmail: session?.user.email ?? "",
-        actorRole: session ? actorRoleFor(session.user.roles) : "local",
-        requestId,
-        sourceIp: sourceIpFor(request),
+        ...currentAudit(),
         reason: parsedReason.reason,
       });
       if (!recorded) {
@@ -645,7 +648,7 @@ async function handleRequest(
         return;
       }
 
-      const updated = projects.updateWorkflowState(workflow.id, target);
+      const updated = projects.updateWorkflowState(workflow.id, target, currentAudit());
       sendJson(response, 200, updated);
       return;
     }
@@ -666,7 +669,7 @@ async function handleRequest(
         });
         return;
       }
-      const recorded = projects.recordWorkflowRetry(decodeURIComponent(workflowRetryMatch[1]));
+      const recorded = projects.recordWorkflowRetry(decodeURIComponent(workflowRetryMatch[1]), currentAudit());
       if (!recorded) {
         sendJson(response, 404, { error: "not_found" });
         return;
@@ -1472,7 +1475,7 @@ async function handleRequest(
       }
       try {
         const verified = await verifyStagingDeployment(deployment.containerName, deployment.hostPort);
-        const stored = projects.saveTaskDeploymentVerification(projectId, taskId, verified);
+        const stored = projects.saveTaskDeploymentVerification(projectId, taskId, verified, currentAudit());
         sendJson(response, verified.healthy ? 200 : 502, stored);
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : "Deployment verification failed.";
@@ -1526,14 +1529,19 @@ async function handleRequest(
       }
       try {
         const deployed = await startStagingContainer(task.id, config.stagingAppPort, image);
-        const stored = projects.saveTaskStagingDeployment(projectId, taskId, {
-          workflowId: workflow.id,
-          containerName: deployed.containerName,
-          containerId: deployed.containerId,
-          image: deployed.image,
-          hostPort: deployed.hostPort,
-          running: deployed.running,
-        });
+        const stored = projects.saveTaskStagingDeployment(
+          projectId,
+          taskId,
+          {
+            workflowId: workflow.id,
+            containerName: deployed.containerName,
+            containerId: deployed.containerId,
+            image: deployed.image,
+            hostPort: deployed.hostPort,
+            running: deployed.running,
+          },
+          currentAudit(),
+        );
         writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, [
           deploymentReportArtifact({
             status: deployed.running ? "succeeded" : "failed",
@@ -1601,13 +1609,18 @@ async function handleRequest(
           config.dockerRegistryUsername,
           config.dockerRegistryPassword,
         );
-        const stored = projects.saveTaskRegistryPush(projectId, taskId, {
-          registry: pushed.registry,
-          sourceImage: pushed.sourceImage,
-          registryImage: pushed.registryImage,
-          imageId: pushed.imageId,
-          digest: pushed.digest,
-        });
+        const stored = projects.saveTaskRegistryPush(
+          projectId,
+          taskId,
+          {
+            registry: pushed.registry,
+            sourceImage: pushed.sourceImage,
+            registryImage: pushed.registryImage,
+            imageId: pushed.imageId,
+            digest: pushed.digest,
+          },
+          currentAudit(),
+        );
         sendJson(response, 200, stored);
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : "Docker registry push failed.";

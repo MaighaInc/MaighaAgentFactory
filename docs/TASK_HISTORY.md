@@ -3889,3 +3889,24 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Committed on branch `freebuff/task-13-5-approval-audit-history` and opened as a pull request to `main`. Depends on TASK 13.4 in PR #17.
+
+## TASK 13.6 — Record actor and request ID in workflow and deployment history
+
+- Date: 2026-12-22
+- Result: Passed
+- Summary: Workflow history events caused by an HTTP request (created, advanced, approval requested, retried, timed out, recovered) now record `actorSubject`, `actorEmail`, `actorRole`, `requestId`, and `sourceIp`. Deployment history events (registry pushed, staging deployed, deployment verified) now record the same five fields in new `deployment_history` columns, with migration for existing databases. Without OIDC login, `actorSubject` and `actorRole` are `local`. Automated workflow execution events have empty actor fields.
+- Evidence: `npm run typecheck` passed. `npx tsx --test src/projects/store.test.ts src/auth/auth.test.ts` passed 24 tests. The store test created, advanced, and retried a workflow, saved a staging deployment, reopened the database, and confirmed the actor fields and request IDs on the workflow history events and the deployment history event. The integration test used a local OIDC provider: an administrator created a workflow with `x-request-id: req-create`, advanced it with `req-advance`, and retried it with `req-retry`; `GET /workflows/:id/history` showed `actorSubject: user-admin`, email `operator@example.test`, role `administrator`, source IP `127.0.0.1`, and the matching request IDs on the created, advanced, and retried events. The full `npm test` passed 223 tests with 17 failures. All 17 failures need Docker and failed because the Docker Desktop daemon was not running, the same as in TASK 13.4 and TASK 13.5. The Docker-dependent deployment routes could not be tested.
+- Files changed:
+  - `src/projects/store.ts`
+  - `src/projects/store.test.ts`
+  - `src/server.ts`
+  - `src/auth/auth.test.ts`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/TROUBLESHOOTING.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Committed on branch `freebuff/task-13-6-workflow-deployment-audit` and opened as a pull request to `main`. Depends on TASK 13.5 in PR #18.

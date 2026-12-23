@@ -768,7 +768,82 @@ test("the user who submitted a workflow cannot approve it", async () => {
     assert.equal(approvedEvent.reason, "Looks good to deploy.");
     const createdEvent = historyBody.events.find((event) => event.event === "created");
     assert.ok(createdEvent);
-    assert.equal(createdEvent.actorSubject, "");
+    assert.equal(createdEvent.actorSubject, "user-admin");
     assert.equal(createdEvent.reason, "");
+  });
+});
+
+test("workflow history records the actor and request id for workflow events", async () => {
+  await withAuthServer(async ({ baseUrl, provider }) => {
+    assert.ok(provider);
+    provider.roles = ["admin"];
+    provider.subject = "user-admin";
+    const admin = await signIn(baseUrl);
+
+    const projectResponse = await fetch(`${baseUrl}/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: admin, "x-request-id": "req-project" },
+      body: JSON.stringify({ name: "Audit Factory", description: "Audit history." }),
+    });
+    assert.equal(projectResponse.status, 201);
+    const project = (await projectResponse.json()) as { id: string };
+
+    const taskResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: admin, "x-request-id": "req-task" },
+      body: JSON.stringify({ title: "Greeting", description: "Show Hello Maigha AI Factory" }),
+    });
+    assert.equal(taskResponse.status, 201);
+    const task = (await taskResponse.json()) as { id: string };
+
+    const workflowResponse = await fetch(`${baseUrl}/projects/${project.id}/tasks/${task.id}/workflow`, {
+      method: "POST",
+      headers: { cookie: admin, "x-request-id": "req-create" },
+    });
+    assert.equal(workflowResponse.status, 201);
+    const workflow = (await workflowResponse.json()) as { id: string };
+
+    const advanceResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/advance`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: admin, "x-request-id": "req-advance" },
+      body: JSON.stringify({}),
+    });
+    assert.equal(advanceResponse.status, 200);
+
+    const retryResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/retry`, {
+      method: "POST",
+      headers: { cookie: admin, "x-request-id": "req-retry" },
+    });
+    assert.equal(retryResponse.status, 200);
+
+    const historyResponse = await fetch(`${baseUrl}/workflows/${workflow.id}/history`, {
+      headers: { cookie: admin },
+    });
+    assert.equal(historyResponse.status, 200);
+    const historyBody = (await historyResponse.json()) as {
+      events: Array<{
+        event: string;
+        actorSubject: string;
+        actorEmail: string;
+        actorRole: string;
+        requestId: string;
+        sourceIp: string;
+      }>;
+    };
+    const createdEvent = historyBody.events.find((event) => event.event === "created");
+    const advancedEvent = historyBody.events.find((event) => event.event === "advanced");
+    const retriedEvent = historyBody.events.find((event) => event.event === "retried");
+    assert.ok(createdEvent);
+    assert.ok(advancedEvent);
+    assert.ok(retriedEvent);
+    assert.equal(createdEvent.actorSubject, "user-admin");
+    assert.equal(createdEvent.actorEmail, "operator@example.test");
+    assert.equal(createdEvent.actorRole, "administrator");
+    assert.equal(createdEvent.requestId, "req-create");
+    assert.equal(createdEvent.sourceIp, "127.0.0.1");
+    assert.equal(advancedEvent.actorSubject, "user-admin");
+    assert.equal(advancedEvent.requestId, "req-advance");
+    assert.equal(retriedEvent.actorSubject, "user-admin");
+    assert.equal(retriedEvent.requestId, "req-retry");
   });
 });
