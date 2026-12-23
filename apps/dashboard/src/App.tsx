@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchDashboardSession, logoutDashboard, sessionPermissions, type DashboardSession } from "./auth";
+import { AuthBar, SignInGate } from "./AuthPanel";
 import { AgentResourcesPanel } from "./AgentResourcesPanel";
 import { AgentsPanel } from "./AgentsPanel";
 import { ArtifactsPanel } from "./ArtifactsPanel";
@@ -155,6 +157,65 @@ const navigation: Array<{ id: ViewId; label: string }> = [
 
 export function App() {
   const [view, setView] = useState<ViewId>("dashboard");
+  const [session, setSession] = useState<DashboardSession | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const loaded = await fetchDashboardSession(controller.signal);
+        if (!controller.signal.aborted) {
+          setSession(loaded);
+          setSessionError(null);
+        }
+      } catch (error: unknown) {
+        if (!controller.signal.aborted) {
+          setSessionError(error instanceof Error ? error.message : "Session could not be loaded.");
+        }
+      }
+    })();
+    return () => controller.abort();
+  }, []);
+
+  async function handleSignOut(): Promise<void> {
+    await logoutDashboard();
+    setSession(await fetchDashboardSession());
+  }
+
+  if (session === null) {
+    return (
+      <div className="min-h-screen bg-stone-100 p-6 text-stone-900">
+        <p className="text-sm text-stone-600">Checking sign-in…</p>
+        {sessionError ? (
+          <p role="alert" className="mt-2 text-sm text-red-700">
+            {sessionError}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (session.configured && !session.authenticated) {
+    return (
+      <div className="min-h-screen bg-stone-100 text-stone-900">
+        <header className="border-b border-stone-300 bg-white">
+          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Maigha</p>
+              <h1 className="text-xl font-semibold">AI Agent Factory</h1>
+            </div>
+            <AuthBar session={session} onSignOut={handleSignOut} />
+          </div>
+        </header>
+        <SignInGate />
+      </div>
+    );
+  }
+
+  const permissions = sessionPermissions(session);
+  const can = (permission: (typeof permissions)[number]): boolean => permissions.includes(permission);
+  const canUseManual = can("operate") || can("approve") || can("release") || can("admin");
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-stone-100 text-stone-900">
@@ -166,14 +227,19 @@ export function App() {
             </p>
             <h1 className="text-xl font-semibold">AI Agent Factory</h1>
           </div>
-          <p className="text-sm text-stone-600">Operations dashboard</p>
+          <div className="flex flex-col gap-2 sm:items-end">
+            <p className="text-sm text-stone-600">Operations dashboard</p>
+            <AuthBar session={session} onSignOut={handleSignOut} />
+          </div>
         </div>
       </header>
 
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:gap-6 sm:px-6">
         <nav aria-label="Primary" className="w-full shrink-0 sm:w-48">
           <ul className="rounded-lg border border-stone-300 bg-white p-2">
-            {navigation.map((item) => {
+            {navigation
+              .filter((item) => item.id !== "manual" || canUseManual)
+              .map((item) => {
               const current = item.id === view;
               return (
                 <li key={item.id}>
@@ -214,7 +280,7 @@ export function App() {
               <p className="mt-2 text-sm leading-6 text-stone-600">
                 Create a software project, review the list, open project details, and review isolated project workspaces.
               </p>
-              <ProjectsPanel />
+              <ProjectsPanel canOperate={can("operate")} />
               <WorkspacesPanel />
             </>
           ) : null}
@@ -236,16 +302,16 @@ export function App() {
               </p>
               <WorkflowsPanel />
               <WorkflowConcurrencyPanel />
-              <WorkflowQueuePanel />
-              <WorkflowRecoveryPanel />
+              {can("operate") ? <WorkflowQueuePanel /> : null}
+              {can("operate") ? <WorkflowRecoveryPanel /> : null}
               <WorkflowHistoryPanel />
               <WorkflowTimeoutPanel />
               <WorkflowDependenciesPanel />
               <WorkflowApprovalPanel />
-              <WorkflowExecutionsPanel />
+              {can("operate") ? <WorkflowExecutionsPanel /> : null}
               <WorkflowRecordPanel />
-              <WorkflowRetryPanel />
-              <WorkflowAdvancePanel />
+              {can("operate") ? <WorkflowRetryPanel /> : null}
+              {can("operate") ? <WorkflowAdvancePanel /> : null}
               <WorkflowStagePanel />
               <WorkflowInterventionPanel />
               <WorkflowRetryCountPanel />
@@ -290,17 +356,17 @@ export function App() {
               <TaskRetryStatusPanel />
               <TaskTimeoutStatusPanel />
               <TaskDependencyStatusPanel />
-              <TaskAdvancePanel />
-              <TaskRetryPanel />
-              <TaskRecoveryPanel />
-              <TaskApprovePanel />
-              <TaskRejectPanel />
-              <TaskExecutePanel />
-              <TaskQueuePanel />
-              <TaskCreatePanel />
-              <TaskCreateExecutePanel />
-              <TaskQueueProcessPanel />
-              <TaskQueueProcessAllPanel />
+              {can("operate") ? <TaskAdvancePanel /> : null}
+              {can("operate") ? <TaskRetryPanel /> : null}
+              {can("operate") ? <TaskRecoveryPanel /> : null}
+              {can("approve") ? <TaskApprovePanel /> : null}
+              {can("approve") ? <TaskRejectPanel /> : null}
+              {can("operate") ? <TaskExecutePanel /> : null}
+              {can("operate") ? <TaskQueuePanel /> : null}
+              {can("operate") ? <TaskCreatePanel /> : null}
+              {can("operate") ? <TaskCreateExecutePanel /> : null}
+              {can("operate") ? <TaskQueueProcessPanel /> : null}
+              {can("operate") ? <TaskQueueProcessAllPanel /> : null}
               <TaskQueuePresencePanel />
               <TaskQueueRunningPanel />
               <TaskQueueCompletedPanel />
@@ -379,7 +445,7 @@ export function App() {
               <p className="mt-2 text-sm leading-6 text-stone-600">
                 Select a project task to review and decide deployment approval, review registry push status, review staging deployment status, review staging verification results, and review deployment history.
               </p>
-              <DeploymentsPanel />
+              <DeploymentsPanel canApprove={can("approve")} canOperate={can("operate")} />
               <RegistryPushPanel />
               <StagingDeploymentPanel />
               <StagingVerificationPanel />
@@ -411,7 +477,7 @@ export function App() {
               <p className="mt-2 text-sm leading-6 text-stone-600">
                 Run factory operations by hand, including agent steps, Docker actions, workflow controls, and custom local API requests.
               </p>
-              <ManualRequestsPanel />
+              <ManualRequestsPanel canRun={canUseManual} />
             </>
           ) : null}
           {view === "settings" ? (

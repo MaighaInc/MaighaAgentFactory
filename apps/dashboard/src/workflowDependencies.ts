@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { workflowStates, type WorkflowState } from "./workflows";
 
 export interface WorkflowDependencyStatus {
@@ -61,7 +62,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowDependencies(workflowId: string): Promise<WorkflowDependencyStatus> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/dependencies`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/dependencies`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow dependencies failed with status ${response.status}.`));
   }

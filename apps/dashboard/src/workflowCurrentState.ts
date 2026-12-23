@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseWorkflow, workflowProgress, type WorkflowRecord, type WorkflowState } from "./workflows";
 
 export interface WorkflowCurrentStateStatus {
@@ -70,7 +71,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowCurrentStateStatus(workflowId: string): Promise<WorkflowCurrentStateStatus> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, "Workflow current state could not be loaded."));
   }

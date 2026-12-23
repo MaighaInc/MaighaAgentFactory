@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 
 export interface WorkflowUpdatedStatus {
@@ -63,7 +64,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowUpdatedStatus(workflowId: string): Promise<WorkflowUpdatedStatus> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, "Workflow last updated time could not be loaded."));
   }

@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 import { parseWorkflowApprovalStatus } from "./workflowApproval";
 import { parseWorkflowDependencies } from "./workflowDependencies";
@@ -150,7 +151,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 async function readJson(path: string, fallback: string): Promise<unknown> {
-  const response = await fetch(path);
+  const response = await apiFetch(path);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, fallback));
   }

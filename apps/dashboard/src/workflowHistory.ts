@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export type WorkflowHistoryEventName =
   | "created"
   | "advanced"
@@ -128,7 +129,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowHistory(workflowId: string): Promise<WorkflowHistoryRecord> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/history`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/history`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow history failed with status ${response.status}.`));
   }

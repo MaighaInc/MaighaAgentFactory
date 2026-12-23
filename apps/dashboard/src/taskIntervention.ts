@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseTask, type TaskRecord } from "./tasks";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 import {
@@ -118,14 +119,14 @@ export async function fetchTaskInterventionView(
   if (!workflow) {
     return toTaskInterventionView(task, null);
   }
-  const timeoutResponse = await fetch(`/api/workflows/${encodeURIComponent(workflow.id)}/timeout`);
+  const timeoutResponse = await apiFetch(`/api/workflows/${encodeURIComponent(workflow.id)}/timeout`);
   if (!timeoutResponse.ok) {
     throw new Error(
       await readErrorMessage(timeoutResponse, `Task intervention status failed with status ${timeoutResponse.status}.`),
     );
   }
   parseWorkflowTimedOutStatus(await timeoutResponse.json());
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflow.id)}`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflow.id)}`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Task intervention status failed with status ${response.status}.`));
   }

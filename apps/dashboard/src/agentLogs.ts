@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface AgentLogEntry {
   id: string;
   agentId: string;
@@ -116,7 +117,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchTaskAgentLogs(projectId: string, taskId: string): Promise<AgentLogEntry[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/architect`,
   );
   if (!response.ok) {

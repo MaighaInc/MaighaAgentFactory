@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { fetchTaskWorkflow, parseWorkflow, type WorkflowRecord } from "./workflows";
 
 export interface ApprovalRecord {
@@ -73,7 +74,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowApproval(workflowId: string): Promise<ApprovalRecord> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/approval`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/approval`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Approval read failed with status ${response.status}.`));
   }
@@ -95,7 +96,7 @@ export async function decideWorkflowApproval(
   workflowId: string,
   decision: "approve" | "reject",
 ): Promise<WorkflowRecord> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/${decision}`, {
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/${decision}`, {
     method: "POST",
   });
   if (!response.ok) {
@@ -105,7 +106,7 @@ export async function decideWorkflowApproval(
 }
 
 export async function continueApprovedDeployment(workflowId: string): Promise<WorkflowRecord> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/execute`, {
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/execute`, {
     method: "POST",
   });
   if (!response.ok) {

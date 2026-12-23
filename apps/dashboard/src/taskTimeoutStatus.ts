@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseTask, type TaskRecord } from "./tasks";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 import {
@@ -136,7 +137,7 @@ export async function fetchTaskTimeoutStatusView(
   if (!workflow) {
     return toTaskTimeoutStatusView(task, null, null);
   }
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflow.id)}/timeout`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflow.id)}/timeout`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Task timeout status failed with status ${response.status}.`));
   }

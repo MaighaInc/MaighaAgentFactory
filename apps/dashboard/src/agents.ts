@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface RegisteredAgent {
   id: string;
   name: string;
@@ -92,7 +93,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchAgents(): Promise<RegisteredAgent[]> {
-  const response = await fetch("/api/agents");
+  const response = await apiFetch("/api/agents");
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Agent list failed with status ${response.status}.`));
   }
@@ -100,7 +101,7 @@ export async function fetchAgents(): Promise<RegisteredAgent[]> {
 }
 
 export async function fetchAgent(id: string): Promise<RegisteredAgent> {
-  const response = await fetch(`/api/agents/${encodeURIComponent(id)}`);
+  const response = await apiFetch(`/api/agents/${encodeURIComponent(id)}`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Agent detail failed with status ${response.status}.`));
   }
@@ -108,7 +109,7 @@ export async function fetchAgent(id: string): Promise<RegisteredAgent> {
 }
 
 export async function fetchTaskAgentRuns(projectId: string, taskId: string): Promise<AgentRunSummary[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/architect`,
   );
   if (!response.ok) {

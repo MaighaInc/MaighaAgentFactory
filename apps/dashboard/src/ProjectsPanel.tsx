@@ -14,7 +14,7 @@ import {
   type TaskStatus,
 } from "./tasks";
 
-export function ProjectsPanel() {
+export function ProjectsPanel({ canOperate = true }: { canOperate?: boolean } = {}) {
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [selected, setSelected] = useState<ProjectRecord | null>(null);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
@@ -111,11 +111,16 @@ export function ProjectsPanel() {
 
   return (
     <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <section aria-labelledby="create-project-heading">
+      {!canOperate ? (
+        <p className="text-sm text-stone-600 lg:col-span-2">
+          Your role can view projects and tasks but cannot create or change them.
+        </p>
+      ) : null}
+      <section aria-labelledby="create-project-heading" hidden={!canOperate}>
         <h3 id="create-project-heading" className="text-base font-semibold">
           Create project
         </h3>
-        <form className="mt-3 grid gap-3" onSubmit={(event) => void handleCreate(event)}>
+        <form className="mt-3 grid gap-3" onSubmit={(event) => void handleCreate(event)} hidden={!canOperate}>
           <label className="grid gap-1 text-sm">
             Name
             <input
@@ -223,7 +228,7 @@ export function ProjectsPanel() {
         </h3>
         {selected ? (
           <>
-            <form className="mt-3 grid gap-3" onSubmit={(event) => void handleCreateTask(event)}>
+            <form className="mt-3 grid gap-3" onSubmit={(event) => void handleCreateTask(event)} hidden={!canOperate}>
               <label className="grid gap-1 text-sm">
                 Task title
                 <input
@@ -270,10 +275,11 @@ export function ProjectsPanel() {
                         Update status
                         <select
                           value={task.status}
+                          disabled={!canOperate}
                           onChange={(event) =>
                             void handleStatusChange(task.id, event.target.value as TaskStatus)
                           }
-                          className="rounded-md border border-stone-300 bg-white px-3 py-2"
+                          className="rounded-md border border-stone-300 bg-white px-3 py-2 disabled:opacity-60"
                           aria-label={`Status for ${task.title}`}
                         >
                           {taskStatuses.map((status) => (

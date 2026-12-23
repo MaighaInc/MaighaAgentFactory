@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseTask, type TaskRecord } from "./tasks";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 import { elapsedSinceStageStart, formatStageElapsed } from "./workflowStage";
@@ -119,7 +120,7 @@ export async function fetchTaskStageStartWorkflow(
   projectId: string,
   taskId: string,
 ): Promise<TaskStageStartWorkflow | null> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/workflow`,
   );
   if (response.status === 404) {

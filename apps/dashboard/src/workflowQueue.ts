@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export type WorkflowQueueStatus = "queued" | "running" | "completed" | "failed";
 
 export interface WorkflowQueueRecord {
@@ -96,7 +97,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowQueue(): Promise<WorkflowQueueRecord[]> {
-  const response = await fetch("/api/workflows/queue");
+  const response = await apiFetch("/api/workflows/queue");
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow queue failed with status ${response.status}.`));
   }
@@ -104,7 +105,7 @@ export async function fetchWorkflowQueue(): Promise<WorkflowQueueRecord[]> {
 }
 
 export async function fetchWorkflowQueueItem(id: string): Promise<WorkflowQueueRecord> {
-  const response = await fetch(`/api/workflows/queue/${encodeURIComponent(id)}`);
+  const response = await apiFetch(`/api/workflows/queue/${encodeURIComponent(id)}`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow queue item failed with status ${response.status}.`));
   }
@@ -112,7 +113,7 @@ export async function fetchWorkflowQueueItem(id: string): Promise<WorkflowQueueR
 }
 
 export async function queueWorkflow(workflowId: string): Promise<WorkflowQueueRecord[]> {
-  const response = await fetch("/api/workflows/queue", {
+  const response = await apiFetch("/api/workflows/queue", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ workflowId }),
@@ -128,7 +129,7 @@ export async function queueWorkflow(workflowId: string): Promise<WorkflowQueueRe
 }
 
 export async function processWorkflowQueue(all: boolean): Promise<WorkflowQueueRecord[]> {
-  const response = await fetch("/api/workflows/queue/process", {
+  const response = await apiFetch("/api/workflows/queue/process", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ all }),

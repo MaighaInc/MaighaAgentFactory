@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface StagingVerificationRecord {
   projectId: string;
   taskId: string;
@@ -77,7 +78,7 @@ export async function fetchTaskStagingVerification(
   projectId: string,
   taskId: string,
 ): Promise<StagingVerificationRecord | null> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/deploy/staging/verify`,
   );
   if (response.status === 404) {
@@ -93,7 +94,7 @@ export async function verifyTaskStagingDeployment(
   projectId: string,
   taskId: string,
 ): Promise<StagingVerificationRecord> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/deploy/staging/verify`,
     { method: "POST" },
   );

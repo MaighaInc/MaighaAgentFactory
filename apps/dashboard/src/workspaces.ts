@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface WorkspaceSummaryRecord {
   projectId: string;
   taskId: string;
@@ -72,7 +73,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchAllWorkspaces(): Promise<WorkspaceSummaryRecord[]> {
-  const response = await fetch("/api/workspaces");
+  const response = await apiFetch("/api/workspaces");
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workspace list failed with status ${response.status}.`));
   }
@@ -80,7 +81,7 @@ export async function fetchAllWorkspaces(): Promise<WorkspaceSummaryRecord[]> {
 }
 
 export async function fetchProjectWorkspaces(projectId: string): Promise<WorkspaceSummaryRecord[]> {
-  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/workspaces`);
+  const response = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/workspaces`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Project workspace list failed with status ${response.status}.`));
   }
@@ -88,7 +89,7 @@ export async function fetchProjectWorkspaces(projectId: string): Promise<Workspa
 }
 
 export async function fetchWorkspaceFiles(projectId: string, taskId: string): Promise<string[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/workspace`,
   );
   if (response.status === 404) {

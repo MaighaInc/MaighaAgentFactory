@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export const WORKFLOW_CONCURRENCY_POLL_MS = 1000;
 
 export interface WorkflowConcurrencyRecord {
@@ -61,7 +62,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowConcurrency(): Promise<WorkflowConcurrencyRecord> {
-  const response = await fetch("/api/workflows/concurrency");
+  const response = await apiFetch("/api/workflows/concurrency");
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow concurrency failed with status ${response.status}.`));
   }

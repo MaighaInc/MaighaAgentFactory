@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface HealthResponse {
   status: "ok";
   service: string;
@@ -33,7 +34,7 @@ export function parseHealthResponse(value: unknown): HealthResponse {
 }
 
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  const response = await fetch("/api/health", signal ? { signal } : undefined);
+  const response = await apiFetch("/api/health", signal ? { signal } : undefined);
   if (!response.ok) {
     throw new Error(`Health request failed with status ${response.status}.`);
   }

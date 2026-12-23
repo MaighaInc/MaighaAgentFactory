@@ -20,7 +20,7 @@ interface ManualResult {
   response: ManualResponse;
 }
 
-export function ManualRequestsPanel() {
+export function ManualRequestsPanel({ canRun = true }: { canRun?: boolean } = {}) {
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [selectedProject, setSelectedProject] = useState<ProjectRecord | null>(null);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
@@ -367,7 +367,7 @@ export function ManualRequestsPanel() {
           <button
             type="button"
             onClick={() => void handleRunSelected()}
-            disabled={running}
+            disabled={running || !canRun}
             className="rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             {running ? "Running manual request…" : "Run manual request"}
@@ -375,7 +375,7 @@ export function ManualRequestsPanel() {
           <button
             type="button"
             onClick={() => void handleRunReads()}
-            disabled={running}
+            disabled={running || !canRun}
             className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-50"
           >
             Run all read requests
@@ -420,12 +420,16 @@ export function ManualRequestsPanel() {
         <button
           type="button"
           onClick={() => void handleCustom()}
-          disabled={running}
+          disabled={running || !canRun}
           className="mt-3 rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
         >
           Send custom request
         </button>
       </section>
+
+      {!canRun ? (
+        <p className="text-sm text-stone-600">Your role cannot send manual requests.</p>
+      ) : null}
 
       {error ? (
         <p role="alert" className="text-sm text-red-700">

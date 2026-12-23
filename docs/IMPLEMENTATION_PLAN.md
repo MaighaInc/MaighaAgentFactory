@@ -388,7 +388,7 @@ Acceptance: every route except `/health` requires a signed-in user. The API enfo
 | 13.5 | Record actor, role, request ID, source IP, and reason in approval history | Done |
 | 13.6 | Record actor and request ID in workflow and deployment history | Done |
 | 13.7 | Add CSRF protection, strict CORS, session expiry, and logout | Done |
-| 13.8 | Add sign-in, sign-out, and role-aware controls to the dashboard | Planned |
+| 13.8 | Add sign-in, sign-out, and role-aware controls to the dashboard | Done |
 | 13.9 | Update the security model and architecture documents | Planned |
 
 Planned work: OIDC/BFF sign-in as proposed in Section 8.9 of the architecture document, authentication on every API route except health, role checks in the API, separation of duties for approval, actor and request ID in audit history, CSRF and CORS controls, dashboard sign-in, and document updates.

@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { fetchWorkflowById } from "./liveWorkflowStatus";
 import type { WorkflowRecord } from "./workflows";
 
@@ -56,7 +57,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowExecutions(): Promise<WorkflowExecutionRecord[]> {
-  const response = await fetch("/api/workflows/executions");
+  const response = await apiFetch("/api/workflows/executions");
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow executions failed with status ${response.status}.`));
   }

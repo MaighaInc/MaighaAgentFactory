@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export const workflowStates = [
   "TASK_CREATED",
   "ARCHITECTURE",
@@ -78,7 +79,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchTaskWorkflow(projectId: string, taskId: string): Promise<WorkflowRecord | null> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/workflow`,
   );
   if (response.status === 404) {
@@ -91,7 +92,7 @@ export async function fetchTaskWorkflow(projectId: string, taskId: string): Prom
 }
 
 export async function createTaskWorkflow(projectId: string, taskId: string): Promise<WorkflowRecord> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/workflow`,
     { method: "POST" },
   );

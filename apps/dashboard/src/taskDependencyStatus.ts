@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { parseTask, type TaskRecord } from "./tasks";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 import {
@@ -109,7 +110,7 @@ export async function fetchTaskDependencyStatusView(
   if (!workflow) {
     return toTaskDependencyStatusView(task, null, null);
   }
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflow.id)}/dependencies`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflow.id)}/dependencies`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Task dependency status failed with status ${response.status}.`));
   }

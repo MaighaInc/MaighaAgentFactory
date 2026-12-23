@@ -3931,3 +3931,29 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Committed on branch `freebuff/task-13-7-csrf-cors-session-logout` and opened as a pull request to `main`. Depends on TASK 13.6 in PR #19.
+
+## TASK 13.8 — Add sign-in, sign-out, and role-aware controls to the dashboard
+
+- Date: 2026-12-22
+- Result: Passed
+- Summary: The dashboard now loads `GET /api/auth/session` on start. When OIDC login is configured and no session exists, it shows a sign-in gate with a link to `/api/auth/login` and hides the dashboard panels. The header shows the signed-in user, roles, allowed actions, and session end time, plus a Sign out button that calls `POST /api/auth/logout` with the CSRF token. A new `apps/dashboard/src/auth.ts` module parses the session, mirrors the server role permission matrix, keeps the CSRF token in memory, and provides `apiFetch`, which sends `credentials: "same-origin"` and adds `x-csrf-token` to state-changing requests. All 64 dashboard data modules now use `apiFetch`. Role-aware controls: Projects hides create forms and disables task status changes without `operate`; Deployments hides approve/reject without `approve` and hides Continue deployment without `operate`; Manual requests disables run buttons without a non-read permission and hides the Manual nav item for viewers; workflow action panels (advance, retry, recover, execute, queue, task create/execute/queue/process) need `operate`, and task approve/reject panels need `approve`. The API still enforces every route permission. Without OIDC login, the dashboard stays open as before.
+- Evidence: `npm run typecheck` passed. `npm run typecheck:dashboard` passed. `npx tsx --test apps/dashboard/src/auth.test.ts` passed 6 tests: session parsing and invalid input, the role permission matrix, local mode and signed-out permissions, `apiFetch` CSRF header on POST and PATCH only, keeping an explicit header, and session fetch plus logout clearing the token. `npm run test:dashboard` passed 543 tests with 0 failures. `npm run build:dashboard` passed. The full `npm test` passed 227 tests with 17 failures. All 17 failures need Docker and failed because the Docker Desktop daemon was not running, the same as in TASK 13.4 to TASK 13.7. The dashboard UI was not opened in a browser, so the sign-in gate, header, and role-aware controls were not viewed.
+- Files changed:
+  - `apps/dashboard/src/auth.ts` (new)
+  - `apps/dashboard/src/auth.test.ts` (new)
+  - `apps/dashboard/src/AuthPanel.tsx` (new)
+  - `apps/dashboard/src/App.tsx`
+  - `apps/dashboard/src/ProjectsPanel.tsx`
+  - `apps/dashboard/src/DeploymentsPanel.tsx`
+  - `apps/dashboard/src/ManualRequestsPanel.tsx`
+  - 64 dashboard data modules now import and call `apiFetch`
+  - `apps/dashboard/package.json`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/TROUBLESHOOTING.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Committed on branch `freebuff/task-13-8-dashboard-auth-controls` and opened as a pull request to `main`. Depends on TASK 13.7 in PR #20.

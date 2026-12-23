@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface WorkflowTimeoutStatus {
   workflowId: string;
   state: string;
@@ -70,7 +71,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchWorkflowTimeout(workflowId: string): Promise<WorkflowTimeoutStatus> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/timeout`);
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/timeout`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Workflow timeout failed with status ${response.status}.`));
   }

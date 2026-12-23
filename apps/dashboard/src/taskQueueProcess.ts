@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { fetchWorkflowQueue, parseWorkflowQueueItem, type WorkflowQueueRecord } from "./workflowQueue";
 
 export interface TaskQueueProcessView {
@@ -97,7 +98,7 @@ export async function fetchTaskQueueProcessView(): Promise<TaskQueueProcessView>
 }
 
 export async function processNextQueuedWorkflow(): Promise<WorkflowQueueRecord | null> {
-  const response = await fetch("/api/workflows/queue/process", {
+  const response = await apiFetch("/api/workflows/queue/process", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ all: false }),

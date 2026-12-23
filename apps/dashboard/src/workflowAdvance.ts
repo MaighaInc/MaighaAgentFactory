@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 import { fetchWorkflowDependencies, type WorkflowDependencyStatus } from "./workflowDependencies";
 import { parseWorkflow, type WorkflowRecord } from "./workflows";
 
@@ -59,7 +60,7 @@ export async function fetchWorkflowAdvanceStatus(workflow: WorkflowRecord): Prom
 }
 
 export async function advanceWorkflow(workflowId: string): Promise<WorkflowRecord> {
-  const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/advance`, {
+  const response = await apiFetch(`/api/workflows/${encodeURIComponent(workflowId)}/advance`, {
     method: "POST",
   });
   if (!response.ok) {

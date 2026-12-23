@@ -1,3 +1,4 @@
+import { apiFetch } from "./auth";
 export interface DeploymentHistoryEvent {
   id: string;
   projectId: string;
@@ -67,7 +68,7 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 }
 
 export async function fetchTaskDeploymentHistory(projectId: string, taskId: string): Promise<DeploymentHistoryEvent[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/deploy/history`,
   );
   if (!response.ok) {
@@ -77,7 +78,7 @@ export async function fetchTaskDeploymentHistory(projectId: string, taskId: stri
 }
 
 export async function fetchProjectDeploymentHistory(projectId: string): Promise<DeploymentHistoryEvent[]> {
-  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/deploy/history`);
+  const response = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/deploy/history`);
   if (!response.ok) {
     throw new Error(await readErrorMessage(response, `Project deployment history failed with status ${response.status}.`));
   }
