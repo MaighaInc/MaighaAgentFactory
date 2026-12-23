@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseCookies, serializeCookie, SessionStore } from "./sessions.js";
+import { csrfTokenValid, parseCookies, serializeCookie, SessionStore } from "./sessions.js";
 
 test("serializeCookie writes the session cookie attributes", () => {
   const cookie = serializeCookie("maf_session", "abc123", { maxAgeSeconds: 28800 });
@@ -32,6 +32,25 @@ test("SessionStore creates, reads, and destroys sessions", () => {
   store.destroy(session.id);
   assert.equal(store.get(session.id), null);
   assert.equal(store.count, 0);
+});
+
+test("csrfTokenValid compares the expected and provided CSRF tokens", () => {
+  assert.equal(csrfTokenValid("token-abc", "token-abc"), true);
+  assert.equal(csrfTokenValid("token-abc", ["token-abc"]), true);
+  assert.equal(csrfTokenValid("token-abc", "token-abd"), false);
+  assert.equal(csrfTokenValid("token-abc", "token"), false);
+  assert.equal(csrfTokenValid("token-abc", ""), false);
+  assert.equal(csrfTokenValid("token-abc", undefined), false);
+  assert.equal(csrfTokenValid("", ""), false);
+});
+
+test("SessionStore creates a unique CSRF token for each session", () => {
+  const store = new SessionStore(60_000);
+  const first = store.create({ subject: "user-1", email: "", name: "", roles: [] });
+  const second = store.create({ subject: "user-1", email: "", name: "", roles: [] });
+  assert.match(first.csrfToken, /^[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(first.csrfToken, second.csrfToken);
+  assert.notEqual(first.csrfToken, first.id);
 });
 
 test("SessionStore expires sessions after the time to live", () => {

@@ -3910,3 +3910,24 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Committed on branch `freebuff/task-13-6-workflow-deployment-audit` and opened as a pull request to `main`. Depends on TASK 13.5 in PR #18.
+
+## TASK 13.7 — Add CSRF protection, strict CORS, session expiry, and logout
+
+- Date: 2026-12-22
+- Result: Passed
+- Summary: Each session now has a `csrfToken` (returned by `GET /auth/session`, which also sends `Cache-Control: no-store`). While signed in, every state-changing request must send the token in `x-csrf-token`, or the API returns 403 `csrf_token_invalid`. This includes `POST /auth/logout`. CORS headers go only to the origin of `DASHBOARD_URL` (`Access-Control-Allow-Origin`, `Access-Control-Allow-Credentials`, `Vary: Origin`). State-changing requests and preflight `OPTIONS` requests from other origins return 403 `origin_not_allowed`; `GET` requests from other origins get no CORS headers. An expired session returns 401 `authentication_required` and clears the session cookie. `POST /auth/logout` removes the server-side session, clears the cookie, and the old cookie then gets 401. `createFactoryServer` and `startFactoryServer` accept an optional clock for tests.
+- Evidence: `npm run typecheck` passed. `npx tsx --test src/auth/sessions.test.ts src/auth/auth.test.ts` passed 21 tests. Unit tests check `csrfTokenValid`, the unique CSRF token on each session, and session expiry. Integration tests with the local OIDC provider check: an expired session gets 401 with a cleared cookie and `/auth/session` shows signed out; a state-changing request with no token or a wrong token gets 403 `csrf_token_invalid`; a request from `http://evil.example` gets 403 `origin_not_allowed` and no CORS header; a request from the dashboard origin with the token succeeds and gets the CORS headers; allowed and rejected preflight `OPTIONS` requests; logout without the token gets 403 and keeps the session, and logout with the token ends it. The full `npm test` passed 227 tests with 17 failures. All 17 failures need Docker and failed because the Docker Desktop daemon was not running, the same as in TASK 13.4 to TASK 13.6.
+- Files changed:
+  - `src/auth/sessions.ts`
+  - `src/auth/sessions.test.ts`
+  - `src/auth/auth.test.ts`
+  - `src/server.ts`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/TROUBLESHOOTING.md`
+  - `docs/CHANGELOG.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Committed on branch `freebuff/task-13-7-csrf-cors-session-logout` and opened as a pull request to `main`. Depends on TASK 13.6 in PR #19.

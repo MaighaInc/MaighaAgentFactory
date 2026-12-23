@@ -195,6 +195,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Added separation of duties for approval. A workflow records the signed-in user who created it, and that user cannot approve the workflow when `APPROVAL_SEPARATION_OF_DUTIES` is `true` (the default). The API returns 403 `separation_of_duties`.
 - Added approval history audit fields. Approval and rejection history events record the actor subject, actor email, actor role, request ID, source IP, and an optional reason. Every response includes an `x-request-id` header. An invalid reason returns 400 `invalid_approval_reason`.
 - Added actor and request ID audit fields to workflow history events and deployment history events. Without login, the actor is `local`.
+- Added CSRF protection, strict CORS, session expiry handling, and protected logout. Each session has a `csrfToken` returned by `GET /auth/session`; state-changing requests while signed in must send it in `x-csrf-token` or get 403 `csrf_token_invalid`. CORS headers go only to the origin of `DASHBOARD_URL`, and state-changing requests from other origins get 403 `origin_not_allowed`. Expired sessions get 401 `authentication_required` and the session cookie is cleared.
 
 ### Current limits
 
@@ -202,4 +203,4 @@ The first documented platform version. It accepts a plain-English requirement an
 - Workflow container verification starts the generated application with Docker Compose when `docker-compose.yml` is present. The Docker CLI start path remains available for an explicit container start.
 - A real model call needs `LLM_API_KEY`. The mock provider works without a key.
 - Agents do not deploy directly to production.
-- CSRF and CORS controls, and dashboard sign-in controls follow in later Milestone 13 tasks. When OIDC login is not configured, API routes stay open on loopback. Sessions are kept in API memory and end when the API restarts.
+- Dashboard sign-in and role controls follow in the next Milestone 13 task. When OIDC login is not configured, API routes stay open on loopback. Sessions are kept in API memory and end when the API restarts.
