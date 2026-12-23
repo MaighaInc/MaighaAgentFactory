@@ -5,12 +5,12 @@
 | Document control | |
 |---|---|
 | Document ID | MAF-ADD-001 |
-| Version | 1.0 |
+| Version | 1.1 |
 | Status | Issued architecture baseline |
 | Date | 22 December 2026 |
 | Owner | Engineering — Maigha AI Agent Factory |
 | Classification | Internal |
-| Code baseline | Commit `6c75644` (`main`) plus the documentation branch |
+| Code baseline | Milestone 13 code baseline (`main`) |
 | Scope of baseline | Backend API, workflow engine, agents, persistence, dashboard, GitHub, Docker and staging |
 | Review cycle | At each major milestone or architecture change |
 | Document location | `docs/architecture/MAF_Architecture_Design.pdf` |
@@ -20,6 +20,7 @@
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 22 Dec 2026 | Engineering | First issue. Documents the implemented modular monolith, its interfaces, data model, workflow controls and security posture. |
+| 1.1 | 22 Dec 2026 | Engineering | Updated for Milestone 13: OIDC/BFF sign-in, role checks, separation of duties, audit actor fields, CSRF/CORS controls and dashboard sign-in are implemented. |
 
 ## Related documents
 
@@ -37,8 +38,8 @@
 
 This document has two types of content:
 
-- **Current baseline** — behaviour that is implemented in the source tree and verified against the code at commit `6c75644`. Tables, diagrams and interface descriptions describe this baseline.
-- **Proposed** — target-state items that are not in the code. Proposed items are labelled clearly and appear mainly in Section 8.9 and Section 10.3.
+- **Current baseline** — behaviour that is implemented in the source tree and verified against the code at the Milestone 13 baseline. Tables, diagrams and interface descriptions describe this baseline.
+- **Proposed** — target-state items that are not in the code. Proposed items are labelled clearly and appear mainly in the Section 10.3 roadmap.
 
 The key words **must**, **should** and **may** describe requirements in this document. They do not change the current code. Section 10.4 maps each requirement area to its implementation.
 
@@ -73,7 +74,7 @@ This Architecture Design Document (ADD) explains how Maigha AI Agent Factory (MA
 **Out of scope**
 
 - Production deployment and production credentials. The factory deploys only to local staging.
-- Host-level user authentication. It is not implemented. A target design is proposed in Section 8.9.
+- Host identity lifecycle management (user provisioning, MFA policy, SCIM). The factory relies on an external OIDC provider for sign-in. Without OIDC configuration it stays open on loopback.
 - Kubernetes, microservices, Redis and Kafka. These are outside the current architecture.
 - The internal design of generated applications. The factory treats them as untrusted output.
 - Cursor or other development tools. They are not part of the runtime.
@@ -159,7 +160,7 @@ The design serves three needs:
 | N4 | Recoverability | A timed-out or intervention-blocked workflow can be restored; an unfinished workflow can resume from stored state. | `workflow/recovery.ts`, store `recoverWorkflow` |
 | N5 | Operability | One health endpoint, structured JSON logs and a secret-free settings endpoint. | `/health`, `/settings`, `logger.ts` |
 | N6 | Performance | Local interactive use; workflow concurrency defaults to 2 and may be set from 1 to 32. | `MAX_CONCURRENT_WORKFLOWS`, `workflow/parallel.ts` |
-| N7 | Auditability | Workflow and deployment events are recorded in order; agent runs retain full results. | `workflow_history`, `deployment_history`, `agent_runs.result_json` |
+| N7 | Auditability | Workflow and deployment events are recorded in order with actor, role, request ID and source IP for request-caused events; agent runs retain full results. | `workflow_history`, `deployment_history`, `src/audit.ts`, `agent_runs.result_json` |
 | N8 | Cost control | Each model completion records token counts and estimated cost, attributable to project, task and agent. | `llm/usage.ts`, `llm_usage_events` |
 | N9 | Portability | The backend runs on Node.js 22+ and uses Docker CLI. It does not require a cloud service to start; the mock provider works offline. | `package.json`, `config.ts` |
 | N10 | Maintainability | Strict TypeScript, ESM modules, co-located tests per module and no runtime web framework. | `tsconfig.json`, `src/**/*.test.ts` |
@@ -171,7 +172,7 @@ The design serves three needs:
 | Local-first Windows 11 host with Docker Desktop and WSL2 | Ports bind to `127.0.0.1`; Docker CLI is invoked with `windowsHide`; no Linux-only service manager is required. |
 | SQLite through `node:sqlite` `DatabaseSync` | One process owns the database. Access is synchronous. Node.js marks the module as experimental. |
 | One Node.js process | Agents and orchestrators share memory and event loop. Concurrency limits are in-process; the durable queue is in SQLite. |
-| No host identity provider in the baseline | The API and dashboard have no sign-in. Security depends on loopback binding and host access control. |
+| OIDC login is optional | When `OIDC_ISSUER` and `OIDC_CLIENT_ID` are set, sign-in, role checks and audit actor fields protect the API and dashboard. Without them the API stays open on loopback as a local baseline. |
 | LangGraph.js for execution | The graph routes by stored workflow state. The state machine is still owned by MAF modules and SQLite. |
 | Docker only, no cluster | Deployment is a local container. Production orchestration is explicitly excluded. |
 | No Redis, Kafka or message broker | Queueing uses the `workflow_queue` table and a single in-process processor flag. |
@@ -189,7 +190,7 @@ The design serves three needs:
 | D7 | Controlled backend Docker commands | Let agents emit arbitrary shell commands | Fixed argument lists, resource limits and loopback publishing. Less flexible than script execution. |
 | D8 | Support both direct and queued execution | Queue-only scheduling | Operators can act immediately or defer work. Admission control must be shared by both paths. |
 | D9 | React + Vite + Tailwind dashboard with `/api` proxy | Server-rendered pages | Clear frontend/backend split and simple local development. The proxy rewrites `/api` to the root paths of the API. |
-| D10 | No host authentication in the baseline | Built-in user database; SSO | Keeps the local tool small. The missing access control is a known risk; Section 8.9 proposes the target design. |
+| D10 | Optional OIDC/BFF sign-in with RBAC | Built-in user database; always-on login | External identity provider keeps credentials out of the factory. Loopback stays open when OIDC is not configured. |
 
 # 3. High-level architecture
 
@@ -304,7 +305,8 @@ All generated application containers publish to loopback. The Docker start comma
 | Area | Location | Key modules and responsibility |
 |---|---|---|
 | Entry and configuration | `src/index.ts`, `src/config.ts`, `src/logger.ts`, `src/settings.ts`, `src/health.ts` | Load and validate environment, open the store, create the logger, start the HTTP server; expose secret-free health and settings. |
-| HTTP API | `src/server.ts` | Route matching, body reading with 32 KiB limit, validation, orchestration of module calls, status codes and error mapping. |
+| HTTP API | `src/server.ts` | Request ID, origin check, session and CSRF checks, role permission check, route matching, body reading with 32 KiB limit, validation, orchestration of module calls, status codes and error mapping. |
+| Authentication and audit | `src/auth/flow.ts`, `oidc.ts`, `roles.ts`, `sessions.ts`, `src/audit.ts` | OIDC authorization-code flow with PKCE, session store with expiry and CSRF token, role permission matrix, request ID, actor and source IP helpers. |
 | Persistence | `src/projects/store.ts` | Opens SQLite, creates and upgrades tables, maps rows to records, implements all `ProjectStore` methods. |
 | Projects and tasks | `src/projects/validation.ts`, `task-validation.ts`, `requirement-validation.ts` | Validate project, task and requirement input; derive a task title from a requirement. |
 | Workspaces | `src/projects/workspace.ts`, `workspace-git.ts` | Safe workspace paths, file listing and writing, Git initialization, commits, branch publication and pull request branch preparation. |
@@ -313,25 +315,28 @@ All generated application containers publish to loopback. The Docker start comma
 | LLM access | `src/llm/types.ts`, `create-provider.ts`, `mock-provider.ts`, `openai-compatible-provider.ts`, `usage.ts`, `validation.ts` | Provider interface, provider selection, mock and remote completion calls, usage capture and cost calculation, completion request validation. |
 | Docker and delivery | `src/projects/docker-build.ts`, `docker-start.ts`, `docker-compose-start.ts`, `docker-health.ts`, `docker-logs.ts`, `docker-registry.ts`, `docker-staging.ts`, `docker-verify.ts`, `generated-port.ts`, `run-workspace.ts`, `devops-documents.ts` | Fixed Docker commands, port allocation, health probing, log capture, registry push, staging start and verification, deployment reports. |
 | GitHub | `src/github/client.ts`, `validation.ts` | GitHub status, repository lookup/list/create/link, branch publish and pull request creation; input validation. |
-| Dashboard | `apps/dashboard/src/` | React views and one small API client/helper per panel; Vite proxy configuration. |
+| Dashboard | `apps/dashboard/src/` | React views and one small API client/helper per panel; session loader, sign-in gate, sign-out bar, `apiFetch` with CSRF header and role-aware controls; Vite proxy configuration. |
 
 Co-located `*.test.ts` files cover the modules with `node:test`. The API test uses a temporary SQLite file and temporary workspace root.
 
 ## 4.2 HTTP request pipeline
 
-![Figure 11. The seven steps that handle every API request.](assets/diagrams/11-http-request-pipeline.svg)
+![Figure 11. The steps that handle every API request.](assets/diagrams/11-http-request-pipeline.svg)
 
 Every request goes through the same sequence in `handleRequest`:
 
-1. **Log** — write a structured `request received` event with method and path.
-2. **Parse URL** — build a `URL` from `request.url` and the configured host.
-3. **Match route** — an ordered chain of method checks and regular expressions. Unknown routes return `404 {"error":"not_found"}`.
-4. **Read body** — `readJsonBody` requires a body and parses JSON. `readOptionalJsonBody` allows an empty body. Both enforce a 32,768-byte limit. Oversized bodies are rejected.
-5. **Validate** — domain validators throw typed errors; the handler checks referenced project, task and agent records and their ownership.
-6. **Call owning module** — store, workflow, agent, Docker or GitHub function.
-7. **Send JSON** — success returns `200`, `201` or a result-specific status; expected conflicts return `400`, `404`, `409` or `502`. Unhandled errors return `500 {"error":"internal_error"}`.
+1. **Request ID and origin check** — set the `x-request-id` response header. Add CORS headers only for the origin of `DASHBOARD_URL`. Answer preflight `OPTIONS` requests. Reject state-changing requests from other origins with 403 `origin_not_allowed`.
+2. **Log** — write a structured `request received` event with method and path.
+3. **Health** — `GET /health` is public and returns liveness.
+4. **Parse URL** — build a `URL` from `request.url` and the configured host.
+5. **Authenticate and authorize** — resolve the `maf_session` cookie. When OIDC is configured, reject a missing or expired session with 401 `authentication_required`, require `x-csrf-token` on state-changing requests with a session (403 `csrf_token_invalid`), and check the route permission (403 `role_required`).
+6. **Match route** — an ordered chain of method checks and regular expressions. Unknown routes return `404 {"error":"not_found"}`.
+7. **Read body** — `readJsonBody` requires a body and parses JSON. `readOptionalJsonBody` allows an empty body. Both enforce a 32,768-byte limit. Oversized bodies are rejected.
+8. **Validate** — domain validators throw typed errors; the handler checks referenced project, task and agent records and their ownership.
+9. **Call owning module** — store, workflow, agent, Docker or GitHub function.
+10. **Send JSON** — success returns `200`, `201` or a result-specific status; expected conflicts return `400`, `404`, `409` or `502`. Unhandled errors return `500 {"error":"internal_error"}`.
 
-There is no middleware framework, session layer, rate limiter or request queue. Long-running operations (workflow execution, Docker build, LLM calls) run inside the request and can hold it open for the duration of the call or until the approval gate is reached. The API uses one request handler per request on the Node.js event loop; blocking happens only in synchronous SQLite and short Git calls.
+There is no middleware framework, rate limiter or request queue. Session, role and CSRF checks run inside `handleRequest`, before routing. Long-running operations (workflow execution, Docker build, LLM calls) run inside the request and can hold it open for the duration of the call or until the approval gate is reached. The API uses one request handler per request on the Node.js event loop; blocking happens only in synchronous SQLite and short Git calls.
 
 ## 4.3 Agent subsystem
 
@@ -599,9 +604,10 @@ The dashboard is chatty by design: many small panels each read one endpoint. It 
 
 | Interface | Parties | Protocol and encoding | Authentication | Notes |
 |---|---|---|---|---|
-| Operator UI | Browser ↔ Dashboard | HTTP/1.1, HTML/CSS/JS | None | Loopback only. |
-| Dashboard API proxy | Dashboard ↔ API | HTTP/1.1 JSON over the Vite `/api` proxy | None | Prefix `/api` is stripped. |
-| Management API | API clients ↔ API | HTTP/1.1 REST with JSON request and response bodies | None on loopback | Body limit 32 KiB; no version segment in paths. |
+| Operator UI | Browser ↔ Dashboard | HTTP/1.1, HTML/CSS/JS | Sign-in gate and session cookie when OIDC is configured | Loopback only unless a reverse proxy is added. |
+| Dashboard API proxy | Dashboard ↔ API | HTTP/1.1 JSON over the Vite `/api` proxy | `maf_session` cookie, same-origin; `x-csrf-token` on writes | Prefix `/api` is stripped. |
+| Management API | API clients ↔ API | HTTP/1.1 REST with JSON request and response bodies | Session cookie, role check and CSRF token when OIDC is configured; open on loopback otherwise | Body limit 32 KiB; no version segment in paths. |
+| OIDC login | Browser ↔ API ↔ OIDC provider | Authorization code flow with PKCE S256 | State cookie, nonce and provider ID token | Enabled when `OIDC_ISSUER` and `OIDC_CLIENT_ID` are set. |
 | Agent runtime ↔ LLM | API process ↔ provider | HTTPS JSON chat completions | `Authorization: Bearer <LLM_API_KEY>` | Only for `openai-compatible`; 30 s default timeout. |
 | GitHub REST | API process ↔ GitHub | HTTPS JSON | `Authorization: Bearer <GITHUB_TOKEN or GH_TOKEN>` | 15 s timeout. |
 | Git remote | Local Git ↔ GitHub | HTTPS with Git smart HTTP | Basic auth header built from token; helper disabled | Token redacted from errors and stored URL. |
@@ -628,11 +634,12 @@ The dashboard is chatty by design: many small panels each read one endpoint. It 
 
 ## 5.3 REST API surface
 
-The table groups all routes implemented in `src/server.ts`. `:projectId`, `:taskId`, `:workflowId`, `:itemId`, `:runId` and `:agentId` are path parameters. For routes that allow `GET` and `POST` on the same path, `GET` reads the stored record or run list and `POST` performs the action.
+The table groups all routes implemented in `src/server.ts`. When OIDC login is configured, every route except `GET /health` and `/auth/login`, `/auth/callback`, `/auth/session` and `/auth/logout` first requires a valid session and then checks the role permission for the route. `:projectId`, `:taskId`, `:workflowId`, `:itemId`, `:runId` and `:agentId` are path parameters. For routes that allow `GET` and `POST` on the same path, `GET` reads the stored record or run list and `POST` performs the action.
 
 | Area | Methods and paths | Purpose |
 |---|---|---|
 | Service | `GET /health`; `GET /settings` | Liveness; secret-free runtime configuration and limits. |
+| Authentication | `GET /auth/login`; `GET /auth/callback`; `GET /auth/session`; `POST /auth/logout` | Start OIDC login with PKCE; finish login and set the session cookie; report the session and CSRF token; end the session and clear the cookie. |
 | Agents | `GET /agents`; `GET /agents/:agentId`; `GET /agents/performance`; `GET /agents/:agentId/performance`; `GET /agents/resources`; `GET /agents/:agentId/resources`; `GET /agents/:agentId/usage` | Registry, performance, active resource allocations and usage totals. |
 | Usage | `GET /usage`; `GET /usage/events`; `GET /projects/:projectId/usage`; `GET /projects/:projectId/tasks/:taskId/usage` | Token and cost summaries and raw events, globally and by project/task. |
 | Projects | `GET /projects`; `POST /projects`; `GET /projects/:projectId` | List, create and read projects. |
@@ -852,6 +859,15 @@ All runtime configuration is read from environment variables by `loadConfig`. In
 | `DOCKER_REGISTRY` | empty | Host/port/path pattern | Registry push target. |
 | `DOCKER_REGISTRY_USERNAME` | empty | String | Registry login. |
 | `DOCKER_REGISTRY_PASSWORD` | empty | String; secret | Registry login. |
+| `OIDC_ISSUER` | empty | HTTP or HTTPS URL | OIDC provider issuer. Set with `OIDC_CLIENT_ID` to enable sign-in. |
+| `OIDC_CLIENT_ID` | empty | String | OIDC client identifier. |
+| `OIDC_CLIENT_SECRET` | empty | String; secret | OIDC client secret for confidential clients. |
+| `OIDC_REDIRECT_URI` | `http://127.0.0.1:3801/api/auth/callback` | HTTP or HTTPS URL | Callback URL registered at the provider. |
+| `OIDC_SCOPES` | `openid profile email` | Space-separated scopes; must include `openid` | Scopes sent to the provider. |
+| `OIDC_ROLES_CLAIM` | `roles` | Claim name | ID token claim that holds the factory roles. |
+| `OIDC_SESSION_TTL_MS` | `28800000` | Integer 60000–604800000 | Session lifetime and cookie Max-Age. |
+| `DASHBOARD_URL` | `http://127.0.0.1:3801` | HTTP or HTTPS URL | Login redirect target and the only allowed CORS origin. |
+| `APPROVAL_SEPARATION_OF_DUTIES` | `true` | Boolean | Blocks the submitter from approving their own workflow when OIDC is configured. |
 
 # 6. Data architecture
 
@@ -886,7 +902,7 @@ Key cardinalities:
 | `tasks` | `id TEXT` | `id TEXT PK`; `project_id TEXT NOT NULL`; `title TEXT NOT NULL`; `description TEXT NOT NULL`; `status TEXT NOT NULL`; `created_at TEXT NOT NULL`; `updated_at TEXT NOT NULL` | Development tasks. Status is one of `pending`, `in_progress`, `blocked`, `done`. |
 | `agent_runs` | `id TEXT` | `id TEXT PK`; `project_id TEXT NOT NULL`; `task_id TEXT NOT NULL`; `agent_id TEXT NOT NULL`; `status TEXT NOT NULL`; `result_json TEXT NOT NULL`; `created_at TEXT NOT NULL` | Every stored agent or supporting-step run. `status` is `succeeded` or `failed`; `result_json` is the full `AgentRunResult`. |
 | `workflows` | `id TEXT` | `id TEXT PK`; `project_id TEXT NOT NULL`; `task_id TEXT NOT NULL UNIQUE`; `state TEXT NOT NULL`; `retry_count INTEGER NOT NULL DEFAULT 0`; `human_intervention_required INTEGER NOT NULL DEFAULT 0`; `stage_started_at TEXT NOT NULL DEFAULT ''`; `timed_out INTEGER NOT NULL DEFAULT 0`; `approval_status TEXT NOT NULL DEFAULT 'none'`; `created_at TEXT NOT NULL`; `updated_at TEXT NOT NULL` | One durable workflow per task. Holds current stage, retry count, timeout, intervention and approval state. |
-| `workflow_history` | `id TEXT` | `id TEXT PK`; `workflow_id TEXT NOT NULL`; `event TEXT NOT NULL`; `from_state TEXT NOT NULL`; `to_state TEXT NOT NULL`; `detail TEXT NOT NULL`; `created_at TEXT NOT NULL` | Ordered workflow audit events: `created`, `advanced`, `approval_requested`, `approved`, `rejected`, `retried`, `retry_limit_reached`, `timed_out`, `recovered`. |
+| `workflow_history` | `id TEXT` | `id TEXT PK`; `workflow_id TEXT NOT NULL`; `event TEXT NOT NULL`; `from_state TEXT NOT NULL`; `to_state TEXT NOT NULL`; `detail TEXT NOT NULL`; `actor_subject`, `actor_email`, `actor_role`, `request_id`, `source_ip`, `reason TEXT NOT NULL DEFAULT ''`; `created_at TEXT NOT NULL` | Ordered workflow audit events: `created`, `advanced`, `approval_requested`, `approved`, `rejected`, `retried`, `retry_limit_reached`, `timed_out`, `recovered`. Approval and rejection events record the actor, role, request ID, source IP and optional reason. Other request-caused events record the actor, role, request ID and source IP. |
 | `workflow_queue` | `id TEXT` | `id TEXT PK`; `workflow_id TEXT NOT NULL`; `project_id TEXT NOT NULL`; `task_id TEXT NOT NULL`; `status TEXT NOT NULL`; `result_status TEXT`; `error TEXT`; `created_at TEXT NOT NULL`; `updated_at TEXT NOT NULL`; `started_at TEXT`; `finished_at TEXT` | Durable submission queue. `status` is `queued`, `running`, `completed` or `failed`. Running rows return to `queued` on store open. |
 | `llm_usage_events` | `id TEXT` | `id TEXT PK`; `project_id TEXT`; `task_id TEXT`; `agent_id TEXT`; `provider TEXT NOT NULL`; `model TEXT NOT NULL`; `input_tokens INTEGER NOT NULL`; `output_tokens INTEGER NOT NULL`; `total_tokens INTEGER NOT NULL`; `estimated INTEGER NOT NULL`; `estimated_cost_usd REAL NOT NULL`; `created_at TEXT NOT NULL` | One row per model completion. Attribution columns are nullable for direct completions. |
 | `agent_resource_allocations` | `id TEXT` | `id TEXT PK`; `agent_id TEXT NOT NULL`; `project_id TEXT NOT NULL`; `task_id TEXT NOT NULL`; `started_at TEXT NOT NULL`; `released_at TEXT` | Active and completed agent allocations. Null `released_at` means busy; rows are closed on store open. |
@@ -896,7 +912,7 @@ Key cardinalities:
 | `task_registry_pushes` | `task_id TEXT` | `task_id TEXT PK`; `project_id TEXT NOT NULL`; `registry TEXT NOT NULL`; `source_image TEXT NOT NULL`; `registry_image TEXT NOT NULL`; `image_id TEXT NOT NULL`; `digest TEXT NOT NULL`; `created_at TEXT NOT NULL`; `updated_at TEXT NOT NULL` | Latest successful registry push metadata for a task. |
 | `task_staging_deployments` | `task_id TEXT` | `task_id TEXT PK`; `project_id TEXT NOT NULL`; `workflow_id TEXT NOT NULL`; `container_name TEXT NOT NULL`; `container_id TEXT NOT NULL`; `image TEXT NOT NULL`; `host_port INTEGER NOT NULL`; `running INTEGER NOT NULL`; `created_at TEXT NOT NULL`; `updated_at TEXT NOT NULL` | Latest staging deployment per task. |
 | `task_deployment_verifications` | `task_id TEXT` | `task_id TEXT PK`; `project_id TEXT NOT NULL`; `container_name TEXT NOT NULL`; `host_port INTEGER NOT NULL`; `running INTEGER NOT NULL`; `status_code INTEGER NOT NULL`; `body TEXT NOT NULL`; `greeting_found INTEGER NOT NULL`; `healthy INTEGER NOT NULL`; `created_at TEXT NOT NULL`; `updated_at TEXT NOT NULL` | Latest staging health verification, including response body. |
-| `deployment_history` | `id TEXT` | `id TEXT PK`; `project_id TEXT NOT NULL`; `task_id TEXT NOT NULL`; `event TEXT NOT NULL`; `status TEXT NOT NULL`; `detail TEXT NOT NULL`; `created_at TEXT NOT NULL` | Append-only delivery events: `registry_pushed`, `staging_deployed`, `deployment_verified`; status `succeeded` or `failed`. |
+| `deployment_history` | `id TEXT` | `id TEXT PK`; `project_id TEXT NOT NULL`; `task_id TEXT NOT NULL`; `event TEXT NOT NULL`; `status TEXT NOT NULL`; `detail TEXT NOT NULL`; `actor_subject`, `actor_email`, `actor_role`, `request_id`, `source_ip TEXT NOT NULL DEFAULT ''`; `created_at TEXT NOT NULL` | Append-only delivery events: `registry_pushed`, `staging_deployed`, `deployment_verified`; status `succeeded` or `failed`. Each event records the actor, role, request ID and source IP of the request. |
 
 ## 6.4 Delivery data model
 
@@ -1014,9 +1030,11 @@ Many operations are available both as standalone endpoints and as workflow stage
 
 ## 8.1 Security posture
 
-The current release is a **local operator tool**. Its main controls are loopback network binding, backend-only privileged operations, path containment, container limits, secret redaction and a human approval gate. It does not have host user authentication or per-endpoint authorization. Any local user or process that can reach the loopback ports can call any API route, including approve, reject, recover and staging deploy.
+The current release is a **local operator tool with optional OIDC sign-in**. Its controls are loopback network binding, optional OIDC/BFF sign-in with PKCE, server-side sessions with expiry, role checks in the API, separation of duties for approval, CSRF tokens, strict CORS, backend-only privileged operations, path containment, container limits, secret redaction, audit actor fields and a human approval gate.
 
-This posture is appropriate only for a trusted workstation or an isolated internal host. It is not suitable for exposure to a shared network or the public internet. Section 8.9 defines the target design for that case.
+When `OIDC_ISSUER` and `OIDC_CLIENT_ID` are set, every API route except `GET /health` and the `/auth/...` routes requires a valid session, and each role can use only its allowed routes. Without OIDC configuration, the API stays open on `127.0.0.1` as a local baseline. Providers, shared credentials and production hardening remain outside the factory.
+
+Loopback stays the default bind address in both modes. Without OIDC login, this posture is appropriate only for a trusted workstation or an isolated internal host. With OIDC login it is suitable for a small shared internal network behind a reverse proxy, but rate limits, request timeouts, log shipping and secret-manager integration are still open items in Section 10.3.
 
 ## 8.2 Trust boundaries
 
@@ -1024,7 +1042,7 @@ This posture is appropriate only for a trusted workstation or an isolated intern
 
 | Zone | Components | Trust level | Main boundary control |
 |---|---|---|---|
-| Operator session | Browser on the local host | Trusted operator | Host login and local access. No application sign-in. |
+| Operator session | Browser on the local host or internal network | Authenticated operator when OIDC is configured; trusted local operator otherwise | OIDC login, `HttpOnly` session cookie, role checks and CSRF token when OIDC is configured; host login and loopback otherwise. |
 | Factory process | API, orchestrator, store access, Docker controller | Trusted platform code | Loopback bind, input validation, fixed commands, path checks. |
 | Local data | SQLite, workspace files, Git history | Internal | Filesystem permissions; no encryption at rest. |
 | Local runtime | Docker Engine, generated containers | Mixed: engine is trusted; generated code is untrusted | Container resource limits, loopback publish, no production credentials. |
@@ -1032,7 +1050,13 @@ This posture is appropriate only for a trusted workstation or an isolated intern
 
 ## 8.3 Authentication: current state
 
-**Inbound authentication: none.** The API has no login route, session cookie, API key check, bearer token check, OAuth flow or client certificate check. The dashboard has no login screen. No `Authorization` header is required on any route. The Vite proxy forwards requests without adding credentials.
+**Inbound authentication: OIDC/BFF sign-in when configured.** When `OIDC_ISSUER` and `OIDC_CLIENT_ID` are set, the API runs an OpenID Connect authorization-code flow with PKCE S256. `GET /auth/login` redirects to the provider with a one-time state and nonce and sets a short-lived `maf_auth_state` cookie. `GET /auth/callback` checks the state against the pending record and the cookie, exchanges the code at the provider token endpoint, validates the ID token signature and claims, creates an opaque session and sets the `maf_session` cookie. Provider tokens stay on the server and are never sent to the browser.
+
+`maf_session` is `HttpOnly`, `SameSite=Lax` and `Path=/`, and adds `Secure` when the redirect URI uses HTTPS. Sessions live in API memory, expire after `OIDC_SESSION_TTL_MS` (default 8 hours), and end on API restart or `POST /auth/logout`. An expired session returns 401 `authentication_required` and the cookie is cleared. `GET /auth/session` returns the session state, user claims, CSRF token and `expiresAt`, with `Cache-Control: no-store`.
+
+When signed in, every state-changing request must send the session CSRF token in `x-csrf-token`, or it gets 403 `csrf_token_invalid`. CORS headers go only to the origin of `DASHBOARD_URL`. State-changing requests and preflight `OPTIONS` requests from other origins get 403 `origin_not_allowed`.
+
+The dashboard loads `GET /api/auth/session`. When login is configured and no session exists, it shows a sign-in gate with a link to `/api/auth/login`. When signed in, it shows the user, roles, allowed actions, session end time and a Sign out button, and sends the CSRF token on state-changing requests. Without OIDC configuration, the API and dashboard stay open on loopback, and `GET /auth/login` returns 503 `auth_not_configured`.
 
 **Outbound authentication: implemented.** The factory authenticates to external services with environment-provided credentials.
 
@@ -1047,7 +1071,27 @@ There is no user-to-service token delegation. All operators share the same servi
 
 ## 8.4 Authorization: current state
 
-All inbound callers have full operator privileges. There is no role model, ownership check by user, separation between submitter and approver, or read-only mode. The checks that do exist are **state and data guards**, not user permissions:
+When OIDC login is configured, the API checks a role permission before routing. Roles come from the ID token claim named by `OIDC_ROLES_CLAIM` (default `roles`). Values are matched after lowercasing and replacing spaces or hyphens with `_`; aliases `admin` and `release-manager` are accepted, unknown values are ignored, and a user with no accepted role is denied every protected route. Non-`GET` routes that are not in the allowlist require the `admin` permission, so new routes are deny-by-default.
+
+| Role | Permissions |
+|---|---|
+| Viewer | `read` |
+| Operator | `read`, `operate` |
+| Approver | `read`, `approve` |
+| Release manager | `read`, `approve`, `release` |
+| Administrator | `read`, `operate`, `approve`, `release`, `admin` |
+
+State-changing permissions cover these route groups:
+
+| Permission | Route groups |
+|---|---|
+| `read` | All `GET` routes. |
+| `operate` | Create projects and tasks, change task status, submit requirements, run agents, workflow create/advance/retry/recover/execute/queue, Docker build/start/compose/health/logs/push, GitHub branch and pull request, direct LLM completion. |
+| `approve` | `POST /workflows/:id/approve` and `POST /workflows/:id/reject`. |
+| `release` | `POST /projects/:id/tasks/:taskId/deploy/staging` and `/deploy/staging/verify`. |
+| `admin` | Link or create a GitHub repository; any non-`GET` route not listed above. |
+
+A signed-in user whose role does not allow the route gets 403 `role_required`. With `APPROVAL_SEPARATION_OF_DUTIES` set to `true` (the default), the signed-in user who submitted a workflow cannot approve it and gets 403 `separation_of_duties`; rejection stays allowed. Without OIDC configuration, callers have full operator privileges: there is no role model, user identity or separation-of-duties check. The data and state guards below apply in both modes:
 
 | Guard | Effect |
 |---|---|
@@ -1079,16 +1123,17 @@ All inbound callers have full operator privileges. There is no role model, owner
 | Process execution | Git and Docker operations use fixed argument arrays and validated task IDs. | Any bug in backend modules runs with the API user's Docker and filesystem rights. |
 | Containers | Resource limits and loopback-only published ports for generated and staging containers. | No read-only root filesystem, user namespace, image signing or vulnerability scan. |
 | Network | Default loopback bind for API, dashboard and generated apps. | Binding `API_HOST` to `0.0.0.0` exposes unauthenticated routes. |
-| Approval and deployment | Approval state is stored in SQLite and checked in both workflow and staging handlers. | No approver identity or separation of duties. Anyone with API access can approve. |
-| Audit | Workflow history, deployment history, run results and usage events. | No immutable log, remote shipping, tamper protection or user-attributed audit. |
+| Approval and deployment | Approval state is stored in SQLite and checked in both workflow and staging handlers. With OIDC configured, approval also requires the `approve` permission and the submitter cannot approve their own workflow. | Approval decisions are not append-only history rows: a later decision can replace an earlier one while the workflow stays at `HUMAN_APPROVAL`. Without OIDC there is no approver identity. |
+| Audit | Workflow history, deployment history, run results and usage events. Approval, rejection, request-caused workflow events and deployment events record actor, role, request ID and source IP. `x-request-id` is set on every response. | No immutable log, remote shipping or tamper protection. Automated workflow execution events have empty actor fields. |
+| Authentication | Optional OIDC/BFF login with PKCE, server-side session expiry, CSRF token on writes, strict CORS and protected logout. | Sessions are in memory and end on restart. Without OIDC configuration the API stays open on loopback. |
 | Supply chain | Package lockfile pins resolved versions; tests run with Node test runner. | No SCA, SAST, secret scan or signed build gate is configured in the repository. |
 
 ## 8.7 Audit and traceability
 
 | Record | What it proves | Gaps |
 |---|---|---|
-| `workflow_history` | Creation, transitions, approval request, approve/reject, retry, limit, timeout and recovery, in recorded order. | No actor, source IP or request ID. |
-| `deployment_history` | Registry push, staging deploy and verification event with success/failure and detail. | No actor or staging URL history beyond detail text. |
+| `workflow_history` | Creation, transitions, approval request, approve/reject, retry, limit, timeout and recovery, in recorded order. Approval and rejection events record `actor_subject`, `actor_email`, `actor_role`, `request_id`, `source_ip` and an optional `reason` up to 500 characters. Other request-caused events record the actor fields, request ID and source IP. | Automated execution events have empty actor fields. Approval decisions are not a separate append-only table. |
+| `deployment_history` | Registry push, staging deploy and verification event with success/failure, detail and the actor, role, request ID and source IP of the request. | No staging URL history beyond detail text. |
 | `agent_runs` | Inputs by reference, output artifacts, status, errors, duration and model use. | Prompt and full input text are not stored, only input references. |
 | `llm_usage_events` | Provider, model, token counts, estimation flag and cost. | Direct completions are unattributed; cost is an estimate. |
 | Application logs | Request method/path and process events as JSON lines. | No persistent log store, correlation ID or log retention. |
@@ -1097,50 +1142,53 @@ All inbound callers have full operator privileges. There is no role model, owner
 
 | ID | Risk | Likelihood / impact | Current mitigation | Recommended treatment |
 |---|---|---|---|---|
-| R1 | Inbound API has no authentication or authorization. | High if host is shared or network-exposed; High impact | Loopback bind by default | Implement OIDC/BFF and RBAC; keep loopback until then. |
-| R2 | Approval has no identity; any caller can approve. | Medium on a shared host; High impact | Manual workspace control | Require authenticated approver role and record subject, time and reason. |
+| R1 | Inbound API is open when OIDC is not configured. | Medium if OIDC is off on a shared or exposed host; High impact | Loopback bind by default; optional OIDC/BFF login and RBAC | Enable OIDC on shared hosts; keep loopback otherwise. |
+| R2 | Approval has no identity when OIDC is not configured. | Low on a trusted workstation; High impact if shared | Separation of duties, approver role and audit fields when OIDC is configured | Enable OIDC on shared hosts; keep decision history reviewable. |
 | R3 | Long-running requests block clients and can exhaust the single event loop under concurrency. | Medium; Medium impact | Concurrency limit; bounded queue | Add async jobs/worker or at least request timeouts and worker threads for blocking work. |
 | R4 | SQLite and workspaces are unencrypted and not backed up automatically. | Medium; High impact if lost | Host filesystem access | Encryption at rest where required, documented backup/restore drill, retention policy. |
 | R5 | Generated containers run untrusted model code on the Docker host. | Medium; High impact | Resource limits, loopback, no prod secrets | Harden container runtime, read-only root, non-root user, network policy, separate host. |
-| R6 | No CSRF protection if the dashboard is served beyond loopback or cookies are later added. | Low now; High if cookies are added | No cookies or browser credentials | Use same-site cookies, CSRF tokens and strict CORS in the target BFF. |
+| R6 | Cross-site request forgery against cookie-authenticated writes. | Low after controls; High impact if bypassed | `SameSite=Lax` cookie, per-session CSRF token in `x-csrf-token`, strict CORS for the `DASHBOARD_URL` origin | Keep the token check on every new state-changing route; use HTTPS so the cookie adds `Secure`. |
 | R7 | Prompt injection through requirement/task or file content can steer an agent. | Medium; Medium impact | Agents have no tools; backend enforces file paths and approval | Keep agents tool-less; validate all output; add content provenance and review controls. |
 | R8 | Unbounded retention and no redaction scanning for data in workspace or DB. | Medium; Medium impact | Internal-only data | Add retention jobs, data classification and secret scanning of generated content. |
 
-## 8.9 Target authentication and authorization (proposed)
+## 8.9 Authentication and authorization design (implemented)
 
-> **Status: proposed, not implemented.** Nothing in this subsection exists in the current code. It is a target design for running MAF on a shared internal network or with multiple operators.
+> **Status: implemented in Milestone 13 (TASK 13.1 to TASK 13.8).** Sign-in, role checks, separation of duties, audit actor fields, CSRF/CORS controls and dashboard sign-in are in the code. Without OIDC configuration the API and dashboard stay open on loopback as the local baseline.
 
-![Figure 17. Proposed OIDC/BFF login and RBAC flow. This is a target design and is not implemented in the current code.](assets/diagrams/17-oidc-bff-rbac.svg)
+![Figure 17. Implemented OIDC/BFF login and RBAC flow. Enabled when OIDC is configured.](assets/diagrams/17-oidc-bff-rbac.svg)
 
-**Target architecture.** Put an OIDC-backed Backend-for-Frontend (BFF) or authenticating reverse proxy in front of the dashboard and API. The browser never holds provider tokens or the API directly. The BFF completes the authorization-code flow with PKCE, keeps the session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, and forwards only authenticated, authorised requests to the API on loopback. The API validates a signed identity header or short-lived token from the proxy and trusts requests only from the proxy address.
+**Architecture.** The API process contains the Backend-for-Frontend (BFF) auth module (`src/auth/`) next to the dashboard proxy. The browser receives only the opaque `maf_session` cookie. Provider tokens stay on the server. The auth module completes the authorization-code flow with PKCE S256, checks the ID token signature, issuer, audience, expiry and nonce, reads roles from the configured claim, and creates an in-memory session with an expiry time and a CSRF token.
 
 ```text
-Browser --HTTPS--> BFF / reverse proxy --loopback HTTP--> MAF API :3800
-   ^                     |  session cookie                      |
-   |                     +--> OIDC provider (PKCE)            +--> SQLite audit with actor
-   +-- same-origin UI and /api calls
+Browser --HTTP(S)--> Dashboard :3801 --/api proxy--> MAF API :3800
+   ^                     |  maf_session cookie            |  +--> OIDC provider (PKCE)
+   |                     |  x-csrf-token on writes        |  +--> SQLite audit with actor fields
+   +-- same-origin UI and /api calls                      +--> session store in API memory
 ```
 
-**Proposed roles.**
+**Roles and permissions.**
 
-| Role | Project/task read | Run agents and workflows | Queue, retry, recover | Approve or reject | Staging deploy/verify | Settings and GitHub link |
-|---|---|---|---|---|---|---|
-| Viewer | Yes | No | No | No | No | No |
-| Operator | Yes | Yes | Yes | No | No | No |
-| Approver | Yes | No | No | Yes | No | No |
-| Release manager | Yes | No | No | Yes | Yes | No |
-| Administrator | Yes | Yes | Yes | Yes | Yes | Yes |
+| Role | `read` | `operate` | `approve` | `release` | `admin` |
+|---|---|---|---|---|---|
+| Viewer | Yes | No | No | No | No |
+| Operator | Yes | Yes | No | No | No |
+| Approver | Yes | No | Yes | No | No |
+| Release manager | Yes | No | Yes | Yes | No |
+| Administrator | Yes | Yes | Yes | Yes | Yes |
 
-**Proposed controls.**
+`read` covers all `GET` routes. `operate` covers project, task, agent, workflow execution, Docker and GitHub branch actions. `approve` covers approve and reject. `release` covers staging deploy and verify. `admin` covers GitHub repository link or create and any other non-`GET` route (deny by default).
 
-1. Authenticate every inbound request with OIDC; deny by default. The health endpoint may remain unauthenticated for probes.
-2. Enforce role checks in the API, not only in the UI. Require `approver` or `release_manager` for approve/reject and `release_manager` or `administrator` for staging operations.
-3. Enforce separation of duties: the operator who submitted a task should not be the only approver when policy requires two-person control.
-4. Record `actor_subject`, `actor_email`, `role`, `request_id`, `source_ip` and `decision_reason` in workflow approval and deployment history. Approval and rejection should be append-only decisions.
-5. Replace shared service keys with per-environment secret storage or workload identity. Keep tokens out of the browser and agent prompts.
-6. Add CSRF protection for cookie-authenticated state-changing requests, strict CORS, secure cookie flags, session expiry and logout.
-7. Add rate limits, request timeouts and audit log shipping. Alert on repeated approval failures, concurrency rejections and staging verification failures.
-8. Run the API behind a loopback-only listener and test that direct access to port 3800 is blocked from other hosts.
+**Implemented controls.**
+
+1. Authenticate every inbound request with OIDC when configured; deny by default. `GET /health` and the four `/auth/...` routes stay public.
+2. Enforce role checks in the API before routing, not only in the UI. A signed-in user without the route permission gets 403 `role_required`.
+3. Enforce separation of duties when `APPROVAL_SEPARATION_OF_DUTIES` is `true` (the default): the signed-in submitter cannot approve their own workflow and gets 403 `separation_of_duties`. Rejection stays allowed.
+4. Record `actor_subject`, `actor_email`, `actor_role`, `request_id`, `source_ip` and an optional `reason` (up to 500 characters) in workflow approval and rejection history. Request-caused workflow events and deployment history events record the actor fields, request ID and source IP. Every response includes `x-request-id`; a valid incoming value is reused.
+5. Keep provider tokens and `OIDC_CLIENT_SECRET` on the server. The browser holds only the opaque session cookie and the CSRF token. Shared service keys (`LLM_API_KEY`, GitHub token, registry password) are still environment secrets.
+6. Protect cookie-authenticated state-changing requests with a per-session CSRF token in `x-csrf-token` (403 `csrf_token_invalid`), strict CORS for the origin of `DASHBOARD_URL` (403 `origin_not_allowed`), `HttpOnly` and `SameSite=Lax` cookies with `Secure` on HTTPS, session expiry with cookie clearing, and logout that destroys the server-side session.
+7. The dashboard loads `GET /api/auth/session`, shows a sign-in gate when login is configured and signed out, shows the user, roles, allowed actions, session end time and a Sign out button, adds the CSRF token on writes, and shows action controls only when the role has the needed permission.
+
+**Remaining work.** Rate limits, request timeouts, audit log shipping and alerts (repeated approval failures, concurrency rejections, staging verification failures) are not implemented. Shared service keys still come from the process environment instead of a secret manager or workload identity. Approval and rejection history is append-only by convention, not by a separate decision table; a later decision can replace an earlier one while the workflow stays at `HUMAN_APPROVAL`. Run the API behind a loopback listener or reverse proxy and test that direct access to port 3800 is blocked from other hosts before shared use.
 
 # 9. Operations and non-functional design
 
@@ -1264,7 +1312,7 @@ This is a future path, not current functionality.
 
 ## 10.2 Assumptions
 
-1. The operator trusts the local host and its filesystem; no hostile local user shares the account.
+1. The operator trusts the local host and its filesystem; no hostile local user shares the account. On a shared network, OIDC login is configured and an OIDC provider is reachable.
 2. The model provider is reachable over the network when selected and returns chat-completion JSON in the expected shape.
 3. Docker and Git are installed and authorised for the account that runs the API.
 4. Only one API process uses a given SQLite file and workspace root at a time.
@@ -1276,14 +1324,16 @@ This is a future path, not current functionality.
 
 | Priority | Recommendation | Reason | Suggested acceptance condition |
 |---|---|---|---|
-| P1 | Add OIDC/BFF authentication and RBAC as proposed in Section 8.9 | Closes the largest security gap before shared use | Unauthenticated requests to every route except health are rejected; approval records actor and role. |
 | P1 | Add API request timeouts and worker isolation for long workflow runs | Protects interactive endpoints from blocking work | Workflow start returns a job handle; polling returns status; single request cannot occupy the loop indefinitely. |
 | P1 | Add automated backup, restore test and retention policy | Prevents loss and unbounded growth | Documented restore drill passes; old runs/workspaces can be pruned by policy. |
+| P1 | Add rate limits, audit log shipping and alerts | Hardens shared use and operations | Repeated approval failures, concurrency rejections and staging verification failures raise alerts; logs leave the host. |
 | P2 | Add per-task staging ports and container health preflight | Removes fixed-port collisions and late failures | Concurrent staging deployments use distinct loopback ports. |
 | P2 | Harden generated containers | Reduces untrusted workload risk | Non-root user, read-only root, dropped capabilities, network policy documented and tested. |
-| P2 | Add actor fields and request IDs to audit history | Improves traceability | Workflow and deployment history include actor and correlation ID. |
+| P2 | Replace shared service keys with a secret manager or workload identity | Reduces secret exposure | LLM, GitHub and registry credentials come from per-environment storage, not process environment. |
 | P3 | Add provider retry/backoff and model output schema validation | Improves resilience | Transient provider failures retry with bounded backoff; malformed output has explicit error codes. |
 | P3 | Add API versioning or compatibility policy | Supports external clients | Version or negotiated contract documented with tests. |
+
+Milestone 13 completed OIDC/BFF authentication and RBAC, separation of duties, audit actor and request ID fields, CSRF and CORS controls, and dashboard sign-in. Those items are no longer listed above.
 | P3 | Add metrics endpoint and log shipping | Enables operations at scale | Health, run, queue, latency and cost signals leave the host. |
 
 ## 10.4 Architecture conformance checklist
@@ -1303,7 +1353,7 @@ This is a future path, not current functionality.
 | GitHub link, publish branch, pull request | Yes | `github/client.ts`, `workspace-git.ts` |
 | Human approval before staging | Yes | `workflow/approval.ts`, staging handler in `server.ts` |
 | Secret-free status and settings | Yes | `settings.ts`, `github/client.ts`, `llm/create-provider.ts` |
-| Host user authentication and RBAC | No (proposed, Section 8.9) | Not present in baseline |
+| Host user authentication and RBAC | Yes, when OIDC is configured | `src/auth/`, `src/audit.ts`, `apps/dashboard/src/auth.ts`; loopback stays open without OIDC |
 | Production deployment | No (out of scope) | Not present in baseline |
 
 # Appendix A. API error codes
@@ -1313,6 +1363,15 @@ This is a future path, not current functionality.
 | Error code | Typical HTTP status | Meaning |
 |---|---|---|
 | `invalid_project`, `invalid_task`, `invalid_requirement` | 400 | Request body or path data failed validation. |
+| `invalid_auth` | 400 | Login state is missing, unknown, expired, or rejected by the provider. | Start login again at `GET /auth/login`. |
+| `invalid_approval_reason` | 400 | Approval reason is not text or is longer than 500 characters. | Send text with 500 characters or fewer. |
+| `authentication_required` | 401 | OIDC is configured and the route needs a valid session. | Sign in at `GET /auth/login`; sign in again if the session expired. |
+| `role_required` | 403 | The signed-in role cannot use the route. | Use an account with the needed role. |
+| `separation_of_duties` | 403 | The submitter tried to approve their own workflow. | Approve with a different account that has the approve permission. |
+| `csrf_token_invalid` | 403 | State-changing request lacks a valid `x-csrf-token`. | Send the `csrfToken` from `GET /auth/session` in `x-csrf-token`. |
+| `origin_not_allowed` | 403 | Request `Origin` is not the origin of `DASHBOARD_URL`. | Call from the dashboard origin or correct `DASHBOARD_URL`. |
+| `auth_not_configured` | 503 | OIDC login is not configured. | Set `OIDC_ISSUER` and `OIDC_CLIENT_ID`. |
+| `auth_failed` | 502 | Provider request, token exchange, or ID token check failed. | Check OIDC settings and the provider, then retry login. |
 | `invalid_state`, `invalid_workflow_queue`, `invalid_workflow_execution`, `invalid_github` | 400 | Invalid workflow target, queue/execute payload or GitHub input. |
 | `not_found` | 404 | Route, project, task, run, workflow, queue item or agent record not found. |
 | `approval_required` | 409 | Advance blocked at `HUMAN_APPROVAL` without approval, or staging deploy without approval. |
@@ -1354,6 +1413,8 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 | Human intervention | Flag set when a retry limit is reached or a stage times out; cleared by recovery. |
 | HLD / LLD | High-level design / low-level design. |
 | LangGraph StateGraph | Library graph used to run workflow stage nodes and choose the next node from state. |
+| CSRF token | Random value stored with each session. State-changing requests while signed in must send it in `x-csrf-token`. |
+| OIDC | OpenID Connect: the external identity provider protocol used for optional sign-in. |
 | ProjectStore | The persistence module and interface that owns all SQLite tables. |
 | Run | See Agent run. |
 | Stage | One workflow state with associated execution logic. |
@@ -1369,6 +1430,7 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 |---|---|
 | Runtime entry, config, settings | `src/index.ts`, `src/config.ts`, `src/settings.ts`, `src/logger.ts`, `src/health.ts` |
 | HTTP API and error mapping | `src/server.ts` |
+| Authentication, roles and audit | `src/auth/flow.ts`, `oidc.ts`, `roles.ts`, `sessions.ts`, `src/audit.ts` |
 | Database schema and store | `src/projects/store.ts` |
 | Input validation | `src/projects/validation.ts`, `src/projects/task-validation.ts`, `src/projects/requirement-validation.ts`, `src/llm/validation.ts`, `src/github/validation.ts` |
 | Agents | `src/agents/architect.ts`, `developer.ts`, `qa.ts`, `qa-execute.ts`, `qa-report.ts`, `qa-repair.ts`, `devops.ts`, `registry.ts`, `resources.ts`, `performance.ts` |
@@ -1376,7 +1438,7 @@ Some domain modules also return `llm_unavailable`, `llm_failed`, `llm_invalid`, 
 | LLM access and usage | `src/llm/types.ts`, `create-provider.ts`, `mock-provider.ts`, `openai-compatible-provider.ts`, `usage.ts` |
 | Workspace, Git and Docker | `src/projects/workspace.ts`, `workspace-git.ts`, `docker-*.ts`, `generated-port.ts`, `run-workspace.ts`, `devops-documents.ts` |
 | GitHub | `src/github/client.ts`, `src/github/validation.ts` |
-| Dashboard and proxy | `apps/dashboard/src/`, `apps/dashboard/vite.config.ts` |
+| Dashboard and proxy | `apps/dashboard/src/`, `apps/dashboard/src/auth.ts`, `apps/dashboard/src/AuthPanel.tsx`, `apps/dashboard/vite.config.ts` |
 | Architecture notes and prior decisions | `docs/ARCHITECTURE.md`, `docs/WORKFLOW_DESIGN.md`, `docs/AGENT_SPECIFICATIONS.md`, `docs/SECURITY_MODEL.md`, `docs/TECHNOLOGY_DECISIONS.md` |
 | Diagrams | `docs/architecture/assets/diagrams/`, generator `docs/architecture/tools/generate_diagrams.py` |
 
@@ -1646,7 +1708,7 @@ The factory is a local, single-operator delivery tool. It is strongest when a te
 
 **Result.** A staging container, verification record and deployment report. Staging uses a pushed image when one exists; otherwise it uses the built image.
 
-**Limits.** Staging is local only. It binds to `127.0.0.1`, has no sign-in and must not be exposed to a shared network or the internet. It is not a production deployment.
+**Limits.** Staging is local only. It binds to `127.0.0.1`, the staging application has no sign-in of its own, and it must not be exposed to a shared network or the internet. It is not a production deployment.
 
 ## G.5 Batch or queued delivery for several tasks
 
@@ -1696,7 +1758,7 @@ The factory is a local, single-operator delivery tool. It is strongest when a te
 
 **Result.** JSON responses and stored workflow, queue, run and deployment records.
 
-**Limits.** The API has no host authentication or authorization in the baseline. Use only local scripts on a trusted workstation. Do not expose port `3800` to a network.
+**Limits.** When OIDC login is configured, a script must sign in, send the `maf_session` cookie and send `x-csrf-token` on state-changing calls, and the account role must allow the route. Without OIDC configuration the API has no host authentication; use only local scripts on a trusted workstation and do not expose port `3800` to a network.
 
 ## G.10 Architecture and delivery evidence review
 
@@ -1706,7 +1768,7 @@ The factory is a local, single-operator delivery tool. It is strongest when a te
 
 **Result.** A traceable chain from requirement to approval, with the model provider and model recorded on model-assisted runs.
 
-**Limits.** There is no approver identity in the baseline. The record shows that an approval happened, not who approved it.
+**Limits.** With OIDC configured, approval and rejection events record the actor subject, email, role, request ID, source IP and optional reason. Other request-caused workflow events and deployment events record the actor, role, request ID and source IP. Events written by automated workflow execution have empty actor fields. Without OIDC, the actor is recorded as `local`.
 
 ## G.11 Scenario selection and exclusions
 
@@ -1717,12 +1779,12 @@ The factory is a local, single-operator delivery tool. It is strongest when a te
 | Human-reviewed local demo or staging build | Yes | Approval gate and loopback staging are implemented. |
 | Branch and pull request handoff | Yes | Requires a GitHub token and a linked repository. |
 | Production deployment, release management or rollback | No | The baseline stops at local staging. Add a separate deployment process and controls. |
-| Multi-user access, sign-in or role-based access | No | The baseline has no authentication. Section 8.9 gives the target design only. |
+| Multi-user access, sign-in or role-based access | Yes, when OIDC is configured | API and dashboard sign-in, five roles, separation of duties and audit actor fields are implemented. Without OIDC, keep to a trusted local host. |
 | Editing a large existing codebase with full context | No | Generation starts from task and architecture text. Use the output as a starter or adapt the task design. |
 | Non-web or arbitrary language applications | No guarantee | The QA runner and container health checks expect a web response and supported checks. |
 | High availability or many API instances | No | SQLite and the in-memory running set assume one API process. |
 | External issue trackers, chat or email notifications | No | Not implemented. Poll the API from a local script. |
-| Public internet exposure | No | No host authentication; keep loopback only. |
+| Public internet exposure | No | Keep loopback or an internal reverse proxy. Rate limits, log shipping and additional hardening are still open. |
 
 # Appendix H. Operator usage guide
 
@@ -1849,7 +1911,8 @@ Read `GET /workflows/queue`, `GET /workflows/concurrency` and `GET /workflows/ex
 
 | Dashboard view | Use it to |
 |---|---|
-| Dashboard | See API health, live workflow status and unfinished tasks. |
+| Dashboard | See API health, live workflow status and unfinished tasks. The header shows the signed-in user, roles, allowed actions and session end time, with a Sign out button when OIDC is configured. |
+| Sign-in gate | Sign in at `/api/auth/login` when OIDC login is configured and no session exists. |
 | Projects | Create projects, create tasks, update task status and inspect workspaces. |
 | Agents | Review registered agents, runs, performance, resource state and usage. |
 | Workflows | Create, execute, approve, reject, retry, advance and recover workflows; manage queue, concurrency, history and timeout. |
@@ -1883,8 +1946,9 @@ The dashboard polls the API. It has no live socket channel and keeps no provider
 
 ## H.6 Safety rules for operators
 
-- Keep the API and dashboard on loopback. They have no sign-in or per-route authorization in the current code.
-- Use only a trusted workstation and trusted local users. Anyone who can reach port `3800` can call any route.
+- Keep the API and dashboard on loopback unless OIDC login is configured and a reverse proxy is in front. Without OIDC, anyone who can reach port `3800` can call any route.
+- Use OIDC login on any shared or internal host. Check roles and separation of duties before approval.
+- Use only a trusted workstation for local mode. Send `x-csrf-token` on state-changing API calls while signed in.
 - Do not use production credentials or production hosts. Staging is local.
 - Treat generated code and container images as untrusted output. Review them before use outside the local host.
 - Approve only after you review the design, test evidence, container health and logs.

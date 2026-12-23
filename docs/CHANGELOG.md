@@ -197,6 +197,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Added actor and request ID audit fields to workflow history events and deployment history events. Without login, the actor is `local`.
 - Added CSRF protection, strict CORS, session expiry handling, and protected logout. Each session has a `csrfToken` returned by `GET /auth/session`; state-changing requests while signed in must send it in `x-csrf-token` or get 403 `csrf_token_invalid`. CORS headers go only to the origin of `DASHBOARD_URL`, and state-changing requests from other origins get 403 `origin_not_allowed`. Expired sessions get 401 `authentication_required` and the session cookie is cleared.
 - Added dashboard sign-in, sign-out, and role-aware controls. The dashboard shows a sign-in gate when login is configured and no session exists, shows the user, roles, allowed actions, session end time, and a Sign out button, sends the CSRF token on state-changing requests, and shows action controls only when the role has the needed permission.
+- Updated the security model and architecture documents. The architecture design document (v1.1) now describes OIDC/BFF sign-in, RBAC, separation of duties, audit actor fields, CSRF/CORS controls and dashboard sign-in as implemented, updates the related diagrams, and rebuilds the HTML and PDF. The Hello World tutorial note and PDF now describe optional OIDC sign-in.
 
 ### Current limits
 
@@ -204,4 +205,4 @@ The first documented platform version. It accepts a plain-English requirement an
 - Workflow container verification starts the generated application with Docker Compose when `docker-compose.yml` is present. The Docker CLI start path remains available for an explicit container start.
 - A real model call needs `LLM_API_KEY`. The mock provider works without a key.
 - Agents do not deploy directly to production.
-- TASK 13.9 updates the security model and architecture documents. When OIDC login is not configured, API routes stay open on loopback. Sessions are kept in API memory and end when the API restarts.
+- Milestone 13 is complete. When OIDC login is not configured, API routes stay open on loopback. Sessions are kept in API memory and end when the API restarts.

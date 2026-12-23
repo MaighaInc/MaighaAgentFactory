@@ -105,4 +105,4 @@ The API listens on `127.0.0.1` by default. The dashboard listens on `127.0.0.1:3
 
 ## Out of scope
 
-TASK 13.9 updates the security model and architecture documents. When OIDC login is not configured, API routes stay open on loopback. The platform does not include Kubernetes isolation or production deployment controls beyond the staging approval gate.
+Milestone 13 is complete. The architecture design document (Section 8) and software references describe the implemented sign-in, role, audit, CSRF/CORS and dashboard controls. When OIDC login is not configured, API routes stay open on loopback. The platform does not include Kubernetes isolation or production deployment controls beyond the staging approval gate.

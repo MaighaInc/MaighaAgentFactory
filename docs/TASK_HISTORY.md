@@ -3957,3 +3957,30 @@
   - `docs/CURRENT_STATUS.md`
   - `docs/TASK_HISTORY.md`
 - Note: Committed on branch `freebuff/task-13-8-dashboard-auth-controls` and opened as a pull request to `main`. Depends on TASK 13.7 in PR #20.
+
+## TASK 13.9 — Update the security model and architecture documents
+
+- Date: 2026-12-22
+- Result: Passed
+- Summary: Updated the Architecture Design Document to version 1.1 for Milestone 13. The header, baseline note, scope, constraint and decision D10 now describe optional OIDC/BFF sign-in with RBAC. Sections 4.1, 4.2, 5.1, 5.3, 5.8 and the data model include the auth modules, request pipeline steps, auth routes, OIDC environment variables and audit columns. Section 8 now describes the implemented authentication, role permission matrix, separation of duties, audit actor fields, auth controls, risks and the implemented Section 8.9 design, with remaining work listed. The roadmap, conformance checklist, error-code appendix, scenario guidance, dashboard map, safety rules, source map and glossary are updated. The diagram generator is updated for Figures 9, 11, 17, 25 and 30, and the diagrams are regenerated. The Hello World tutorial note is updated for optional OIDC sign-in. The architecture design HTML and PDF and tutorial HTML and PDF are rebuilt from Markdown.
+- Evidence: `python docs/architecture/tools/generate_diagrams.py` ran and the committed diagrams match its output. `MAF_PDF_PY=python node docs/architecture/tools/build_pdf.mjs` built a 91-page PDF with 86 of 86 headings mapped. `MAF_PDF_PY=python node docs/architecture/tools/build_tutorial_pdf.mjs` built a 19-page tutorial PDF with 15 of 15 headings mapped. PDF text checks found the implemented Section 8.9 heading, the new error rows and the updated auth sentences, and found no stale "proposed, not implemented", "Inbound authentication: none", "No host authentication in the baseline" or "no user sign-in" text. Only documents, diagrams and generated HTML/PDF files changed in this task. The temporary `marked` and `playwright` packages used for the rebuild were installed with `--no-save --package-lock=false`; `package.json` and `package-lock.json` are unchanged.
+- Files changed:
+  - `docs/architecture/MAF_Architecture_Design.md`
+  - `docs/architecture/MAF_Architecture_Design.html`
+  - `docs/architecture/MAF_Architecture_Design.pdf`
+  - `docs/architecture/tools/generate_diagrams.py`
+  - `docs/architecture/assets/diagrams/09-security-boundaries.svg`
+  - `docs/architecture/assets/diagrams/11-http-request-pipeline.svg`
+  - `docs/architecture/assets/diagrams/17-oidc-bff-rbac.svg`
+  - `docs/architecture/assets/diagrams/25-usage-scenarios.svg`
+  - `docs/architecture/assets/diagrams/30-tutorial-staging.svg`
+  - `docs/HELLO_WORLD_TUTORIAL.md`
+  - `docs/HELLO_WORLD_TUTORIAL.html`
+  - `docs/HELLO_WORLD_TUTORIAL.pdf`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/CHANGELOG.md`
+  - `README.md`
+  - `docs/TASK_HISTORY.md`
+- Note: Committed on branch `freebuff/task-13-9-security-architecture-docs` and opened as a pull request to `main`. Depends on TASK 13.8 in PR #21. Milestone 13 is complete with this task.
