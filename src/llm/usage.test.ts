@@ -4,7 +4,8 @@ import { loadConfig } from "../config.js";
 import { openProjectStore } from "../projects/store.js";
 import { createMockProvider } from "./mock-provider.js";
 import { estimateCostUsd, estimateTokens, estimateUsage, readProviderUsage, withUsageContext } from "./usage.js";
-import { createMonitoredLlmProvider } from "./usage.js";
+import { createMonitoredLlmProvider, usageSummaryResponse } from "./usage.js";
+import { LlmError } from "./types.js";
 
 test("estimateTokens counts empty text as zero and other text by length", () => {
   assert.equal(estimateTokens(""), 0);
@@ -55,6 +56,35 @@ test("monitored completions record attributed usage", async () => {
     assert.equal(events.length, 2);
     assert.equal(events[0]?.projectId, null);
     assert.equal(events[1]?.agentId, "architect");
+  } finally {
+    projects.close();
+  }
+});
+
+test("monitored completions stop when the cost budget is reached", async () => {
+  const projects = openProjectStore(":memory:");
+  try {
+    const config = loadConfig({ LLM_COST_BUDGET_USD: "0.000001" });
+    const provider = createMonitoredLlmProvider(config, projects);
+    const request = { messages: [{ role: "user" as const, content: "Design Hello Factory" }] };
+
+    const first = await provider.complete(request);
+    assert.equal(first.provider, "mock");
+    assert.equal(projects.summarizeLlmUsage().requestCount, 1);
+    assert.equal(projects.summarizeLlmUsage().estimatedCostUsd >= config.llmCostBudgetUsd, true);
+
+    await assert.rejects(
+      () => provider.complete(request),
+      (error: unknown) => error instanceof LlmError && error.code === "llm_budget_exceeded",
+    );
+    assert.equal(projects.summarizeLlmUsage().requestCount, 1);
+    assert.equal(projects.listLlmUsage().length, 1);
+
+    const summary = usageSummaryResponse(projects, config);
+    assert.equal(summary.requestCount, 1);
+    assert.equal(summary.costBudgetUsd, 0.000001);
+    assert.equal(summary.budgetReached, true);
+    assert.equal(summary.remainingBudgetUsd, 0);
   } finally {
     projects.close();
   }

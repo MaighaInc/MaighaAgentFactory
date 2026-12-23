@@ -393,6 +393,16 @@ Acceptance: when OIDC is configured, every route except `/health` requires a sig
 
 Milestone 13 completed: OIDC/BFF sign-in in Section 8.9 of the architecture document, authentication on every API route except health, role checks in the API, separation of duties for approval, actor and request ID in audit history, CSRF and CORS controls, dashboard sign-in, and document updates.
 
+## Milestone 14 — Cost guardrail
+
+Acceptance: model calls stop when total estimated spend reaches `LLM_COST_BUDGET_USD`, and the usage and settings responses report the budget state.
+
+| Task | Name | Status |
+|---|---|---|
+| 14.1 | Add a cost budget cap that stops model calls when estimated spend reaches a limit | Done |
+
+Milestone 14 completed: model calls stop with 429 `llm_budget_exceeded` at the configured budget; `/usage`, `/settings`, and `/llm/status` report the budget; tests and documents are updated.
+
 ## Security constraints carried through every milestone
 
 - Isolated workspace per generated project
@@ -405,6 +415,7 @@ Milestone 13 completed: OIDC/BFF sign-in in Section 8.9 of the architecture docu
 - Git feature branches
 - Human approval for deployment
 - Complete execution audit trail
+- Model cost budget stops new model calls at the configured limit
 - No direct production deployment by an agent
 - Privileged Docker operations performed by controlled backend services
 

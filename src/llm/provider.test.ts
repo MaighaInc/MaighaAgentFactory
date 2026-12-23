@@ -23,6 +23,7 @@ test("LLM status omits the API key and reports readiness", () => {
   const missingKey = describeLlmStatus(loadConfig({ LLM_PROVIDER: "openai-compatible" }));
   assert.equal(missingKey.ready, false);
   assert.equal(missingKey.apiKeyConfigured, false);
+  assert.equal(missingKey.costBudgetUsd, 10);
   assert.equal(JSON.stringify(missingKey).includes("test-key"), false);
 
   const configured = describeLlmStatus(

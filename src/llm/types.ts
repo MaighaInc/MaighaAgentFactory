@@ -30,9 +30,9 @@ export interface LlmProvider {
 }
 
 export class LlmError extends Error {
-  readonly code: "invalid_llm" | "llm_unavailable" | "llm_failed";
+  readonly code: "invalid_llm" | "llm_unavailable" | "llm_failed" | "llm_budget_exceeded";
 
-  constructor(code: "invalid_llm" | "llm_unavailable" | "llm_failed", message: string) {
+  constructor(code: "invalid_llm" | "llm_unavailable" | "llm_failed" | "llm_budget_exceeded", message: string) {
     super(message);
     this.name = "LlmError";
     this.code = code;

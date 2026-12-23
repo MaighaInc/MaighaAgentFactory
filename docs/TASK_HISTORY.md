@@ -3984,3 +3984,36 @@
   - `README.md`
   - `docs/TASK_HISTORY.md`
 - Note: Committed on branch `freebuff/task-13-9-security-architecture-docs` and opened as a pull request to `main`. Depends on TASK 13.8 in PR #21. Milestone 13 is complete with this task.
+
+
+## TASK 14.1 — Add a cost budget cap that stops model calls when estimated spend reaches a limit
+
+- Date: 2026-12-23
+- Result: Passed
+- Summary: Added a model cost budget cap with `LLM_COST_BUDGET_USD`, default 10.00 USD and required to be greater than 0. Before each model call, `createMonitoredLlmProvider` sums the stored estimated cost across all usage events. When the total is at or above the budget, it throws `LlmError` with code `llm_budget_exceeded`, does not call the provider, and records no usage event. The API returns 429 `llm_budget_exceeded`. Direct completions and agent runs are blocked; agents rethrow the budget error so workflow and agent routes report it. `GET /usage` now reports `costBudgetUsd`, `budgetReached`, and `remainingBudgetUsd`; `GET /settings` and `GET /llm/status` report `costBudgetUsd`. Updated environment example, README, architecture, security model, troubleshooting, changelog, implementation plan, current status, and this task history.
+- Evidence: `npm run typecheck` passed. `npx tsx --test src/config.test.ts src/llm/usage.test.ts src/llm/provider.test.ts` passed 34 tests. `npx tsx --test --test-name-pattern "POST /llm/complete|GET /settings|GET /llm/status|cost and token usage" src/server.test.ts` passed 6 tests, including the new budget test: first `POST /llm/complete` returned 200, second returned 429 `llm_budget_exceeded`, `/usage` reported one request with `costBudgetUsd` 0.000001, `budgetReached` true, and `remainingBudgetUsd` 0, `/settings` and `/llm/status` reported the budget, and a requirement submission after the budget was reached returned 429 `llm_budget_exceeded` with no new usage event. Full `npm test` passed 248 tests with 0 failures. `python docs/architecture/tools/generate_diagrams.py` ran and the committed diagrams match its output.
+- Files changed:
+  - `.env.example`
+  - `README.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/CHANGELOG.md`
+  - `docs/CURRENT_STATUS.md`
+  - `docs/IMPLEMENTATION_PLAN.md`
+  - `docs/SECURITY_MODEL.md`
+  - `docs/TASK_HISTORY.md`
+  - `docs/TROUBLESHOOTING.md`
+  - `src/agents/architect.ts`
+  - `src/agents/developer.ts`
+  - `src/agents/devops.ts`
+  - `src/agents/qa.ts`
+  - `src/config.test.ts`
+  - `src/config.ts`
+  - `src/llm/create-provider.ts`
+  - `src/llm/provider.test.ts`
+  - `src/llm/types.ts`
+  - `src/llm/usage.test.ts`
+  - `src/llm/usage.ts`
+  - `src/server.test.ts`
+  - `src/server.ts`
+  - `src/settings.ts`
+- Note: Committed on branch `freebuff/task-14-1-cost-budget-cap` and opened as a pull request to `main`. Milestone 14 is complete with this task.

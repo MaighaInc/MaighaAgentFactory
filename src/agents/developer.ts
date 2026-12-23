@@ -119,7 +119,7 @@ async function generateDeveloperFiles(
       modelUsage: { provider: completion.provider, model: completion.model },
     };
   } catch (error: unknown) {
-    if (error instanceof LlmError && error.code === "llm_unavailable") {
+    if (error instanceof LlmError && (error.code === "llm_unavailable" || error.code === "llm_budget_exceeded")) {
       throw error;
     }
     const message = error instanceof Error ? error.message : "Developer Agent failed.";

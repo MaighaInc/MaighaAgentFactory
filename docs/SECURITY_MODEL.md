@@ -55,6 +55,10 @@ Git remote errors redact the token from command output. Published branch records
 
 Agent prompts receive project, task, architecture, and generated file content. They do not receive production credentials.
 
+## Model cost budget
+
+Model calls stop when total estimated model cost reaches `LLM_COST_BUDGET_USD`. The default is `10.00` USD and the value must be greater than 0. Before each completion, the monitored provider sums the estimated cost stored in `llm_usage_events`. When the total is at or above the budget, the provider is not called and the API returns 429 `llm_budget_exceeded`. The block applies to direct completions and agent runs across all projects. Calls already in progress can still finish, so total estimated cost can pass the budget by the cost of those calls. Raise `LLM_COST_BUDGET_USD` and restart the API to allow more spending. The budget uses estimated cost, not provider billing data.
+
 ## Git
 
 Generated work is committed locally on `feature/generated-application`. Publication to a linked repository uses `feature/<taskId>`. A remote branch that does not start with `feature/` is rejected.

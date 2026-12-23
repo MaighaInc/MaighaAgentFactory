@@ -255,6 +255,7 @@ test("GET /settings reports model configuration and execution limits without sec
           apiKeyConfigured: boolean;
           ready: boolean;
           timeoutMs: number;
+          costBudgetUsd: number;
         };
         execution: {
           workflowTimeoutMs: number;
@@ -277,6 +278,7 @@ test("GET /settings reports model configuration and execution limits without sec
       assert.equal(body.llm.apiKeyConfigured, true);
       assert.equal(body.llm.ready, true);
       assert.equal(body.llm.timeoutMs, 30000);
+      assert.equal(body.llm.costBudgetUsd, 10);
       assert.equal(body.execution.workflowTimeoutMs, 300000);
       assert.equal(body.execution.maxConcurrentWorkflows, 4);
       assert.equal(body.execution.runningWorkflows, 0);
@@ -341,6 +343,81 @@ test("POST /llm/complete returns a mock completion", async () => {
     assert.equal(body.model, "mock-model");
     assert.equal(body.text, "Mock completion for: Design Hello Factory");
   });
+});
+
+test("POST /llm/complete stops when the model cost budget is reached", async () => {
+  await withServer(
+    async (baseUrl) => {
+      const complete = () =>
+        fetch(`${baseUrl}/llm/complete`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            messages: [{ role: "user", content: "Design Hello Factory" }],
+          }),
+        });
+
+      const first = await complete();
+      assert.equal(first.status, 200);
+
+      const second = await complete();
+      const secondBody = (await second.json()) as { error: string };
+      assert.equal(second.status, 429);
+      assert.equal(secondBody.error, "llm_budget_exceeded");
+
+      const usageResponse = await fetch(`${baseUrl}/usage`);
+      const usage = (await usageResponse.json()) as {
+        requestCount: number;
+        estimatedCostUsd: number;
+        costBudgetUsd: number;
+        budgetReached: boolean;
+        remainingBudgetUsd: number;
+      };
+      assert.equal(usageResponse.status, 200);
+      assert.equal(usage.requestCount, 1);
+      assert.equal(usage.costBudgetUsd, 0.000001);
+      assert.equal(usage.estimatedCostUsd >= usage.costBudgetUsd, true);
+      assert.equal(usage.budgetReached, true);
+      assert.equal(usage.remainingBudgetUsd, 0);
+
+      const settingsResponse = await fetch(`${baseUrl}/settings`);
+      const settings = (await settingsResponse.json()) as { llm: { costBudgetUsd: number } };
+      assert.equal(settingsResponse.status, 200);
+      assert.equal(settings.llm.costBudgetUsd, 0.000001);
+
+      const statusResponse = await fetch(`${baseUrl}/llm/status`);
+      const status = (await statusResponse.json()) as { costBudgetUsd: number };
+      assert.equal(statusResponse.status, 200);
+      assert.equal(status.costBudgetUsd, 0.000001);
+
+      const projectResponse = await fetch(`${baseUrl}/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Hello Factory Budget",
+          description: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const project = (await projectResponse.json()) as { id: string };
+      const requirementResponse = await fetch(`${baseUrl}/projects/${project.id}/requirements`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          requirement: "Build a Hello World web application displaying Hello Maigha AI Factory.",
+        }),
+      });
+      const requirementBody = (await requirementResponse.json()) as { error: string };
+      assert.equal(requirementResponse.status, 429);
+      assert.equal(requirementBody.error, "llm_budget_exceeded");
+
+      const eventsResponse = await fetch(`${baseUrl}/usage/events`);
+      const events = (await eventsResponse.json()) as { events: Array<{ agentId: string | null }> };
+      assert.equal(events.events.length, 1);
+      assert.equal(events.events[0]?.agentId, null);
+    },
+    "300000",
+    { LLM_COST_BUDGET_USD: "0.000001" },
+  );
 });
 
 test("POST /llm/complete rejects an invalid message role", async () => {

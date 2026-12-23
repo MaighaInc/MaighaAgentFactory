@@ -2602,7 +2602,14 @@ async function handleRequest(
     }
 
     if (error instanceof LlmError) {
-      const statusCode = error.code === "invalid_llm" ? 400 : error.code === "llm_unavailable" ? 503 : 502;
+      const statusCode =
+        error.code === "invalid_llm"
+          ? 400
+          : error.code === "llm_unavailable"
+            ? 503
+            : error.code === "llm_budget_exceeded"
+              ? 429
+              : 502;
       sendJson(response, statusCode, { error: error.code, message: error.message });
       return;
     }

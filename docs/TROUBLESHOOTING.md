@@ -60,6 +60,7 @@ Copy `.env.example` to `.env` only when local overrides are needed. Do not commi
 | `LLM_TIMEOUT_MS` | Integer from 1000 to 120000 |
 | `LLM_INPUT_COST_PER_MILLION` | Number greater than or equal to 0 |
 | `LLM_OUTPUT_COST_PER_MILLION` | Number greater than or equal to 0 |
+| `LLM_COST_BUDGET_USD` | Number greater than 0. Default 10.00 |
 | `LLM_BASE_URL` | HTTP or HTTPS URL |
 | `GITHUB_OWNER` | GitHub account or organization name |
 | `OIDC_ISSUER` | HTTP or HTTPS URL. Set together with `OIDC_CLIENT_ID` |
@@ -80,6 +81,8 @@ To call an OpenAI-compatible endpoint, set `LLM_PROVIDER=openai-compatible` and 
 
 A failed model request returns `llm_failed`. Check `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_TIMEOUT_MS`.
 
+`LLM_COST_BUDGET_USD` defaults to 10.00. Before each model call, the API sums stored estimated cost across all usage events. When total spend reaches the budget, the call does not start and the API returns 429 `llm_budget_exceeded`. Raise `LLM_COST_BUDGET_USD` and restart the API to continue. `GET /usage` reports `costBudgetUsd`, `budgetReached`, and `remainingBudgetUsd`.
+
 ## Authentication
 
 Login needs `OIDC_ISSUER` and `OIDC_CLIENT_ID` set together. Set `OIDC_CLIENT_SECRET` when the provider requires a confidential client. The redirect URI registered at the provider must match `OIDC_REDIRECT_URI`; the default goes through the dashboard proxy at `http://127.0.0.1:3801/api/auth/callback`.
@@ -95,6 +98,7 @@ Every API response includes `x-request-id`. Send your own `x-request-id` header 
 | Error | Meaning | What to do |
 |---|---|---|
 | `not_found` | The project, task, workflow, agent, or stored record does not exist | Check the id and create the missing record first |
+| `llm_budget_exceeded` | Estimated model spend reached `LLM_COST_BUDGET_USD` | Raise `LLM_COST_BUDGET_USD` and restart the API |
 | `auth_not_configured` | OIDC login is not configured | Set `OIDC_ISSUER` and `OIDC_CLIENT_ID` together |
 | `authentication_required` | The route needs a signed-in session | Sign in through `GET /auth/login`, then send the `maf_session` cookie. If the session expired, sign in again |
 | `csrf_token_invalid` | The state-changing request has no valid CSRF token | Read `csrfToken` from `GET /auth/session` and send it in the `x-csrf-token` header |

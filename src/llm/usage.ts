@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { FactoryConfig } from "../config.js";
 import type { LlmUsageEvent, LlmUsageFilter, LlmUsageSummary, ProjectStore } from "../projects/store.js";
 import { createLlmProvider } from "./create-provider.js";
+import { LlmError } from "./types.js";
 import type { LlmCompletionRequest, LlmCompletionResult, LlmMessage, LlmProvider, LlmTokenUsage } from "./types.js";
 
 export interface UsageContext {
@@ -79,6 +80,12 @@ export function createMonitoredLlmProvider(config: FactoryConfig, projects: Proj
     id: provider.id,
     model: provider.model,
     async complete(request: LlmCompletionRequest): Promise<LlmCompletionResult> {
+      if (projects.summarizeLlmUsage().estimatedCostUsd >= config.llmCostBudgetUsd) {
+        throw new LlmError(
+          "llm_budget_exceeded",
+          `Estimated model cost has reached the configured budget of ${config.llmCostBudgetUsd} USD.`,
+        );
+      }
       const completion = await provider.complete(request);
       const context = usageContext.getStore();
       projects.recordLlmUsage({
@@ -107,11 +114,22 @@ export function usageSummaryResponse(
   projects: ProjectStore,
   config: FactoryConfig,
   filter: LlmUsageFilter = {},
-): LlmUsageSummary & { inputCostPerMillion: number; outputCostPerMillion: number } {
+): LlmUsageSummary & {
+  inputCostPerMillion: number;
+  outputCostPerMillion: number;
+  costBudgetUsd: number;
+  budgetReached: boolean;
+  remainingBudgetUsd: number;
+} {
+  const totalSpent = projects.summarizeLlmUsage().estimatedCostUsd;
+  const remaining = Math.max(0, config.llmCostBudgetUsd - totalSpent);
   return {
     ...projects.summarizeLlmUsage(filter),
     inputCostPerMillion: config.llmInputCostPerMillion,
     outputCostPerMillion: config.llmOutputCostPerMillion,
+    costBudgetUsd: config.llmCostBudgetUsd,
+    budgetReached: totalSpent >= config.llmCostBudgetUsd,
+    remainingBudgetUsd: Math.round(remaining * 1_000_000_000) / 1_000_000_000,
   };
 }
 
