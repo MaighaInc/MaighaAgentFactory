@@ -29,6 +29,7 @@ export interface FactoryConfig {
   approvalSeparationOfDuties: boolean;
   llmInputCostPerMillion: number;
   llmOutputCostPerMillion: number;
+  llmCostBudgetUsd: number;
   oidcIssuer: string;
   oidcClientId: string;
   oidcClientSecret: string;
@@ -77,6 +78,19 @@ function readCostRate(value: string | undefined, fallback: number, name: string)
   }
 
   return rate;
+}
+
+function readCostBudget(value: string | undefined): number {
+  if (value === undefined || value === "") {
+    return 10;
+  }
+
+  const budget = Number(value);
+  if (!Number.isFinite(budget) || budget <= 0) {
+    throw new Error(`Invalid LLM_COST_BUDGET_USD "${value}". Use a number greater than 0.`);
+  }
+
+  return budget;
 }
 
 function readPort(value: string | undefined, fallback: number): number {
@@ -300,6 +314,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
     ),
     llmInputCostPerMillion: readCostRate(env.LLM_INPUT_COST_PER_MILLION, 0.15, "LLM_INPUT_COST_PER_MILLION"),
     llmOutputCostPerMillion: readCostRate(env.LLM_OUTPUT_COST_PER_MILLION, 0.6, "LLM_OUTPUT_COST_PER_MILLION"),
+    llmCostBudgetUsd: readCostBudget(env.LLM_COST_BUDGET_USD),
     oidcIssuer,
     oidcClientId,
     oidcClientSecret:

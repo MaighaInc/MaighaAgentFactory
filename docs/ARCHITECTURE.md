@@ -27,7 +27,7 @@ The API uses the Node.js built-in HTTP server. Configuration is loaded from envi
 | Persistence | `src/projects/store.ts` | Store projects, tasks, runs, workflows, and operational records in SQLite |
 | Workspaces | `src/projects/workspace.ts` | Keep generated files inside `data/workspaces/<projectId>/<taskId>` |
 | Workspace Git | `src/projects/workspace-git.ts` | Initialize each generated workspace and commit on `feature/generated-application` |
-| LLM access | `src/llm/` | Provide mock and OpenAI-compatible completions, and record token usage |
+| LLM access | `src/llm/` | Provide mock and OpenAI-compatible completions, record token usage, and enforce the model cost budget |
 | Agents | `src/agents/` | Architect, Developer, QA, and DevOps behavior, plus resource and performance views |
 | Workflow | `src/workflow/` | Own workflow state, LangGraph execution, recovery, approval, queueing, and concurrency |
 | Docker | `src/projects/docker-build.ts` and the related Docker modules | Build, start, inspect, and record generated application containers, including Docker Compose start |
@@ -59,7 +59,7 @@ The registered workflow agents are Architect, Developer, QA, and DevOps.
 | QA | `TESTING` | Test plan, execution results, failure report, repair cycles, `test-plan.md`, `test-report.json`, and `defect-report.md` |
 | DevOps | `DOCKER_BUILD` | Dockerfile, `.dockerignore`, `docker-compose.yml`, `docker-build-report.json`, and `deployment-report.md` |
 
-Agent calls go through a provider-independent LLM interface. The default provider is `mock`. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY`. Status responses do not include the API key.
+Agent calls go through a provider-independent LLM interface. The default provider is `mock`. `openai-compatible` uses `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY`. Status responses do not include the API key. Before each call, the monitored provider sums stored estimated cost. When total spend reaches `LLM_COST_BUDGET_USD` (default 10.00 USD), the call stops with 429 `llm_budget_exceeded`.
 
 Each agent run records task id, agent id, status, input references, output artifacts, errors, duration, and model usage when a model was called. Agent resource allocations mark an agent busy while work runs and are released when the work finishes.
 
@@ -128,7 +128,7 @@ Provider tokens are not sent to the browser. Sessions live in API memory, so a r
 
 ## Monitoring
 
-Model completions record input tokens, output tokens, total tokens, and estimated cost. Totals are available for the factory, a project, a task, and an agent.
+Model completions record input tokens, output tokens, total tokens, and estimated cost. Totals are available for the factory, a project, a task, and an agent. The model cost budget `LLM_COST_BUDGET_USD` stops new model calls when total estimated spend reaches the configured limit. `GET /usage` reports `costBudgetUsd`, `budgetReached`, and `remainingBudgetUsd`.
 
 Agent performance metrics summarize stored runs for each registered agent, including success rate, duration, token usage, and estimated cost. Metrics can be read for all agents, one agent, one project, or one task.
 

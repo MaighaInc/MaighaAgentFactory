@@ -15,6 +15,7 @@ export interface FactorySettings {
     timeoutMs: number;
     inputCostPerMillion: number;
     outputCostPerMillion: number;
+    costBudgetUsd: number;
   };
   execution: {
     workflowTimeoutMs: number;
@@ -54,6 +55,7 @@ export function describeFactorySettings(config: FactoryConfig): FactorySettings 
       timeoutMs: config.llmTimeoutMs,
       inputCostPerMillion: config.llmInputCostPerMillion,
       outputCostPerMillion: config.llmOutputCostPerMillion,
+      costBudgetUsd: config.llmCostBudgetUsd,
     },
     execution: {
       workflowTimeoutMs: config.workflowTimeoutMs,

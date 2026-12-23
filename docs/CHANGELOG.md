@@ -60,6 +60,7 @@ The first documented platform version. It accepts a plain-English requirement an
 - Limited concurrent workflow execution with `MAX_CONCURRENT_WORKFLOWS`, default 2.
 - Recorded model token usage and estimated cost.
 - Reported agent performance metrics for runs, duration, token usage, and estimated cost.
+- Added a model cost budget cap. `LLM_COST_BUDGET_USD` defaults to 10.00 USD. Before each model call, the API sums stored estimated cost; when total spend reaches the cap, the call does not start and returns 429 `llm_budget_exceeded`. `GET /usage` reports `costBudgetUsd`, `budgetReached`, and `remainingBudgetUsd`; `GET /settings` and `GET /llm/status` report `costBudgetUsd`.
 
 ### Documentation
 
@@ -206,3 +207,4 @@ The first documented platform version. It accepts a plain-English requirement an
 - A real model call needs `LLM_API_KEY`. The mock provider works without a key.
 - Agents do not deploy directly to production.
 - Milestone 13 is complete. When OIDC login is not configured, API routes stay open on loopback. Sessions are kept in API memory and end when the API restarts.
+- Model cost budget is checked before each model call and uses stored estimated cost. Calls already in progress can finish above the budget.

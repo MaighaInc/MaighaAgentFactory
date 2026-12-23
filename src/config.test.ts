@@ -29,6 +29,7 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.maxConcurrentWorkflows, 2);
   assert.equal(config.llmInputCostPerMillion, 0.15);
   assert.equal(config.llmOutputCostPerMillion, 0.6);
+  assert.equal(config.llmCostBudgetUsd, 10);
 });
 
 test("loadConfig reads model cost rates", () => {
@@ -42,6 +43,17 @@ test("loadConfig reads model cost rates", () => {
 
 test("loadConfig rejects an invalid model cost rate", () => {
   assert.throws(() => loadConfig({ LLM_INPUT_COST_PER_MILLION: "-1" }), /LLM_INPUT_COST_PER_MILLION/);
+});
+
+test("loadConfig reads the model cost budget", () => {
+  const config = loadConfig({ LLM_COST_BUDGET_USD: "2.5" });
+  assert.equal(config.llmCostBudgetUsd, 2.5);
+});
+
+test("loadConfig rejects an invalid model cost budget", () => {
+  assert.throws(() => loadConfig({ LLM_COST_BUDGET_USD: "0" }), /LLM_COST_BUDGET_USD/);
+  assert.throws(() => loadConfig({ LLM_COST_BUDGET_USD: "-1" }), /LLM_COST_BUDGET_USD/);
+  assert.throws(() => loadConfig({ LLM_COST_BUDGET_USD: "abc" }), /LLM_COST_BUDGET_USD/);
 });
 
 test("loadConfig reads the concurrent workflow limit", () => {

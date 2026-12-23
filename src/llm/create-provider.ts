@@ -9,6 +9,7 @@ export interface LlmStatus {
   baseUrl: string | null;
   apiKeyConfigured: boolean;
   ready: boolean;
+  costBudgetUsd: number;
 }
 
 export function describeLlmStatus(config: FactoryConfig): LlmStatus {
@@ -21,6 +22,7 @@ export function describeLlmStatus(config: FactoryConfig): LlmStatus {
     baseUrl: config.llmProvider === "openai-compatible" ? config.llmBaseUrl : null,
     apiKeyConfigured,
     ready,
+    costBudgetUsd: config.llmCostBudgetUsd,
   };
 }
 
