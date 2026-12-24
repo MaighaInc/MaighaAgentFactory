@@ -7,7 +7,7 @@ Use this guide when the factory does not start, a request is rejected, or a gene
 Install dependencies and build before starting the API:
 
 ```powershell
-cd E:\MaiGit\MaighaAgentFactory
+cd E:\mpee\products\agent-factory
 npm install
 npm run build
 npm start
@@ -24,7 +24,7 @@ A healthy response has status `ok`.
 Start the dashboard in a second window:
 
 ```powershell
-cd E:\MaiGit\MaighaAgentFactory
+cd E:\mpee\products\agent-factory
 npm run dev:dashboard
 ```
 

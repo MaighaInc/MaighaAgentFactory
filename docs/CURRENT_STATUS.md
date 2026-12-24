@@ -304,7 +304,7 @@ None.
 Start the API:
 
 ```powershell
-cd E:\MaiGit\MaighaAgentFactory
+cd E:\mpee\products\agent-factory
 npm install
 npm run build
 npm start
@@ -465,7 +465,7 @@ Each registered agent reports run counts, success rate, duration, token usage, a
 In a second PowerShell window:
 
 ```powershell
-cd E:\MaiGit\MaighaAgentFactory
+cd E:\mpee\products\agent-factory
 npm run dev:dashboard
 ```
 
