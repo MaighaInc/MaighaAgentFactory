@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { withAgentResource } from "../agents/resources.js";
-import { runArchitectAgent } from "../agents/architect.js";
+import { runArchitectAgent, type AgentRunResult } from "../agents/architect.js";
+import { workflowRunIdentity } from "../iam/identity.js";
 import { runDeveloperAgent, runDeveloperRepair } from "../agents/developer.js";
 import { runDevopsAgent } from "../agents/devops.js";
 import { executeQaTestPlan, qaExecutionRun } from "../agents/qa-execute.js";
@@ -18,7 +19,7 @@ import { captureContainerLogs } from "../projects/docker-logs.js";
 import { startWorkspaceCompose } from "../projects/docker-compose-start.js";
 import { containerNameFor, removeWorkspaceContainer, startWorkspaceContainer } from "../projects/docker-start.js";
 import { withGeneratedAppPort } from "../projects/generated-port.js";
-import type { ProjectRecord, ProjectStore, TaskRecord, WorkflowRecord } from "../projects/store.js";
+import type { AgentRunRecord, ProjectRecord, ProjectStore, TaskRecord, WorkflowRecord } from "../projects/store.js";
 import { listWorkspaceFiles, workspacePathFor, writeWorkspaceFiles } from "../projects/workspace.js";
 import { commitWorkspaceFiles } from "../projects/workspace-git.js";
 import { approvalBlocksAdvance } from "./approval.js";
@@ -48,6 +49,15 @@ export interface WorkflowExecutionContext {
   workflow: WorkflowRecord;
   result: WorkflowExecutionResult | undefined;
   missing: boolean;
+}
+
+function saveStageRun(context: WorkflowExecutionContext, result: AgentRunResult): AgentRunRecord {
+  return context.projects.saveAgentRun(
+    context.project.id,
+    context.task.id,
+    result,
+    workflowRunIdentity(context.workflow, context.project),
+  );
 }
 
 function advance(projects: ProjectStore, workflow: WorkflowRecord): WorkflowRecord {
@@ -128,7 +138,7 @@ export async function runArchitectureStage(context: WorkflowExecutionContext): P
       taskTitle: task.title,
       taskDescription: task.description,
     });
-    projects.saveAgentRun(project.id, task.id, result);
+    saveStageRun(context, result);
     if (result.status !== "succeeded" || !result.architecture) {
       return fail(context, "ARCHITECTURE", "architect", "Architect Agent did not produce architecture.");
     }
@@ -167,7 +177,7 @@ export async function runDevelopmentStage(context: WorkflowExecutionContext): Pr
       architecture: architectureRun.result.architecture,
       architectureMarkdown,
     });
-    projects.saveAgentRun(project.id, task.id, result);
+    saveStageRun(context, result);
     if (result.status !== "succeeded") {
       return fail(context, "DEVELOPMENT", "developer", "Developer Agent did not generate the application.");
     }
@@ -215,7 +225,7 @@ export async function runTestingStage(context: WorkflowExecutionContext): Promis
       architecture: architectureRun.result.architecture,
       files,
     });
-    const qaStored = projects.saveAgentRun(project.id, task.id, qaResult);
+    const qaStored = saveStageRun(context, qaResult);
     if (qaResult.status !== "succeeded" || !qaResult.testPlan) {
       return fail(context, "TESTING", "qa", "QA Agent did not produce a test plan.");
     }
@@ -243,7 +253,7 @@ export async function runTestingStage(context: WorkflowExecutionContext): Promis
           execution,
           durationMs: 0,
         });
-        const executionStored = projects.saveAgentRun(project.id, task.id, executionRun);
+        const executionStored = saveStageRun(context, executionRun);
         writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, executionRun.outputArtifacts);
         const report = createQaFailureReport(execution, testPlan);
         const reportRun = qaFailureReportRun({
@@ -253,7 +263,7 @@ export async function runTestingStage(context: WorkflowExecutionContext): Promis
           report,
           durationMs: 0,
         });
-        projects.saveAgentRun(project.id, task.id, reportRun);
+        saveStageRun(context, reportRun);
         writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, reportRun.outputArtifacts);
         return { passed: execution.passed, defectCount: report.defectCount };
       },
@@ -281,7 +291,7 @@ export async function runTestingStage(context: WorkflowExecutionContext): Promis
             currentFiles: workspace.files.map((file) => ({ name: file.path, content: file.content })),
           }),
         );
-        projects.saveAgentRun(project.id, task.id, repaired);
+        saveStageRun(context, repaired);
         if (repaired.status !== "succeeded") {
           return false;
         }
@@ -295,16 +305,12 @@ export async function runTestingStage(context: WorkflowExecutionContext): Promis
         return true;
       },
     });
-    projects.saveAgentRun(
-      project.id,
-      task.id,
-      qaRepairCycleRun({
+    saveStageRun(context, qaRepairCycleRun({
         taskId: task.id,
         architecture,
         result: cycle,
         durationMs: Date.now() - started,
-      }),
-    );
+      }),);
     if (!cycle.passed) {
       return fail(context, "TESTING", "qa", "QA did not pass after the repair limit.");
     }
@@ -338,7 +344,7 @@ export async function runDockerBuildStage(context: WorkflowExecutionContext): Pr
       architecture: developerRun.result.architecture,
       files: files.map((file) => ({ name: file.path, content: file.content })),
     });
-    projects.saveAgentRun(project.id, task.id, result);
+    saveStageRun(context, result);
     if (result.status !== "succeeded") {
       return fail(context, "DOCKER_BUILD", "devops", "DevOps Agent did not generate Docker files.");
     }
@@ -354,7 +360,7 @@ export async function runDockerBuildStage(context: WorkflowExecutionContext): Pr
     }
     const built = await buildWorkspaceImage(workspacePath, task.id);
     const buildReport = dockerBuildReportFromResult(built);
-    projects.saveAgentRun(project.id, task.id, {
+    saveStageRun(context, {
       taskId: task.id,
       agentId: "docker-build",
       status: "succeeded",
@@ -402,7 +408,7 @@ export async function runContainerTestStage(context: WorkflowExecutionContext): 
     const startedContainer = useCompose
       ? await withGeneratedAppPort(config.generatedAppPort, async (port) => {
           const startedCompose = await startWorkspaceCompose(workspacePath, task.id, port);
-          projects.saveAgentRun(project.id, task.id, {
+          saveStageRun(context, {
             taskId: task.id,
             agentId: "docker-compose-start",
             status: "succeeded",
@@ -423,7 +429,7 @@ export async function runContainerTestStage(context: WorkflowExecutionContext): 
           };
         })
       : await withGeneratedAppPort(config.generatedAppPort, (port) => startWorkspaceContainer(task.id, port));
-    projects.saveAgentRun(project.id, task.id, {
+    saveStageRun(context, {
       taskId: task.id,
       agentId: "docker-start",
       status: "succeeded",
@@ -436,7 +442,7 @@ export async function runContainerTestStage(context: WorkflowExecutionContext): 
       modelUsage: null,
     });
     const health = await verifyContainerHealth(task.id, startedContainer.hostPort, startedContainer.containerName);
-    projects.saveAgentRun(project.id, task.id, {
+    saveStageRun(context, {
       taskId: task.id,
       agentId: "docker-health",
       status: health.healthy ? "succeeded" : "failed",
@@ -452,7 +458,7 @@ export async function runContainerTestStage(context: WorkflowExecutionContext): 
       return fail(context, "CONTAINER_TEST", "docker-health", "Generated application container is not healthy.");
     }
     const captured = await captureContainerLogs(task.id, startedContainer.imageTag, startedContainer.containerName);
-    projects.saveAgentRun(project.id, task.id, {
+    saveStageRun(context, {
       taskId: task.id,
       agentId: "docker-logs",
       status: "succeeded",

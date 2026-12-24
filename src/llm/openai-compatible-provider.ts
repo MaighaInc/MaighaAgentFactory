@@ -7,6 +7,7 @@ export interface OpenAiCompatibleOptions {
   baseUrl: string;
   apiKey: string;
   timeoutMs: number;
+  maxTokens?: number;
   fetchImpl?: typeof fetch;
 }
 
@@ -43,6 +44,7 @@ export function createOpenAiCompatibleProvider(options: OpenAiCompatibleOptions)
           body: JSON.stringify({
             model: options.model,
             messages: request.messages,
+            ...(typeof options.maxTokens === "number" ? { max_tokens: options.maxTokens } : {}),
           }),
           signal: AbortSignal.timeout(options.timeoutMs),
         });

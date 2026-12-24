@@ -15,6 +15,8 @@ See:
 - [docs/AGENT_SPECIFICATIONS.md](docs/AGENT_SPECIFICATIONS.md) — registered agents, inputs, outputs, and limits
 - [docs/WORKFLOW_DESIGN.md](docs/WORKFLOW_DESIGN.md) — workflow states, execution, approval, and recovery
 - [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) — isolation, secrets, approval, and deployment limits
+- [docs/PHASE2_IAM_INTEGRATION.md](docs/PHASE2_IAM_INTEGRATION.md) — Maigha IAM mode: bearer tokens, organization and project context, scoped agents, execution history, and audit
+- [docs/PHASE2_TEST_FROM_SCRATCH.md](docs/PHASE2_TEST_FROM_SCRATCH.md) — Phase 2 test steps from scratch
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — startup, configuration, API errors, Docker, and GitHub checks
 - [docs/CHANGELOG.md](docs/CHANGELOG.md) — platform changes recorded for the current version
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — milestone roadmap and task sequence
@@ -61,7 +63,7 @@ curl http://127.0.0.1:3800/llm/status
 curl -Method POST http://127.0.0.1:3800/llm/complete -ContentType "application/json" -Body '{"messages":[{"role":"user","content":"Design Hello Factory"}]}'
 ```
 
-`LLM_PROVIDER` defaults to `mock`. Set `LLM_PROVIDER=openai-compatible` and `LLM_API_KEY` in a local `.env` file to call an OpenAI-compatible endpoint. `LLM_MODEL`, `LLM_BASE_URL`, and `LLM_TIMEOUT_MS` select the model, endpoint, and timeout. `LLM_COST_BUDGET_USD` defaults to 10.00 and stops new model calls when total estimated cost reaches that value. Status responses do not include the API key.
+`LLM_PROVIDER` defaults to `mock`. Set `LLM_PROVIDER=openai-compatible` and `LLM_API_KEY` in a local `.env` file to call an OpenAI-compatible endpoint. `LLM_MODEL`, `LLM_BASE_URL`, and `LLM_TIMEOUT_MS` select the model, endpoint, and timeout. `LLM_MAX_TOKENS` is an optional output token limit; when it is unset, the request has no `max_tokens` field and the provider default applies. `LLM_COST_BUDGET_USD` defaults to 10.00 and stops new model calls when total estimated cost reaches that value. Status responses do not include the API key.
 
 Submit a requirement for a project. This creates a task, runs the Architect Agent, and stores the architecture:
 

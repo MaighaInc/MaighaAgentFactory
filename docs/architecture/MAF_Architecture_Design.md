@@ -552,7 +552,7 @@ The workflow `DEPLOYMENT` stage does **not** start a new production service. It 
 | Provider | Selection | Behaviour |
 |---|---|---|
 | `mock` | Default when `LLM_PROVIDER` is unset or `mock`. | Produces deterministic local output for development and tests; no API key or network call. Estimates token counts from text length. |
-| `openai-compatible` | `LLM_PROVIDER=openai-compatible`. | Sends `POST <LLM_BASE_URL>/chat/completions` with `Authorization: Bearer <LLM_API_KEY>`, `model` and `messages`. Timeout is `LLM_TIMEOUT_MS` (default 30,000 ms). Reads `choices[0].message.content` and `usage` when present. |
+| `openai-compatible` | `LLM_PROVIDER=openai-compatible`. | Sends `POST <LLM_BASE_URL>/chat/completions` with `Authorization: Bearer <LLM_API_KEY>`, `model`, `messages`, and `max_tokens` when `LLM_MAX_TOKENS` is set. Timeout is `LLM_TIMEOUT_MS` (default 30,000 ms). Reads `choices[0].message.content` and `usage` when present. |
 
 `createMonitoredLlmProvider` wraps the selected provider. Each completion records an `llm_usage_events` row with provider, model, input/output/total tokens, an `estimated` flag and estimated cost in USD. When called inside agent work, async-local usage context attributes the event to project, task and agent. A direct `POST /llm/complete` has null attribution. Cost rates default to `LLM_INPUT_COST_PER_MILLION=0.15` and `LLM_OUTPUT_COST_PER_MILLION=0.60`.
 
@@ -820,7 +820,7 @@ The workspace writer accepts any safe path from an agent. A generated file name 
 
 ## 5.7 External service contracts
 
-**LLM chat completions.** Request: `POST {LLM_BASE_URL}/chat/completions` with `Authorization: Bearer ...` and JSON `{ "model": "<LLM_MODEL>", "messages": [{"role":"system|user|assistant","content":"..."}] }`. Expected response: HTTP 2xx with `choices[0].message.content` as non-empty text and optional `usage`. The provider stores reported token counts when present; otherwise it estimates from input and output text. A missing key raises `llm_unavailable`; non-2xx, timeout, network error or empty content raises `llm_failed`.
+**LLM chat completions.** Request: `POST {LLM_BASE_URL}/chat/completions` with `Authorization: Bearer ...` and JSON `{ "model": "<LLM_MODEL>", "messages": [{"role":"system|user|assistant","content":"..."}], "max_tokens": <LLM_MAX_TOKENS when set> }`. Expected response: HTTP 2xx with `choices[0].message.content` as non-empty text and optional `usage`. The provider stores reported token counts when present; otherwise it estimates from input and output text. A missing key raises `llm_unavailable`; non-2xx, timeout, network error or empty content raises `llm_failed`.
 
 **GitHub REST.** Base URL `GITHUB_API_URL` (default `https://api.github.com`). Requests use HTTPS, bearer auth, JSON accept header and a 15-second timeout. The client checks status codes explicitly and maps errors to `GithubError` codes. Repository lookup and PR lookup treat 404 and missing open PRs as defined outcomes rather than generic failures.
 
@@ -850,6 +850,7 @@ All runtime configuration is read from environment variables by `loadConfig`. In
 | `LLM_BASE_URL` | `https://api.openai.com/v1` | HTTP or HTTPS URL, trailing slash removed | Remote provider endpoint. |
 | `LLM_API_KEY` | empty | String; secret | Bearer token for remote provider. |
 | `LLM_TIMEOUT_MS` | `30000` | Integer 1000–120000 | Remote provider abort signal. |
+| `LLM_MAX_TOKENS` | unset | Integer 1–131072, or empty | `max_tokens` limit in each remote provider request. When unset, the field is not sent and the provider default applies. |
 | `LLM_INPUT_COST_PER_MILLION` | `0.15` | Number ≥ 0 | Cost estimate. |
 | `LLM_OUTPUT_COST_PER_MILLION` | `0.60` | Number ≥ 0 | Cost estimate. |
 | `GITHUB_TOKEN` or `GH_TOKEN` | empty | String; secret; `GITHUB_TOKEN` wins | GitHub REST and Git publish. |

@@ -58,6 +58,7 @@ Copy `.env.example` to `.env` only when local overrides are needed. Do not commi
 | `MAX_CONCURRENT_WORKFLOWS` | Integer from 1 to 32 |
 | `LLM_PROVIDER` | `mock` or `openai-compatible` |
 | `LLM_TIMEOUT_MS` | Integer from 1000 to 120000 |
+| `LLM_MAX_TOKENS` | Optional integer from 1 to 131072. Leave unset for the provider default |
 | `LLM_INPUT_COST_PER_MILLION` | Number greater than or equal to 0 |
 | `LLM_OUTPUT_COST_PER_MILLION` | Number greater than or equal to 0 |
 | `LLM_COST_BUDGET_USD` | Number greater than 0. Default 10.00 |
@@ -80,6 +81,8 @@ An invalid value throws during configuration load. Correct the value and start t
 To call an OpenAI-compatible endpoint, set `LLM_PROVIDER=openai-compatible` and `LLM_API_KEY` in the local environment. `GET /llm/status` reports whether a key is configured. A missing key returns `llm_unavailable`.
 
 A failed model request returns `llm_failed`. Check `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_TIMEOUT_MS`.
+
+Some providers cut off a long answer at a low default output limit. A multi-file answer (for example the Developer agent's JSON file list) can be cut off in this way. Set `LLM_MAX_TOKENS` to a value that the model allows, for example `32768`. The provider then sends `max_tokens` in each request. When `LLM_MAX_TOKENS` is unset, no `max_tokens` field is sent.
 
 `LLM_COST_BUDGET_USD` defaults to 10.00. Before each model call, the API sums stored estimated cost across all usage events. When total spend reaches the budget, the call does not start and the API returns 429 `llm_budget_exceeded`. Raise `LLM_COST_BUDGET_USD` and restart the API to continue. `GET /usage` reports `costBudgetUsd`, `budgetReached`, and `remainingBudgetUsd`.
 

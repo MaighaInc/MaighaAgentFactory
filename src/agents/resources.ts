@@ -16,11 +16,11 @@ export interface AgentResourceState {
   }>;
 }
 
-export function listAgentResources(projects: ProjectStore): AgentResourceState[] {
+export function listAgentResources(projects: ProjectStore, projectIds?: string[]): AgentResourceState[] {
   const active = projects.listActiveAgentResources();
   return listRegisteredAgents().map((agent) => {
     const allocations = active
-      .filter((item) => item.agentId === agent.id)
+      .filter((item) => item.agentId === agent.id && (projectIds === undefined || projectIds.includes(item.projectId)))
       .map((item) => ({
         id: item.id,
         projectId: item.projectId,
@@ -38,11 +38,11 @@ export function listAgentResources(projects: ProjectStore): AgentResourceState[]
   });
 }
 
-export function getAgentResource(projects: ProjectStore, agentId: string): AgentResourceState | undefined {
+export function getAgentResource(projects: ProjectStore, agentId: string, projectIds?: string[]): AgentResourceState | undefined {
   if (!findRegisteredAgent(agentId)) {
     return undefined;
   }
-  return listAgentResources(projects).find((agent) => agent.agentId === agentId);
+  return listAgentResources(projects, projectIds).find((agent) => agent.agentId === agentId);
 }
 
 export async function withAgentResource<T>(
