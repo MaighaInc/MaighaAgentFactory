@@ -26,14 +26,14 @@ See:
 
 ## Location
 
-`E:\MaiGit\MaighaAgentFactory`
+`E:\mpee\products\agent-factory`
 
 Public repository: https://github.com/MaighaInc/MaighaAgentFactory
 
 ## Run the API
 
 ```powershell
-cd E:\MaiGit\MaighaAgentFactory
+cd E:\mpee\products\agent-factory
 npm install
 npm run typecheck
 npm run build
@@ -462,7 +462,7 @@ The dashboard calls `GET /api/auth/session` on load. When OIDC login is configur
 Start the API first, then in a second PowerShell window:
 
 ```powershell
-cd E:\MaiGit\MaighaAgentFactory
+cd E:\mpee\products\agent-factory
 npm run typecheck:dashboard
 npm run test:dashboard
 npm run build:dashboard

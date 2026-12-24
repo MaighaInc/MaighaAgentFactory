@@ -1,6 +1,6 @@
 # Phase 2 — Test from Scratch
 
-Product: Agent Factory (`products/MaighaAgentFactory`) integrated with Maigha IAM (`products/iam`).
+Product: Agent Factory (`products/agent-factory`) integrated with Maigha IAM (`products/iam`).
 This procedure starts from a clean machine state and proves the Phase 2 vertical slice.
 
 ## 0. Prerequisites
@@ -17,7 +17,7 @@ Commands run from the repository root (`E:\mpee` in Git Bash on Windows).
 
 ```bash
 cd products/iam && docker compose down -v --remove-orphans
-cd /e/mpee/products/MaighaAgentFactory
+cd /e/mpee/products/agent-factory
 rm -rf data/phase2-demo.sqlite data/phase2-demo.sqlite-* data/phase2-workspaces dist
 ```
 
@@ -26,7 +26,7 @@ rm -rf data/phase2-demo.sqlite data/phase2-demo.sqlite-* data/phase2-workspaces 
 Agent Factory tests use a fake IAM test double (real RS256 JWKS, real `authz/check` rules). The live IAM stack is only needed in section 3.
 
 ```bash
-cd /e/mpee/products/MaighaAgentFactory
+cd /e/mpee/products/agent-factory
 npm install
 npm run typecheck            # exit 0
 npm run build                # exit 0
@@ -66,7 +66,7 @@ curl -fsS http://127.0.0.1:4100/ready # {"status":"ready","database":"ok"}
 ### 3.2 Start Agent Factory in IAM mode
 
 ```bash
-cd /e/mpee/products/MaighaAgentFactory
+cd /e/mpee/products/agent-factory
 npm install
 npm run build
 IAM_ISSUER=http://127.0.0.1:4100 \
@@ -84,7 +84,7 @@ Leave it running in this terminal. Open a second terminal for the checks.
 ### 3.3 Basic checks
 
 ```bash
-cd /e/mpee/products/MaighaAgentFactory
+cd /e/mpee/products/agent-factory
 curl -fsS http://127.0.0.1:3800/health        # 200, service maigha-agent-factory
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3800/projects   # 401 without a token
 curl -s http://127.0.0.1:3800/auth/session    # {"configured":true,"mode":"iam",...}
@@ -125,7 +125,7 @@ Or open `data/phase2-demo.sqlite` with any SQLite tool: tables `agents`, `agent_
 ## 4. Existing functionality preserved (legacy local mode)
 
 ```bash
-cd /e/mpee/products/MaighaAgentFactory
+cd /e/mpee/products/agent-factory
 # stop the IAM-mode server, then start without IAM variables (default port 3800)
 npm start
 ```
@@ -143,7 +143,7 @@ The existing 248 tests (now 252 with Phase 2) also prove existing capabilities s
 
 ```bash
 # stop Agent Factory (Ctrl+C in its terminal)
-cd /e/mpee/products/MaighaAgentFactory
+cd /e/mpee/products/agent-factory
 rm -rf data/phase2-demo.sqlite data/phase2-demo.sqlite-* data/phase2-workspaces
 cd /e/mpee/products/iam && docker compose down -v --remove-orphans
 ```
