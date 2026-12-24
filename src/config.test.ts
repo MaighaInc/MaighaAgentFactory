@@ -18,6 +18,7 @@ test("loadConfig uses defaults when environment values are absent", () => {
   assert.equal(config.llmModel, "mock-model");
   assert.equal(config.llmApiKey, "");
   assert.equal(config.llmTimeoutMs, 30000);
+  assert.equal(config.llmMaxTokens, null);
   assert.equal(config.githubToken, "");
   assert.equal(config.githubOwner, "MaighaInc");
   assert.equal(config.githubApiUrl, "https://api.github.com");
@@ -119,6 +120,20 @@ test("loadConfig rejects an unknown LLM provider", () => {
 
 test("loadConfig rejects an invalid LLM timeout", () => {
   assert.throws(() => loadConfig({ LLM_TIMEOUT_MS: "10" }), /Invalid LLM_TIMEOUT_MS/);
+});
+
+test("loadConfig reads LLM_MAX_TOKENS and keeps it unset by default", () => {
+  assert.equal(loadConfig({}).llmMaxTokens, null);
+  assert.equal(loadConfig({ LLM_MAX_TOKENS: "" }).llmMaxTokens, null);
+  assert.equal(loadConfig({ LLM_MAX_TOKENS: "32768" }).llmMaxTokens, 32768);
+  assert.equal(loadConfig({ LLM_MAX_TOKENS: "1" }).llmMaxTokens, 1);
+  assert.equal(loadConfig({ LLM_MAX_TOKENS: "131072" }).llmMaxTokens, 131072);
+});
+
+test("loadConfig rejects an invalid LLM_MAX_TOKENS", () => {
+  for (const value of ["0", "-5", "1.5", "abc", "131073"]) {
+    assert.throws(() => loadConfig({ LLM_MAX_TOKENS: value }), /Invalid LLM_MAX_TOKENS/);
+  }
 });
 
 test("loadConfig reads provided environment values", () => {

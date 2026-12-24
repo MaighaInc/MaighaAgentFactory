@@ -255,6 +255,7 @@ test("GET /settings reports model configuration and execution limits without sec
           apiKeyConfigured: boolean;
           ready: boolean;
           timeoutMs: number;
+          maxTokens: number | null;
           costBudgetUsd: number;
         };
         execution: {
@@ -278,6 +279,7 @@ test("GET /settings reports model configuration and execution limits without sec
       assert.equal(body.llm.apiKeyConfigured, true);
       assert.equal(body.llm.ready, true);
       assert.equal(body.llm.timeoutMs, 30000);
+      assert.equal(body.llm.maxTokens, null);
       assert.equal(body.llm.costBudgetUsd, 10);
       assert.equal(body.execution.workflowTimeoutMs, 300000);
       assert.equal(body.execution.maxConcurrentWorkflows, 4);

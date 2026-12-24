@@ -13,6 +13,7 @@ export interface FactorySettings {
     apiKeyConfigured: boolean;
     ready: boolean;
     timeoutMs: number;
+    maxTokens: number | null;
     inputCostPerMillion: number;
     outputCostPerMillion: number;
     costBudgetUsd: number;
@@ -53,6 +54,7 @@ export function describeFactorySettings(config: FactoryConfig): FactorySettings 
       apiKeyConfigured: llm.apiKeyConfigured,
       ready: llm.ready,
       timeoutMs: config.llmTimeoutMs,
+      maxTokens: config.llmMaxTokens,
       inputCostPerMillion: config.llmInputCostPerMillion,
       outputCostPerMillion: config.llmOutputCostPerMillion,
       costBudgetUsd: config.llmCostBudgetUsd,

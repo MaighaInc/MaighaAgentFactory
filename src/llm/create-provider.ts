@@ -33,6 +33,7 @@ export function createLlmProvider(config: FactoryConfig): LlmProvider {
       baseUrl: config.llmBaseUrl,
       apiKey: config.llmApiKey,
       timeoutMs: config.llmTimeoutMs,
+      ...(config.llmMaxTokens === null ? {} : { maxTokens: config.llmMaxTokens }),
     });
   }
 

@@ -17,6 +17,7 @@ export interface FactoryConfig {
   llmBaseUrl: string;
   llmApiKey: string;
   llmTimeoutMs: number;
+  llmMaxTokens: number | null;
   githubToken: string;
   githubOwner: string;
   githubApiUrl: string;
@@ -38,6 +39,11 @@ export interface FactoryConfig {
   oidcRolesClaim: string;
   oidcSessionTtlMs: number;
   dashboardUrl: string;
+  iamIssuer: string;
+  iamAudience: string;
+  iamJwksUrl: string;
+  iamAuthzUrl: string;
+  iamTimeoutMs: number;
 }
 
 const logLevels: readonly LogLevel[] = ["debug", "info", "warn", "error"];
@@ -154,6 +160,19 @@ function readTimeout(value: string | undefined): number {
   return timeout;
 }
 
+function readMaxTokens(value: string | undefined): number | null {
+  if (value === undefined || value === "") {
+    return null;
+  }
+
+  const maxTokens = Number(value);
+  if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 131072) {
+    throw new Error(`Invalid LLM_MAX_TOKENS "${value}". Use an integer from 1 to 131072, or leave it empty to use the provider default.`);
+  }
+
+  return maxTokens;
+}
+
 function readBaseUrl(value: string | undefined): string {
   const baseUrl = value && value !== "" ? value : "https://api.openai.com/v1";
 
@@ -263,8 +282,21 @@ function defaultModel(provider: LlmProviderName): string {
   return provider === "openai-compatible" ? "gpt-4o-mini" : "mock-model";
 }
 
+function readIamTimeout(value: string | undefined): number {
+  if (value === undefined || value === "") {
+    return 5000;
+  }
+  const timeout = Number(value);
+  if (!Number.isInteger(timeout) || timeout < 500 || timeout > 60000) {
+    throw new Error(`Invalid IAM_TIMEOUT_MS "${value}". Use an integer from 500 to 60000.`);
+  }
+  return timeout;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig {
   const llmProvider = readLlmProvider(env.LLM_PROVIDER);
+  const iamIssuer = readHttpUrl(env.IAM_ISSUER, "", "IAM_ISSUER");
+  const iamAudience = env.IAM_AUDIENCE && env.IAM_AUDIENCE !== "" ? env.IAM_AUDIENCE : "maigha-agent-factory";
   const oidcIssuer = readHttpUrl(env.OIDC_ISSUER, "", "OIDC_ISSUER");
   const oidcClientId = env.OIDC_CLIENT_ID && env.OIDC_CLIENT_ID !== "" ? env.OIDC_CLIENT_ID : "";
   if ((oidcIssuer === "") !== (oidcClientId === "")) {
@@ -291,6 +323,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
     llmBaseUrl: readBaseUrl(env.LLM_BASE_URL),
     llmApiKey: env.LLM_API_KEY && env.LLM_API_KEY !== "" ? env.LLM_API_KEY : "",
     llmTimeoutMs: readTimeout(env.LLM_TIMEOUT_MS),
+    llmMaxTokens: readMaxTokens(env.LLM_MAX_TOKENS),
     githubToken:
       env.GITHUB_TOKEN && env.GITHUB_TOKEN !== ""
         ? env.GITHUB_TOKEN
@@ -328,5 +361,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): FactoryConfig 
     oidcRolesClaim: readOidcRolesClaim(env.OIDC_ROLES_CLAIM),
     oidcSessionTtlMs: readOidcSessionTtl(env.OIDC_SESSION_TTL_MS),
     dashboardUrl: readHttpUrl(env.DASHBOARD_URL, "http://127.0.0.1:3801", "DASHBOARD_URL"),
+    iamIssuer,
+    iamAudience,
+    iamJwksUrl: readHttpUrl(
+      env.IAM_JWKS_URL,
+      iamIssuer === "" ? "" : `${iamIssuer}/api/v1/.well-known/jwks.json`,
+      "IAM_JWKS_URL",
+    ),
+    iamAuthzUrl: readHttpUrl(
+      env.IAM_AUTHZ_URL,
+      iamIssuer === "" ? "" : `${iamIssuer}/api/v1/authz/check`,
+      "IAM_AUTHZ_URL",
+    ),
+    iamTimeoutMs: readIamTimeout(env.IAM_TIMEOUT_MS),
   };
 }

@@ -20,6 +20,7 @@ export interface AgentPerformanceMetrics {
 
 export interface AgentPerformanceFilter {
   projectId?: string;
+  projectIds?: string[];
   taskId?: string;
 }
 
@@ -48,6 +49,9 @@ function summarizeAgent(
     if (filter.projectId !== undefined && run.projectId !== filter.projectId) {
       return false;
     }
+    if (filter.projectIds !== undefined && !filter.projectIds.includes(run.projectId)) {
+      return false;
+    }
     if (filter.taskId !== undefined && run.taskId !== filter.taskId) {
       return false;
     }
@@ -60,6 +64,7 @@ function summarizeAgent(
   const usage = projects.summarizeLlmUsage({
     agentId,
     ...(filter.projectId === undefined ? {} : { projectId: filter.projectId }),
+    ...(filter.projectIds === undefined ? {} : { projectIds: filter.projectIds }),
     ...(filter.taskId === undefined ? {} : { taskId: filter.taskId }),
   });
 

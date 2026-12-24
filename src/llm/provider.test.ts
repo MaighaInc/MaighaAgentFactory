@@ -84,6 +84,111 @@ test("openai-compatible provider sends the configured model and authorization he
     assert.equal(received.authorization, "Bearer test-key");
     assert.equal(received.body?.includes("\"model\":\"factory-model\""), true);
     assert.equal(received.body?.includes("Design Hello Factory"), true);
+    assert.equal(received.body?.includes("max_tokens"), false);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    });
+  }
+});
+
+test("openai-compatible provider sends max_tokens when LLM_MAX_TOKENS is set", async () => {
+  let receivedBody = "";
+  const server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on("data", (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
+    request.on("end", () => {
+      receivedBody = Buffer.concat(chunks).toString("utf8");
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          choices: [{ message: { content: "Developed files" } }],
+        }),
+      );
+    });
+  });
+
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", () => resolve());
+  });
+
+  try {
+    const address = server.address() as AddressInfo;
+    const provider = createLlmProvider(
+      loadConfig({
+        LLM_PROVIDER: "openai-compatible",
+        LLM_MODEL: "factory-model",
+        LLM_BASE_URL: `http://127.0.0.1:${address.port}/v1`,
+        LLM_API_KEY: "test-key",
+        LLM_MAX_TOKENS: "32768",
+      }),
+    );
+    const result = await provider.complete({
+      messages: [{ role: "user", content: "Develop the greeting app" }],
+    });
+
+    assert.equal(result.text, "Developed files");
+    const parsed = JSON.parse(receivedBody) as { model: string; max_tokens?: number; messages: unknown[] };
+    assert.equal(parsed.model, "factory-model");
+    assert.equal(parsed.max_tokens, 32768);
+    assert.equal(parsed.messages.length, 1);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    });
+  }
+});
+
+test("openai-compatible provider omits max_tokens when LLM_MAX_TOKENS is not set", async () => {
+  let receivedBody = "";
+  const server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on("data", (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
+    request.on("end", () => {
+      receivedBody = Buffer.concat(chunks).toString("utf8");
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          choices: [{ message: { content: "Developed files" } }],
+        }),
+      );
+    });
+  });
+
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", () => resolve());
+  });
+
+  try {
+    const address = server.address() as AddressInfo;
+    const provider = createLlmProvider(
+      loadConfig({
+        LLM_PROVIDER: "openai-compatible",
+        LLM_MODEL: "factory-model",
+        LLM_BASE_URL: `http://127.0.0.1:${address.port}/v1`,
+        LLM_API_KEY: "test-key",
+      }),
+    );
+    await provider.complete({ messages: [{ role: "user", content: "Develop the greeting app" }] });
+
+    const parsed = JSON.parse(receivedBody) as Record<string, unknown>;
+    assert.equal(Object.prototype.hasOwnProperty.call(parsed, "max_tokens"), false);
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => {

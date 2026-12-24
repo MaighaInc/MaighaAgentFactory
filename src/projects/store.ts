@@ -14,6 +14,9 @@ export interface ProjectRecord {
   name: string;
   description: string;
   status: "draft";
+  organizationId: string | null;
+  workspaceId: string | null;
+  iamProjectId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -23,6 +26,9 @@ interface ProjectRow {
   name: string;
   description: string;
   status: string;
+  organization_id: string | null;
+  workspace_id: string | null;
+  iam_project_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -47,15 +53,93 @@ interface TaskRow {
   updated_at: string;
 }
 
+export interface ExecutionIdentity {
+  executionId?: string;
+  workflowId?: string | null;
+  organizationId?: string | null;
+  workspaceId?: string | null;
+  agentType?: string | null;
+  initiatingUserId?: string | null;
+  serviceIdentityId?: string | null;
+  grantedPermissions?: string[];
+}
+
 export interface AgentRunRecord {
   id: string;
+  executionId: string;
   projectId: string;
   taskId: string;
   agentId: string;
+  agentType: string | null;
+  workflowId: string | null;
+  organizationId: string | null;
+  workspaceId: string | null;
+  initiatingUserId: string | null;
+  serviceIdentityId: string | null;
+  grantedPermissions: string[];
   status: "succeeded" | "failed";
   result: AgentRunResult;
   createdAt: string;
 }
+
+export type ProvisionedAgentType = "architect" | "developer" | "qa" | "devops";
+
+export interface ProvisionedAgentRecord {
+  id: string;
+  organizationId: string;
+  workspaceId: string | null;
+  name: string;
+  agentType: ProvisionedAgentType;
+  description: string;
+  config: Record<string, unknown>;
+  permissions: string[];
+  allowedProjectIds: string[] | null;
+  serviceIdentityId: string | null;
+  status: "active" | "disabled";
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProvisionedAgentInput {
+  name: string;
+  agentType: ProvisionedAgentType;
+  description?: string;
+  config?: Record<string, unknown>;
+  permissions?: string[];
+  allowedProjectIds?: string[] | null;
+  serviceIdentityId?: string | null;
+}
+
+export interface UpdateProvisionedAgentInput {
+  name?: string;
+  description?: string;
+  config?: Record<string, unknown>;
+  permissions?: string[];
+  allowedProjectIds?: string[] | null;
+  serviceIdentityId?: string | null;
+  status?: "active" | "disabled";
+}
+
+export interface AuditEventRecord {
+  id: string;
+  organizationId: string;
+  actorSubject: string;
+  actorEmail: string;
+  actorType: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  outcome: "succeeded" | "failed" | "denied";
+  permission: string | null;
+  projectId: string | null;
+  requestId: string;
+  sourceIp: string;
+  detail: Record<string, unknown>;
+  createdAt: string;
+}
+
+export type NewAuditEventRecord = Omit<AuditEventRecord, "id" | "createdAt"> & { id?: string; createdAt?: string };
 
 export interface WorkflowRecord {
   id: string;
@@ -130,6 +214,49 @@ interface AgentRunRow {
   agent_id: string;
   status: string;
   result_json: string;
+  created_at: string;
+  execution_id: string | null;
+  workflow_id: string | null;
+  organization_id: string | null;
+  workspace_id: string | null;
+  agent_type: string | null;
+  initiating_user_id: string | null;
+  service_identity_id: string | null;
+  granted_permissions_json: string | null;
+}
+
+interface ProvisionedAgentRow {
+  id: string;
+  organization_id: string;
+  workspace_id: string | null;
+  name: string;
+  agent_type: string;
+  description: string;
+  config_json: string;
+  permissions_json: string;
+  allowed_project_ids_json: string | null;
+  service_identity_id: string | null;
+  status: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface AuditEventRow {
+  id: string;
+  organization_id: string;
+  actor_subject: string;
+  actor_email: string;
+  actor_type: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  outcome: string;
+  permission: string | null;
+  project_id: string | null;
+  request_id: string;
+  source_ip: string;
+  detail_json: string;
   created_at: string;
 }
 
@@ -338,6 +465,7 @@ export interface LlmUsageEvent {
 
 export interface LlmUsageFilter {
   projectId?: string;
+  projectIds?: string[];
   taskId?: string;
   agentId?: string;
 }
@@ -425,17 +553,33 @@ interface WorkflowQueueRow {
 }
 
 export interface ProjectStore {
-  createProject(input: CreateProjectInput): ProjectRecord;
-  listProjects(): ProjectRecord[];
+  createProject(
+    input: CreateProjectInput,
+    context?: { organizationId?: string | null; workspaceId?: string | null; iamProjectId?: string | null },
+  ): ProjectRecord;
+  listProjects(organizationId?: string): ProjectRecord[];
   getProject(id: string): ProjectRecord | undefined;
   createTask(projectId: string, input: CreateTaskInput): TaskRecord | undefined;
   listTasks(projectId: string): TaskRecord[];
   getTask(id: string): TaskRecord | undefined;
   updateTaskStatus(id: string, status: TaskStatus): TaskRecord | undefined;
-  saveAgentRun(projectId: string, taskId: string, result: AgentRunResult): AgentRunRecord;
+  saveAgentRun(projectId: string, taskId: string, result: AgentRunResult, identity?: ExecutionIdentity): AgentRunRecord;
   listAgentRuns(taskId: string): AgentRunRecord[];
+  listAgentRunsForAgent(agentId: string, organizationId: string): AgentRunRecord[];
+  listAgentRunsByOrganization(organizationId: string): AgentRunRecord[];
   listAllAgentRuns(): AgentRunRecord[];
   getAgentRun(id: string): AgentRunRecord | undefined;
+  listProvisionedAgents(organizationId: string): ProvisionedAgentRecord[];
+  getProvisionedAgent(id: string): ProvisionedAgentRecord | undefined;
+  createProvisionedAgent(
+    organizationId: string,
+    workspaceId: string | null,
+    input: CreateProvisionedAgentInput,
+    createdBy: string,
+  ): ProvisionedAgentRecord;
+  updateProvisionedAgent(id: string, patch: UpdateProvisionedAgentInput): ProvisionedAgentRecord | undefined;
+  recordAuditEvent(event: NewAuditEventRecord): AuditEventRecord;
+  listAuditEvents(organizationId: string, limit?: number): AuditEventRecord[];
   createWorkflow(
     projectId: string,
     taskId: string,
@@ -552,11 +696,58 @@ function mapWorkflow(row: WorkflowRow): WorkflowRecord {
 function mapAgentRun(row: AgentRunRow): AgentRunRecord {
   return {
     id: row.id,
+    executionId: row.execution_id ?? row.id,
     projectId: row.project_id,
     taskId: row.task_id,
     agentId: row.agent_id,
+    agentType: row.agent_type ?? null,
+    workflowId: row.workflow_id ?? null,
+    organizationId: row.organization_id ?? null,
+    workspaceId: row.workspace_id ?? null,
+    initiatingUserId: row.initiating_user_id ?? null,
+    serviceIdentityId: row.service_identity_id ?? null,
+    grantedPermissions: row.granted_permissions_json ? (JSON.parse(row.granted_permissions_json) as string[]) : [],
     status: row.status === "failed" ? "failed" : "succeeded",
     result: JSON.parse(row.result_json) as AgentRunResult,
+    createdAt: row.created_at,
+  };
+}
+
+function mapProvisionedAgent(row: ProvisionedAgentRow): ProvisionedAgentRecord {
+  return {
+    id: row.id,
+    organizationId: row.organization_id,
+    workspaceId: row.workspace_id ?? null,
+    name: row.name,
+    agentType: row.agent_type as ProvisionedAgentType,
+    description: row.description,
+    config: JSON.parse(row.config_json) as Record<string, unknown>,
+    permissions: JSON.parse(row.permissions_json) as string[],
+    allowedProjectIds: row.allowed_project_ids_json === null ? null : (JSON.parse(row.allowed_project_ids_json) as string[]),
+    serviceIdentityId: row.service_identity_id ?? null,
+    status: row.status === "disabled" ? "disabled" : "active",
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapAuditEvent(row: AuditEventRow): AuditEventRecord {
+  return {
+    id: row.id,
+    organizationId: row.organization_id,
+    actorSubject: row.actor_subject,
+    actorEmail: row.actor_email,
+    actorType: row.actor_type,
+    action: row.action,
+    targetType: row.target_type,
+    targetId: row.target_id,
+    outcome: row.outcome === "denied" || row.outcome === "failed" ? row.outcome : "succeeded",
+    permission: row.permission ?? null,
+    projectId: row.project_id ?? null,
+    requestId: row.request_id,
+    sourceIp: row.source_ip,
+    detail: JSON.parse(row.detail_json) as Record<string, unknown>,
     createdAt: row.created_at,
   };
 }
@@ -567,6 +758,9 @@ function mapProject(row: ProjectRow): ProjectRecord {
     name: row.name,
     description: row.description,
     status: "draft",
+    organizationId: row.organization_id ?? null,
+    workspaceId: row.workspace_id ?? null,
+    iamProjectId: row.iam_project_id ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -778,6 +972,41 @@ export function openProjectStore(databasePath: string): ProjectStore {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS agents (
+      id TEXT PRIMARY KEY,
+      organization_id TEXT NOT NULL,
+      workspace_id TEXT,
+      name TEXT NOT NULL,
+      agent_type TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      config_json TEXT NOT NULL DEFAULT '{}',
+      permissions_json TEXT NOT NULL DEFAULT '[]',
+      allowed_project_ids_json TEXT,
+      service_identity_id TEXT,
+      status TEXT NOT NULL DEFAULT 'active',
+      created_by TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_events (
+      id TEXT PRIMARY KEY,
+      organization_id TEXT NOT NULL,
+      actor_subject TEXT NOT NULL DEFAULT '',
+      actor_email TEXT NOT NULL DEFAULT '',
+      actor_type TEXT NOT NULL DEFAULT 'user',
+      action TEXT NOT NULL,
+      target_type TEXT NOT NULL DEFAULT '',
+      target_id TEXT NOT NULL DEFAULT '',
+      outcome TEXT NOT NULL,
+      permission TEXT,
+      project_id TEXT,
+      request_id TEXT NOT NULL DEFAULT '',
+      source_ip TEXT NOT NULL DEFAULT '',
+      detail_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
   `);
 
   database.exec(`
@@ -791,17 +1020,49 @@ export function openProjectStore(databasePath: string): ProjectStore {
     WHERE status = 'running'
   `);
 
+  const projectColumns = database.prepare("PRAGMA table_info(projects)").all() as Array<{ name: string }>;
+  if (!projectColumns.some((column) => column.name === "organization_id")) {
+    database.exec("ALTER TABLE projects ADD COLUMN organization_id TEXT");
+  }
+  if (!projectColumns.some((column) => column.name === "workspace_id")) {
+    database.exec("ALTER TABLE projects ADD COLUMN workspace_id TEXT");
+  }
+  if (!projectColumns.some((column) => column.name === "iam_project_id")) {
+    database.exec("ALTER TABLE projects ADD COLUMN iam_project_id TEXT");
+  }
+  const agentRunColumnsInfo = database.prepare("PRAGMA table_info(agent_runs)").all() as Array<{ name: string }>;
+  const agentRunExtraColumns: Array<{ name: string; definition: string }> = [
+    { name: "execution_id", definition: "execution_id TEXT" },
+    { name: "workflow_id", definition: "workflow_id TEXT" },
+    { name: "organization_id", definition: "organization_id TEXT" },
+    { name: "workspace_id", definition: "workspace_id TEXT" },
+    { name: "agent_type", definition: "agent_type TEXT" },
+    { name: "initiating_user_id", definition: "initiating_user_id TEXT" },
+    { name: "service_identity_id", definition: "service_identity_id TEXT" },
+    { name: "granted_permissions_json", definition: "granted_permissions_json TEXT" },
+  ];
+  for (const column of agentRunExtraColumns) {
+    if (!agentRunColumnsInfo.some((existing) => existing.name === column.name)) {
+      database.exec(`ALTER TABLE agent_runs ADD COLUMN ${column.definition}`);
+    }
+  }
   const insertProject = database.prepare(`
-    INSERT INTO projects (id, name, description, status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO projects (id, name, description, status, created_at, updated_at, organization_id, workspace_id, iam_project_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const selectProjects = database.prepare(`
-    SELECT id, name, description, status, created_at, updated_at
+    SELECT id, name, description, status, created_at, updated_at, organization_id, workspace_id, iam_project_id
     FROM projects
     ORDER BY created_at DESC, id DESC
   `);
+  const selectProjectsByOrganization = database.prepare(`
+    SELECT id, name, description, status, created_at, updated_at, organization_id, workspace_id, iam_project_id
+    FROM projects
+    WHERE organization_id = ?
+    ORDER BY created_at DESC, id DESC
+  `);
   const selectProject = database.prepare(`
-    SELECT id, name, description, status, created_at, updated_at
+    SELECT id, name, description, status, created_at, updated_at, organization_id, workspace_id, iam_project_id
     FROM projects
     WHERE id = ?
   `);
@@ -825,25 +1086,70 @@ export function openProjectStore(databasePath: string): ProjectStore {
     SET status = ?, updated_at = ?
     WHERE id = ?
   `);
+  const agentRunColumns =
+    "id, project_id, task_id, agent_id, status, result_json, created_at, execution_id, workflow_id, organization_id, workspace_id, agent_type, initiating_user_id, service_identity_id, granted_permissions_json";
   const insertAgentRun = database.prepare(`
-    INSERT INTO agent_runs (id, project_id, task_id, agent_id, status, result_json, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO agent_runs (id, project_id, task_id, agent_id, status, result_json, created_at, execution_id, workflow_id, organization_id, workspace_id, agent_type, initiating_user_id, service_identity_id, granted_permissions_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const selectAgentRuns = database.prepare(`
-    SELECT id, project_id, task_id, agent_id, status, result_json, created_at
+    SELECT ${agentRunColumns}
     FROM agent_runs
     WHERE task_id = ?
     ORDER BY created_at ASC, id ASC
   `);
-  const selectAgentRun = database.prepare(`
-    SELECT id, project_id, task_id, agent_id, status, result_json, created_at
+  const selectAgentRunsForAgent = database.prepare(`
+    SELECT ${agentRunColumns}
     FROM agent_runs
-    WHERE id = ?
+    WHERE agent_id = ? AND organization_id = ?
+    ORDER BY created_at DESC, rowid DESC
+  `);
+  const selectAgentRunsByOrganization = database.prepare(`
+    SELECT ${agentRunColumns}
+    FROM agent_runs
+    WHERE organization_id = ?
+    ORDER BY created_at DESC, rowid DESC
+  `);
+  const selectAgentRun = database.prepare(`
+    SELECT ${agentRunColumns}
+    FROM agent_runs
+    WHERE id = ? OR execution_id = ?
   `);
   const selectAllAgentRuns = database.prepare(`
-    SELECT id, project_id, task_id, agent_id, status, result_json, created_at
+    SELECT ${agentRunColumns}
     FROM agent_runs
     ORDER BY created_at ASC, rowid ASC
+  `);
+  const insertProvisionedAgent = database.prepare(`
+    INSERT INTO agents (id, organization_id, workspace_id, name, agent_type, description, config_json, permissions_json, allowed_project_ids_json, service_identity_id, status, created_by, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const selectProvisionedAgentsByOrg = database.prepare(`
+    SELECT id, organization_id, workspace_id, name, agent_type, description, config_json, permissions_json, allowed_project_ids_json, service_identity_id, status, created_by, created_at, updated_at
+    FROM agents
+    WHERE organization_id = ?
+    ORDER BY created_at ASC, id ASC
+  `);
+  const selectProvisionedAgent = database.prepare(`
+    SELECT id, organization_id, workspace_id, name, agent_type, description, config_json, permissions_json, allowed_project_ids_json, service_identity_id, status, created_by, created_at, updated_at
+    FROM agents
+    WHERE id = ?
+  `);
+  const updateProvisionedAgent = database.prepare(`
+    UPDATE agents
+    SET name = ?, description = ?, config_json = ?, permissions_json = ?, allowed_project_ids_json = ?, service_identity_id = ?, status = ?, updated_at = ?
+    WHERE id = ?
+  `);
+  const insertAuditEvent = database.prepare(`
+    INSERT INTO audit_events (id, organization_id, actor_subject, actor_email, actor_type, action, target_type, target_id, outcome, permission, project_id, request_id, source_ip, detail_json, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const selectAuditEventsByOrg = database.prepare(`
+    SELECT id, organization_id, actor_subject, actor_email, actor_type, action, target_type, target_id, outcome, permission, project_id, request_id, source_ip, detail_json, created_at
+    FROM audit_events
+    WHERE organization_id = ?
+    ORDER BY created_at DESC, rowid DESC
+    LIMIT ?
   `);
   const workflowColumns = database.prepare("PRAGMA table_info(workflows)").all() as Array<{ name: string }>;
   if (!workflowColumns.some((column) => column.name === "retry_count")) {
@@ -1104,6 +1410,9 @@ export function openProjectStore(databasePath: string): ProjectStore {
     if (filter.projectId !== undefined && event.projectId !== filter.projectId) {
       return false;
     }
+    if (filter.projectIds !== undefined && (event.projectId === null || !filter.projectIds.includes(event.projectId))) {
+      return false;
+    }
     if (filter.taskId !== undefined && event.taskId !== filter.taskId) {
       return false;
     }
@@ -1351,13 +1660,19 @@ export function openProjectStore(databasePath: string): ProjectStore {
   };
 
   return {
-    createProject(input: CreateProjectInput): ProjectRecord {
+    createProject(
+      input: CreateProjectInput,
+      context: { organizationId?: string | null; workspaceId?: string | null; iamProjectId?: string | null } = {},
+    ): ProjectRecord {
       const now = new Date().toISOString();
       const project: ProjectRecord = {
         id: crypto.randomUUID(),
         name: input.name,
         description: input.description,
         status: "draft",
+        organizationId: context.organizationId ?? null,
+        workspaceId: context.workspaceId ?? null,
+        iamProjectId: context.iamProjectId ?? null,
         createdAt: now,
         updatedAt: now,
       };
@@ -1369,12 +1684,19 @@ export function openProjectStore(databasePath: string): ProjectStore {
         project.status,
         project.createdAt,
         project.updatedAt,
+        project.organizationId,
+        project.workspaceId,
+        project.iamProjectId,
       );
 
       return project;
     },
-    listProjects(): ProjectRecord[] {
-      return (selectProjects.all() as unknown as ProjectRow[]).map(mapProject);
+    listProjects(organizationId?: string): ProjectRecord[] {
+      const rows =
+        organizationId === undefined
+          ? (selectProjects.all() as unknown as ProjectRow[])
+          : (selectProjectsByOrganization.all(organizationId) as unknown as ProjectRow[]);
+      return rows.map(mapProject);
     },
     getProject(id: string): ProjectRecord | undefined {
       const row = selectProject.get(id) as unknown as ProjectRow | undefined;
@@ -1427,12 +1749,26 @@ export function openProjectStore(databasePath: string): ProjectStore {
       const updated = selectTask.get(id) as unknown as TaskRow | undefined;
       return updated ? mapTask(updated) : undefined;
     },
-    saveAgentRun(projectId: string, taskId: string, result: AgentRunResult): AgentRunRecord {
+    saveAgentRun(
+      projectId: string,
+      taskId: string,
+      result: AgentRunResult,
+      identity: ExecutionIdentity = {},
+    ): AgentRunRecord {
+      const id = crypto.randomUUID();
       const record: AgentRunRecord = {
-        id: crypto.randomUUID(),
+        id,
+        executionId: identity.executionId ?? id,
         projectId,
         taskId,
         agentId: result.agentId,
+        agentType: identity.agentType ?? result.agentId,
+        workflowId: identity.workflowId ?? null,
+        organizationId: identity.organizationId ?? null,
+        workspaceId: identity.workspaceId ?? null,
+        initiatingUserId: identity.initiatingUserId ?? null,
+        serviceIdentityId: identity.serviceIdentityId ?? null,
+        grantedPermissions: identity.grantedPermissions ?? [],
         status: result.status,
         result,
         createdAt: new Date().toISOString(),
@@ -1446,6 +1782,14 @@ export function openProjectStore(databasePath: string): ProjectStore {
         record.status,
         JSON.stringify(record.result),
         record.createdAt,
+        record.executionId,
+        record.workflowId,
+        record.organizationId,
+        record.workspaceId,
+        record.agentType,
+        record.initiatingUserId,
+        record.serviceIdentityId,
+        JSON.stringify(record.grantedPermissions),
       );
 
       return record;
@@ -1453,11 +1797,126 @@ export function openProjectStore(databasePath: string): ProjectStore {
     listAgentRuns(taskId: string): AgentRunRecord[] {
       return (selectAgentRuns.all(taskId) as unknown as AgentRunRow[]).map(mapAgentRun);
     },
+    listAgentRunsForAgent(agentId: string, organizationId: string): AgentRunRecord[] {
+      return (selectAgentRunsForAgent.all(agentId, organizationId) as unknown as AgentRunRow[]).map(mapAgentRun);
+    },
+    listAgentRunsByOrganization(organizationId: string): AgentRunRecord[] {
+      return (selectAgentRunsByOrganization.all(organizationId) as unknown as AgentRunRow[]).map(mapAgentRun);
+    },
+    listProvisionedAgents(organizationId: string): ProvisionedAgentRecord[] {
+      return (selectProvisionedAgentsByOrg.all(organizationId) as unknown as ProvisionedAgentRow[]).map(mapProvisionedAgent);
+    },
+    getProvisionedAgent(id: string): ProvisionedAgentRecord | undefined {
+      const row = selectProvisionedAgent.get(id) as unknown as ProvisionedAgentRow | undefined;
+      return row ? mapProvisionedAgent(row) : undefined;
+    },
+    createProvisionedAgent(
+      organizationId: string,
+      workspaceId: string | null,
+      input: CreateProvisionedAgentInput,
+      createdBy: string,
+    ): ProvisionedAgentRecord {
+      const now = new Date().toISOString();
+      const record: ProvisionedAgentRecord = {
+        id: crypto.randomUUID(),
+        organizationId,
+        workspaceId,
+        name: input.name,
+        agentType: input.agentType,
+        description: input.description ?? "",
+        config: input.config ?? {},
+        permissions: input.permissions ?? [],
+        allowedProjectIds: input.allowedProjectIds ?? null,
+        serviceIdentityId: input.serviceIdentityId ?? null,
+        status: "active",
+        createdBy,
+        createdAt: now,
+        updatedAt: now,
+      };
+      insertProvisionedAgent.run(
+        record.id,
+        record.organizationId,
+        record.workspaceId,
+        record.name,
+        record.agentType,
+        record.description,
+        JSON.stringify(record.config),
+        JSON.stringify(record.permissions),
+        record.allowedProjectIds === null ? null : JSON.stringify(record.allowedProjectIds),
+        record.serviceIdentityId,
+        record.status,
+        record.createdBy,
+        record.createdAt,
+        record.updatedAt,
+      );
+      return record;
+    },
+    updateProvisionedAgent(id: string, patch: UpdateProvisionedAgentInput): ProvisionedAgentRecord | undefined {
+      const current = selectProvisionedAgent.get(id) as unknown as ProvisionedAgentRow | undefined;
+      if (!current) {
+        return undefined;
+      }
+      const existing = mapProvisionedAgent(current);
+      const next: ProvisionedAgentRecord = {
+        ...existing,
+        name: patch.name ?? existing.name,
+        description: patch.description ?? existing.description,
+        config: patch.config ?? existing.config,
+        permissions: patch.permissions ?? existing.permissions,
+        allowedProjectIds:
+          patch.allowedProjectIds === undefined ? existing.allowedProjectIds : patch.allowedProjectIds,
+        serviceIdentityId:
+          patch.serviceIdentityId === undefined ? existing.serviceIdentityId : patch.serviceIdentityId,
+        status: patch.status ?? existing.status,
+        updatedAt: new Date().toISOString(),
+      };
+      updateProvisionedAgent.run(
+        next.name,
+        next.description,
+        JSON.stringify(next.config),
+        JSON.stringify(next.permissions),
+        next.allowedProjectIds === null ? null : JSON.stringify(next.allowedProjectIds),
+        next.serviceIdentityId,
+        next.status,
+        next.updatedAt,
+        id,
+      );
+      return next;
+    },
+    recordAuditEvent(event: NewAuditEventRecord): AuditEventRecord {
+      const record: AuditEventRecord = {
+        ...event,
+        id: event.id ?? crypto.randomUUID(),
+        createdAt: event.createdAt ?? new Date().toISOString(),
+      };
+      insertAuditEvent.run(
+        record.id,
+        record.organizationId,
+        record.actorSubject,
+        record.actorEmail,
+        record.actorType,
+        record.action,
+        record.targetType,
+        record.targetId,
+        record.outcome,
+        record.permission,
+        record.projectId,
+        record.requestId,
+        record.sourceIp,
+        JSON.stringify(record.detail),
+        record.createdAt,
+      );
+      return record;
+    },
+    listAuditEvents(organizationId: string, limit: number = 100): AuditEventRecord[] {
+      const bounded = Number.isInteger(limit) && limit > 0 ? Math.min(limit, 500) : 100;
+      return (selectAuditEventsByOrg.all(organizationId, bounded) as unknown as AuditEventRow[]).map(mapAuditEvent);
+    },
     listAllAgentRuns(): AgentRunRecord[] {
       return (selectAllAgentRuns.all() as unknown as AgentRunRow[]).map(mapAgentRun);
     },
     getAgentRun(id: string): AgentRunRecord | undefined {
-      const row = selectAgentRun.get(id) as unknown as AgentRunRow | undefined;
+      const row = selectAgentRun.get(id, id) as unknown as AgentRunRow | undefined;
       return row ? mapAgentRun(row) : undefined;
     },
     createWorkflow(

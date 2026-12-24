@@ -1,5 +1,9 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { runArchitectAgent } from "./agents/architect.js";
+import { runArchitectAgent, type AgentRunResult } from "./agents/architect.js";
+import { executeProvisionedAgent } from "./iam/agent-execution.js";
+import { ensureDefaultAgents, parseCreateAgentInput, parseUpdateAgentInput } from "./iam/agent-service.js";
+import { IamClient, IamError } from "./iam/client.js";
+import { authorizeIamRequest, isPublicIamPath, type IamActor } from "./iam/middleware.js";
 import { findRegisteredAgent, listRegisteredAgents } from "./agents/registry.js";
 import { getAgentPerformance, listAgentPerformance } from "./agents/performance.js";
 import { getAgentResource, listAgentResources, withAgentResource } from "./agents/resources.js";
@@ -72,7 +76,7 @@ import {
   parseGithubLink,
   repositoryNameForProject,
 } from "./github/validation.js";
-import type { RequestAudit, WorkflowRecord } from "./projects/store.js";
+import type { ExecutionIdentity, ProjectRecord, RequestAudit, TaskRecord, WorkflowRecord } from "./projects/store.js";
 import { runWorkspaceApplication } from "./projects/run-workspace.js";
 import { listAllWorkspaces, listProjectWorkspaces, listWorkspaceFiles, writeWorkspaceFiles, workspacePathFor } from "./projects/workspace.js";
 import { existsSync } from "node:fs";
@@ -165,8 +169,19 @@ export function createFactoryServer(
   now?: () => number,
 ): Server {
   const auth = new AuthFlow(config, now);
+  const iam =
+    config.iamIssuer === ""
+      ? null
+      : new IamClient({
+          issuer: config.iamIssuer,
+          audience: config.iamAudience,
+          jwksUrl: config.iamJwksUrl,
+          authzUrl: config.iamAuthzUrl,
+          timeoutMs: config.iamTimeoutMs,
+          ...(now ? { now } : {}),
+        });
   return createServer((request, response) => {
-    void handleRequest(request, response, config, logger, projects, auth);
+    void handleRequest(request, response, config, logger, projects, auth, iam);
   });
 }
 
@@ -177,6 +192,7 @@ async function handleRequest(
   logger: Logger,
   projects: ProjectStore,
   auth: AuthFlow,
+  iam: IamClient | null,
 ): Promise<void> {
   const method = request.method ?? "GET";
   const url = new URL(request.url ?? "/", `http://${config.apiHost}`);
@@ -209,7 +225,10 @@ async function handleRequest(
         return;
       }
       response.setHeader("access-control-allow-methods", "GET, POST, PATCH, OPTIONS");
-      response.setHeader("access-control-allow-headers", "content-type, x-request-id, x-csrf-token");
+      response.setHeader(
+        "access-control-allow-headers",
+        "content-type, x-request-id, x-csrf-token, authorization, x-organization-id, x-workspace-id, x-iam-project-id",
+      );
       response.setHeader("access-control-max-age", "600");
       response.writeHead(204);
       response.end();
@@ -229,14 +248,227 @@ async function handleRequest(
       return;
     }
 
+    let iamActor: IamActor | null = null;
+    let iamBody: unknown = undefined;
+    if (iam && !isPublicIamPath(url.pathname)) {
+      try {
+        const gate = await authorizeIamRequest(iam, projects, {
+          method,
+          pathname: url.pathname,
+          headers: request.headers,
+          requestId,
+          sourceIp: sourceIpFor(request),
+          ...(method === "POST" && /^\/agents\/[^/]+\/execute$/.test(url.pathname)
+            ? { readBody: () => readJsonBody(request) }
+            : {}),
+        });
+        if (!gate.ok) {
+          sendJson(response, gate.status, { error: gate.error, message: gate.message, ...(gate.extra ?? {}) });
+          return;
+        }
+        iamActor = gate.actor;
+        iamBody = gate.body;
+      } catch (error) {
+        if (error instanceof IamError) {
+          sendJson(response, error.status, { error: error.code, message: error.message });
+          return;
+        }
+        throw error;
+      }
+    }
+
     const session = auth.sessionFromCookieHeader(request.headers.cookie);
     const currentAudit = (): RequestAudit => ({
-      actorSubject: session?.user.subject ?? "local",
-      actorEmail: session?.user.email ?? "",
-      actorRole: session ? actorRoleFor(session.user.roles) : "local",
+      actorSubject: iamActor?.subject ?? session?.user.subject ?? "local",
+      actorEmail: iamActor?.email ?? session?.user.email ?? "",
+      actorRole: iamActor ? "iam" : session ? actorRoleFor(session.user.roles) : "local",
       requestId,
       sourceIp: sourceIpFor(request),
     });
+    const iamOrgProjectIds = (): string[] =>
+      iamActor ? projects.listProjects(iamActor.organizationId).map((project) => project.id) : [];
+    const saveProjectRun = (
+      actor: IamActor | null,
+      project: ProjectRecord,
+      task: TaskRecord,
+      result: AgentRunResult,
+      identityOverride?: ExecutionIdentity,
+    ) => {
+      const identity: ExecutionIdentity | undefined =
+        identityOverride ??
+        (actor
+          ? {
+              organizationId: actor.organizationId,
+              workspaceId: project.workspaceId,
+              agentType: result.agentId,
+              initiatingUserId: actor.subject,
+              serviceIdentityId: null,
+              grantedPermissions: ["workflow:execute"],
+            }
+          : undefined);
+      return projects.saveAgentRun(project.id, task.id, result, identity);
+    };
+
+    if (iamActor) {
+      const actor = iamActor;
+      const orgId = actor.organizationId;
+      const auditContext = {
+        organizationId: orgId,
+        actorSubject: actor.subject,
+        actorEmail: actor.email,
+        actorType: actor.subjectType,
+        requestId,
+        sourceIp: sourceIpFor(request),
+      };
+      const validateProjectScope = (allowedProjectIds: unknown): string | null => {
+        if (!Array.isArray(allowedProjectIds)) {
+          return null;
+        }
+        for (const projectId of allowedProjectIds) {
+          const project = typeof projectId === "string" ? projects.getProject(projectId) : undefined;
+          if (!project || project.organizationId !== orgId) {
+            return "allowedProjectIds must list projects in this organization.";
+          }
+        }
+        return null;
+      };
+
+      if (method === "GET" && url.pathname === "/audit-events") {
+        const limitRaw = url.searchParams.get("limit");
+        const limit = limitRaw === null ? 100 : Number(limitRaw);
+        sendJson(response, 200, { events: projects.listAuditEvents(orgId, Number.isFinite(limit) ? limit : 100) });
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/executions") {
+        sendJson(response, 200, { executions: projects.listAgentRunsByOrganization(orgId) });
+        return;
+      }
+
+      const executionMatch = /^\/executions\/([^/]+)$/.exec(url.pathname);
+      if (method === "GET" && executionMatch?.[1]) {
+        const run = projects.getAgentRun(decodeURIComponent(executionMatch[1]));
+        if (!run || run.organizationId !== orgId) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        sendJson(response, 200, { execution: run });
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/agents") {
+        sendJson(response, 200, { agents: ensureDefaultAgents(projects, orgId, actor.workspaceId, actor.subject) });
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/agents") {
+        const parsed = parseCreateAgentInput(await readJsonBody(request));
+        if (!parsed.ok) {
+          sendJson(response, 400, { error: "invalid_agent", message: parsed.message });
+          return;
+        }
+        const scopeError = validateProjectScope(parsed.input.allowedProjectIds);
+        if (scopeError) {
+          sendJson(response, 400, { error: "invalid_project_scope", message: scopeError });
+          return;
+        }
+        const agent = projects.createProvisionedAgent(orgId, actor.workspaceId, parsed.input, actor.subject);
+        projects.recordAuditEvent({
+          ...auditContext,
+          action: "agent.created",
+          targetType: "agent",
+          targetId: agent.id,
+          outcome: "succeeded",
+          permission: "agents:create",
+          projectId: null,
+          detail: {
+            agentType: agent.agentType,
+            permissions: agent.permissions,
+            allowedProjectIds: agent.allowedProjectIds,
+            serviceIdentityId: agent.serviceIdentityId,
+          },
+        });
+        sendJson(response, 201, { agent });
+        return;
+      }
+
+      const agentExecutionsMatch = /^\/agents\/([^/]+)\/executions$/.exec(url.pathname);
+      if (method === "GET" && agentExecutionsMatch?.[1]) {
+        const agentId = decodeURIComponent(agentExecutionsMatch[1]);
+        const agent = projects.getProvisionedAgent(agentId);
+        if (!agent || agent.organizationId !== orgId) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        sendJson(response, 200, { agentId, executions: projects.listAgentRunsForAgent(agentId, orgId) });
+        return;
+      }
+
+      const agentExecuteMatch = /^\/agents\/([^/]+)\/execute$/.exec(url.pathname);
+      if (method === "POST" && agentExecuteMatch?.[1]) {
+        const agentId = decodeURIComponent(agentExecuteMatch[1]);
+        const agent = projects.getProvisionedAgent(agentId);
+        if (!agent || agent.organizationId !== orgId) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        const outcome = await executeProvisionedAgent(
+          { projects, config, agent, actor, requestId, sourceIp: sourceIpFor(request) },
+          iamBody,
+        );
+        sendJson(response, outcome.status, outcome.body);
+        return;
+      }
+
+      const iamAgentMatch = /^\/agents\/([^/]+)$/.exec(url.pathname);
+      if (iamAgentMatch?.[1] && iamAgentMatch[1] !== "performance" && iamAgentMatch[1] !== "resources") {
+        const agentId = decodeURIComponent(iamAgentMatch[1]);
+        const agent = projects.getProvisionedAgent(agentId);
+        if (!agent || agent.organizationId !== orgId) {
+          sendJson(response, 404, { error: "not_found" });
+          return;
+        }
+        if (method === "GET") {
+          sendJson(response, 200, { agent });
+          return;
+        }
+        if (method === "PATCH") {
+          const parsed = parseUpdateAgentInput(await readJsonBody(request));
+          if (!parsed.ok) {
+            sendJson(response, 400, { error: "invalid_agent", message: parsed.message });
+            return;
+          }
+          const scopeError = validateProjectScope(parsed.patch.allowedProjectIds);
+          if (scopeError) {
+            sendJson(response, 400, { error: "invalid_project_scope", message: scopeError });
+            return;
+          }
+          const updated = projects.updateProvisionedAgent(agentId, parsed.patch);
+          if (!updated) {
+            sendJson(response, 404, { error: "not_found" });
+            return;
+          }
+          projects.recordAuditEvent({
+            ...auditContext,
+            action: "agent.configured",
+            targetType: "agent",
+            targetId: updated.id,
+            outcome: "succeeded",
+            permission: "agents:configure",
+            projectId: null,
+            detail: {
+              agentType: updated.agentType,
+              permissions: updated.permissions,
+              allowedProjectIds: updated.allowedProjectIds,
+              serviceIdentityId: updated.serviceIdentityId,
+              status: updated.status,
+            },
+          });
+          sendJson(response, 200, { agent: updated });
+          return;
+        }
+      }
+    }
     const publicAuthPath =
       url.pathname === "/auth/login" ||
       url.pathname === "/auth/callback" ||
@@ -283,6 +515,17 @@ async function handleRequest(
 
     if (method === "GET" && url.pathname === "/auth/session") {
       response.setHeader("cache-control", "no-store");
+      if (iam) {
+        sendJson(response, 200, {
+          configured: true,
+          mode: "iam",
+          authenticated: false,
+          user: null,
+          csrfToken: null,
+          expiresAt: null,
+        });
+        return;
+      }
       sendJson(response, 200, {
         configured: isOidcConfigured({ issuer: config.oidcIssuer, clientId: config.oidcClientId }),
         authenticated: session !== null,
@@ -377,13 +620,19 @@ async function handleRequest(
     }
 
     if (method === "GET" && url.pathname === "/agents/performance") {
-      sendJson(response, 200, { agents: listAgentPerformance(projects) });
+      sendJson(response, 200, {
+        agents: listAgentPerformance(projects, iamActor ? { projectIds: iamOrgProjectIds() } : {}),
+      });
       return;
     }
 
     const agentPerformanceMatch = /^\/agents\/([^/]+)\/performance$/.exec(url.pathname);
     if (method === "GET" && agentPerformanceMatch?.[1]) {
-      const performance = getAgentPerformance(projects, decodeURIComponent(agentPerformanceMatch[1]));
+      const performance = getAgentPerformance(
+        projects,
+        decodeURIComponent(agentPerformanceMatch[1]),
+        iamActor ? { projectIds: iamOrgProjectIds() } : {},
+      );
       if (!performance) {
         sendJson(response, 404, { error: "not_found" });
         return;
@@ -393,17 +642,31 @@ async function handleRequest(
     }
 
     if (method === "GET" && url.pathname === "/agents/resources") {
-      sendJson(response, 200, { agents: listAgentResources(projects) });
+      sendJson(response, 200, {
+        agents: listAgentResources(projects, iamActor ? iamOrgProjectIds() : undefined),
+      });
       return;
     }
 
     if (method === "GET" && url.pathname === "/usage") {
+      if (iamActor) {
+        const scoped = usageSummaryResponse(projects, config, { projectIds: iamOrgProjectIds() });
+        const remaining = Math.max(0, config.llmCostBudgetUsd - scoped.estimatedCostUsd);
+        sendJson(response, 200, {
+          ...scoped,
+          budgetReached: scoped.estimatedCostUsd >= config.llmCostBudgetUsd,
+          remainingBudgetUsd: Math.round(remaining * 1_000_000_000) / 1_000_000_000,
+        });
+        return;
+      }
       sendJson(response, 200, usageSummaryResponse(projects, config));
       return;
     }
 
     if (method === "GET" && url.pathname === "/usage/events") {
-      sendJson(response, 200, { events: projects.listLlmUsage() });
+      sendJson(response, 200, {
+        events: projects.listLlmUsage(iamActor ? { projectIds: iamOrgProjectIds() } : {}),
+      });
       return;
     }
 
@@ -420,7 +683,11 @@ async function handleRequest(
 
     const agentResourceMatch = /^\/agents\/([^/]+)\/resources$/.exec(url.pathname);
     if (method === "GET" && agentResourceMatch?.[1]) {
-      const resource = getAgentResource(projects, decodeURIComponent(agentResourceMatch[1]));
+      const resource = getAgentResource(
+        projects,
+        decodeURIComponent(agentResourceMatch[1]),
+        iamActor ? iamOrgProjectIds() : undefined,
+      );
       if (!resource) {
         sendJson(response, 404, { error: "not_found" });
         return;
@@ -452,7 +719,12 @@ async function handleRequest(
       }
 
       if (method === "POST") {
-        const created = projects.createWorkflow(project.id, task.id, session?.user.subject ?? "local", currentAudit());
+        const created = projects.createWorkflow(
+          project.id,
+          task.id,
+          iamActor?.subject ?? session?.user.subject ?? "local",
+          currentAudit(),
+        );
         if (!created) {
           sendJson(response, 404, { error: "not_found" });
           return;
@@ -498,7 +770,13 @@ async function handleRequest(
     };
 
     if (method === "GET" && url.pathname === "/workflows/recovery") {
-      sendJson(response, 200, { workflows: projects.listWorkflowsNeedingRecovery() });
+      const workflows = projects.listWorkflowsNeedingRecovery();
+      if (iamActor) {
+        const allowedProjects = new Set(iamOrgProjectIds());
+        sendJson(response, 200, { workflows: workflows.filter((workflow) => allowedProjects.has(workflow.projectId)) });
+        return;
+      }
+      sendJson(response, 200, { workflows });
       return;
     }
 
@@ -594,14 +872,15 @@ async function handleRequest(
         return;
       }
       const decision = workflowDecisionMatch[2] === "approve" ? "approved" : "rejected";
+      const approverSubject = iamActor?.subject ?? session?.user.subject ?? null;
       if (
         decision === "approved" &&
         config.approvalSeparationOfDuties &&
-        session !== null &&
+        approverSubject !== null &&
         current.state === "HUMAN_APPROVAL" &&
         current.submittedBy !== "" &&
         current.submittedBy !== "local" &&
-        current.submittedBy === session.user.subject
+        current.submittedBy === approverSubject
       ) {
         sendJson(response, 403, {
           error: "separation_of_duties",
@@ -744,7 +1023,13 @@ async function handleRequest(
     }
 
     if (method === "GET" && url.pathname === "/workflows/queue") {
-      sendJson(response, 200, { items: projects.listWorkflowQueue() });
+      const items = projects.listWorkflowQueue();
+      if (iamActor) {
+        const allowedProjects = new Set(iamOrgProjectIds());
+        sendJson(response, 200, { items: items.filter((item) => allowedProjects.has(item.projectId)) });
+        return;
+      }
+      sendJson(response, 200, { items });
       return;
     }
 
@@ -796,6 +1081,13 @@ async function handleRequest(
     }
 
     if (method === "POST" && url.pathname === "/workflows/queue/process") {
+      if (iamActor) {
+        sendJson(response, 403, {
+          error: "workflow_queue_processing_unavailable",
+          message: "Queue processing is a platform worker operation. In IAM mode, run a workflow with POST /workflows/:id/execute.",
+        });
+        return;
+      }
       const body = await readOptionalJsonBody(request);
       const processed = await processWorkflowQueue(projects, config, parseQueueProcessAll(body));
       if (processed.blocked === "processing") {
@@ -846,7 +1138,18 @@ async function handleRequest(
     }
 
     if (method === "GET" && url.pathname === "/workflows/executions") {
-      sendJson(response, 200, { workflowIds: listRunningWorkflows() });
+      const workflowIds = listRunningWorkflows();
+      if (iamActor) {
+        const allowedProjects = new Set(iamOrgProjectIds());
+        sendJson(response, 200, {
+          workflowIds: workflowIds.filter((workflowId) => {
+            const workflow = projects.getWorkflow(workflowId);
+            return workflow !== undefined && allowedProjects.has(workflow.projectId);
+          }),
+        });
+        return;
+      }
+      sendJson(response, 200, { workflowIds });
       return;
     }
 
@@ -980,12 +1283,20 @@ async function handleRequest(
     }
 
     if (method === "GET" && url.pathname === "/workspaces") {
-      sendJson(response, 200, { workspaces: listAllWorkspaces(config.workspaceRoot) });
+      const workspaces = listAllWorkspaces(config.workspaceRoot);
+      if (iamActor) {
+        const allowedProjects = new Set(iamOrgProjectIds());
+        sendJson(response, 200, { workspaces: workspaces.filter((workspace) => allowedProjects.has(workspace.projectId)) });
+        return;
+      }
+      sendJson(response, 200, { workspaces });
       return;
     }
 
     if (method === "GET" && url.pathname === "/projects") {
-      sendJson(response, 200, { projects: projects.listProjects() });
+      sendJson(response, 200, {
+        projects: iamActor ? projects.listProjects(iamActor.organizationId) : projects.listProjects(),
+      });
       return;
     }
 
@@ -1057,7 +1368,33 @@ async function handleRequest(
 
     if (method === "POST" && url.pathname === "/projects") {
       const input = parseCreateProject(await readJsonBody(request));
-      const project = projects.createProject(input);
+      const iamProjectHeader = request.headers["x-iam-project-id"];
+      const iamProjectRaw = (Array.isArray(iamProjectHeader) ? iamProjectHeader[0] : iamProjectHeader) ?? "";
+      const iamProjectId = /^[A-Za-z0-9._:-]{1,128}$/.test(iamProjectRaw) ? iamProjectRaw : null;
+      const project = iamActor
+        ? projects.createProject(input, {
+            organizationId: iamActor.organizationId,
+            workspaceId: iamActor.workspaceId,
+            iamProjectId,
+          })
+        : projects.createProject(input);
+      if (iamActor) {
+        projects.recordAuditEvent({
+          organizationId: iamActor.organizationId,
+          actorSubject: iamActor.subject,
+          actorEmail: iamActor.email,
+          actorType: iamActor.subjectType,
+          action: "project.created",
+          targetType: "project",
+          targetId: project.id,
+          outcome: "succeeded",
+          permission: "projects:manage",
+          projectId: project.id,
+          requestId,
+          sourceIp: sourceIpFor(request),
+          detail: { name: project.name, workspaceId: project.workspaceId },
+        });
+      }
       sendJson(response, 201, project);
       return;
     }
@@ -1091,7 +1428,7 @@ async function handleRequest(
           taskDescription: task.description,
         }),
       );
-      const stored = projects.saveAgentRun(project.id, task.id, result);
+      const stored = saveProjectRun(iamActor, project, task, result);
       if (result.status === "succeeded") {
         writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, result.outputArtifacts);
       }
@@ -1156,7 +1493,7 @@ async function handleRequest(
             taskDescription: task.description,
           }),
         );
-        const stored = projects.saveAgentRun(project.id, task.id, result);
+        const stored = saveProjectRun(iamActor, project, task, result);
         if (result.status === "succeeded") {
           writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, result.outputArtifacts);
         }
@@ -1203,7 +1540,7 @@ async function handleRequest(
           architectureMarkdown,
         }),
       );
-      const stored = projects.saveAgentRun(project.id, task.id, result);
+      const stored = saveProjectRun(iamActor, project, task, result);
       if (result.status !== "succeeded") {
         sendJson(response, 502, stored);
         return;
@@ -1253,7 +1590,7 @@ async function handleRequest(
         const started = Date.now();
         try {
           const captured = await captureContainerLogs(task.id, startRun.result.dockerStart.imageTag);
-          const stored = projects.saveAgentRun(project.id, task.id, {
+          const stored = saveProjectRun(iamActor, project, task, {
             taskId: task.id,
             agentId: "docker-logs",
             status: captured.startupFound ? "succeeded" : "failed",
@@ -1319,7 +1656,7 @@ async function handleRequest(
         const started = Date.now();
         try {
           const health = await verifyContainerHealth(task.id, startRun.result.dockerStart.hostPort);
-          const stored = projects.saveAgentRun(project.id, task.id, {
+          const stored = saveProjectRun(iamActor, project, task, {
             taskId: task.id,
             agentId: "docker-health",
             status: health.healthy ? "succeeded" : "failed",
@@ -1388,7 +1725,7 @@ async function handleRequest(
             ),
           );
           const succeeded = startedCompose.running && startedCompose.greetingFound && startedCompose.statusCode === 200;
-          const stored = projects.saveAgentRun(project.id, task.id, {
+          const stored = saveProjectRun(iamActor, project, task, {
             taskId: task.id,
             agentId: "docker-compose-start",
             status: succeeded ? "succeeded" : "failed",
@@ -1450,7 +1787,7 @@ async function handleRequest(
           const startedContainer = await withGeneratedAppPort(config.generatedAppPort, (port) =>
             startWorkspaceContainer(task.id, port),
           );
-          const stored = projects.saveAgentRun(project.id, task.id, {
+          const stored = saveProjectRun(iamActor, project, task, {
             taskId: task.id,
             agentId: "docker-start",
             status: startedContainer.running ? "succeeded" : "failed",
@@ -1726,7 +2063,7 @@ async function handleRequest(
         try {
           const built = await buildWorkspaceImage(workspacePath, task.id);
           const buildReport = dockerBuildReportFromResult(built);
-          const stored = projects.saveAgentRun(project.id, task.id, {
+          const stored = saveProjectRun(iamActor, project, task, {
             taskId: task.id,
             agentId: "docker-build",
             status: "succeeded",
@@ -1747,7 +2084,7 @@ async function handleRequest(
         } catch (error: unknown) {
           const message = error instanceof Error ? error.message : "Docker build failed.";
           const buildReport = dockerBuildFailureReport(message);
-          const stored = projects.saveAgentRun(project.id, task.id, {
+          const stored = saveProjectRun(iamActor, project, task, {
             taskId: task.id,
             agentId: "docker-build",
             status: "failed",
@@ -1809,7 +2146,7 @@ async function handleRequest(
             files,
           }),
         );
-        const stored = projects.saveAgentRun(project.id, task.id, result);
+        const stored = saveProjectRun(iamActor, project, task, result);
         if (result.status !== "succeeded") {
           sendJson(response, 502, stored);
           return;
@@ -1906,7 +2243,7 @@ async function handleRequest(
               execution,
               durationMs: 0,
             });
-            const executionStored = projects.saveAgentRun(project.id, task.id, executionRun);
+            const executionStored = saveProjectRun(iamActor, project, task, executionRun);
             writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, executionRun.outputArtifacts);
             const report = createQaFailureReport(execution, testPlan);
             const reportRun = qaFailureReportRun({
@@ -1916,7 +2253,7 @@ async function handleRequest(
               report,
               durationMs: 0,
             });
-            projects.saveAgentRun(project.id, task.id, reportRun);
+            saveProjectRun(iamActor, project, task, reportRun);
             writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, reportRun.outputArtifacts);
             return { passed: execution.passed, defectCount: report.defectCount };
           },
@@ -1945,7 +2282,7 @@ async function handleRequest(
                 currentFiles: workspace.files.map((file) => ({ name: file.path, content: file.content })),
               }),
             );
-            projects.saveAgentRun(project.id, task.id, result);
+            saveProjectRun(iamActor, project, task, result);
             if (result.status !== "succeeded") {
               return false;
             }
@@ -1961,16 +2298,12 @@ async function handleRequest(
           },
         });
 
-        const stored = projects.saveAgentRun(
-          project.id,
-          task.id,
-          qaRepairCycleRun({
+        const stored = saveProjectRun(iamActor, project, task, qaRepairCycleRun({
             taskId: task.id,
             architecture,
             result: cycle,
             durationMs: Date.now() - started,
-          }),
-        );
+          }), );
         sendJson(response, 200, stored);
         return;
       }
@@ -2065,7 +2398,7 @@ async function handleRequest(
             currentFiles: workspace.files.map((file) => ({ name: file.path, content: file.content })),
           }),
         );
-        const stored = projects.saveAgentRun(project.id, task.id, result);
+        const stored = saveProjectRun(iamActor, project, task, result);
         if (result.status !== "succeeded") {
           sendJson(response, 502, stored);
           return;
@@ -2126,7 +2459,7 @@ async function handleRequest(
           report,
           durationMs: Date.now() - started,
         });
-        const stored = projects.saveAgentRun(project.id, task.id, reportRun);
+        const stored = saveProjectRun(iamActor, project, task, reportRun);
         writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, reportRun.outputArtifacts);
         sendJson(response, 200, stored);
         return;
@@ -2181,7 +2514,7 @@ async function handleRequest(
           execution,
           durationMs: Date.now() - started,
         });
-        const stored = projects.saveAgentRun(project.id, task.id, executionRun);
+        const stored = saveProjectRun(iamActor, project, task, executionRun);
         writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, executionRun.outputArtifacts);
         sendJson(response, 200, stored);
         return;
@@ -2238,7 +2571,7 @@ async function handleRequest(
             files,
           }),
         );
-        const stored = projects.saveAgentRun(project.id, task.id, result);
+        const stored = saveProjectRun(iamActor, project, task, result);
         if (result.status === "succeeded") {
           writeWorkspaceFiles(config.workspaceRoot, project.id, task.id, result.outputArtifacts);
         }
